@@ -1,0 +1,134 @@
+import { NextResponse } from 'next/server';
+import { createClient, getCurrentUser } from '@/lib/supabase/server';
+import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
+import { runChat } from '@/lib/ai';
+import { chatPrompt } from '@/lib/ai/prompts';
+
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+
+const NOT_FOUND = 'مالقيتش ده في المنهج';
+const HISTORY_LIMIT = 8;
+
+export async function POST(request) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
+
+  let body;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: 'طلب غير صالح' }, { status: 400 }); }
+
+  const question = String(body.question || '').trim();
+  if (!question) return NextResponse.json({ error: 'اكتب سؤالك الأول' }, { status: 400 });
+
+  const supabase = await createClient();
+  const subject = body.subject || null;
+  const grade = body.grade || null;
+
+  // ---------- ١) المحادثة ----------
+  let conv = null;
+  if (body.conversationId) {
+    const { data } = await supabase
+      .from('conversations')
+      .select('id, curriculum_id, title, page_from, page_to')
+      .eq('id', body.conversationId)
+      .maybeSingle();
+    conv = data || null;
+  }
+
+  if (!conv) {
+    // أول رسالة = محادثة جديدة
+    const { data, error } = await supabase
+      .from('conversations')
+      .insert({
+        user_id: user.id,
+        curriculum_id: body.curriculumId || null,
+        title: question.length > 60 ? question.slice(0, 60) + '…' : question,
+        page_from: body.pageFrom || null,
+        page_to: body.pageTo || null,
+      })
+      .select('id, curriculum_id, title, page_from, page_to')
+      .single();
+    if (error) return NextResponse.json({ error: 'ماحصلش فتح محادثة: ' + error.message }, { status: 500 });
+    conv = data;
+  } else if (body.pageFrom !== undefined || body.pageTo !== undefined || body.curriculumId) {
+    // المستخدم غيّر نطاق الصفحات أو المنهج وسط المحادثة
+    const patch = {};
+    if (body.pageFrom !== undefined) patch.page_from = body.pageFrom || null;
+    if (body.pageTo !== undefined) patch.page_to = body.pageTo || null;
+    if (body.curriculumId) patch.curriculum_id = body.curriculumId;
+    if (Object.keys(patch).length) {
+      await supabase.from('conversations').update(patch).eq('id', conv.id);
+      Object.assign(conv, patch);
+    }
+  }
+
+  // ---------- ٢) ذاكرة المحادثة من الداتابيز ----------
+  const { data: prev } = await supabase
+    .from('chat_messages')
+    .select('role, content, created_at')
+    .eq('conversation_id', conv.id)
+    .order('created_at', { ascending: true })
+    .limit(40);
+  const history = (prev || []).slice(-HISTORY_LIMIT).map((m) => ({ role: m.role, content: m.content }));
+
+  // ---------- ٣) المنهج والبحث (مع نطاق الصفحات لو محدد) ----------
+  const curriculum = await resolveCurriculum(supabase, {
+    subject, grade, curriculumId: conv.curriculum_id || body.curriculumId,
+  });
+  const pages = curriculum
+    ? await searchCurriculum(supabase, {
+        curriculumId: curriculum.id,
+        query: question,
+        limit: 6,
+        pageFrom: conv.page_from,
+        pageTo: conv.page_to,
+      })
+    : [];
+
+  // ---------- ٤) الرد ----------
+  const realSubject = curriculum?.subject || subject;
+  const realGrade = curriculum?.grade || grade;
+  const ctx = { pages: pages.map((p) => ({ ...p, curriculum_title: curriculum?.title })) };
+  const prompt = chatPrompt({ question, subject: realSubject, grade: realGrade, ctx, history });
+  const result = await runChat({
+    prompt,
+    params: {
+      question,
+      ctx,
+      subject: realSubject,
+      grade: realGrade,
+      curriculum: curriculum
+        ? { subject: curriculum.subject, grade: curriculum.grade, title: curriculum.title }
+        : null,
+    },
+  });
+
+  const noSource = result.text.includes(NOT_FOUND) || !pages.length;
+  const sources = noSource
+    ? []
+    : pages.slice(0, 3).map((p) => ({
+        page: p.page_number,
+        title: curriculum?.title || '',
+        subject: curriculum?.subject || subject,
+        grade: curriculum?.grade || grade,
+      }));
+
+  // ---------- ٥) الحفظ ----------
+  await supabase.from('chat_messages').insert([
+    { user_id: user.id, conversation_id: conv.id, curriculum_id: curriculum?.id || null, role: 'user', content: question, sources: [] },
+    { user_id: user.id, conversation_id: conv.id, curriculum_id: curriculum?.id || null, role: 'assistant', content: result.text, sources },
+  ]);
+  await supabase.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', conv.id);
+
+  return NextResponse.json({
+    conversationId: conv.id,
+    conversationTitle: conv.title,
+    answer: result.text,
+    sources,
+    noSource,
+    pageScope: conv.page_from || conv.page_to ? { from: conv.page_from, to: conv.page_to } : null,
+    provider: result.provider,
+    warning: result.warning,
+    curriculum: curriculum ? { id: curriculum.id, title: curriculum.title } : null,
+  });
+}

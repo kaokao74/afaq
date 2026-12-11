@@ -1,0 +1,89 @@
+import { NextResponse } from 'next/server';
+import { createClient, getCurrentUser } from '@/lib/supabase/server';
+import { extractPages } from '@/lib/extract';
+import { ocrAvailable, ocrBatch, OCR_BATCH } from '@/lib/ocr';
+
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+
+// بيعالج دفعة صفحات من كتاب ممسوح ضوئيًا ويرجّع الباقي
+export async function POST(request) {
+  const user = await getCurrentUser();
+  if (user?.role !== 'admin') return NextResponse.json({ error: 'مسموح للأدمن بس' }, { status: 403 });
+
+  if (!ocrAvailable()) {
+    return NextResponse.json({ error: 'مفيش مفتاح Gemini، فمش ممكن نقرا الكتب المصوّرة.' }, { status: 400 });
+  }
+
+  let body;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: 'طلب غير صالح' }, { status: 400 }); }
+  const id = body?.id;
+  if (!id) return NextResponse.json({ error: 'مفيش id' }, { status: 400 });
+
+  const supabase = await createClient();
+  const { data: row } = await supabase
+    .from('curricula')
+    .select('id, file_path, file_name, status, page_count')
+    .eq('id', id)
+    .maybeSingle();
+  if (!row?.file_path) return NextResponse.json({ error: 'المنهج مش موجود' }, { status: 404 });
+
+  const { data: blob, error: dlErr } = await supabase.storage.from('curricula').download(row.file_path);
+  if (dlErr || !blob) return NextResponse.json({ error: 'ماحصلش تنزيل الملف' }, { status: 500 });
+  const buffer = Buffer.from(await blob.arrayBuffer());
+
+  try {
+    // بنعيد استخراج النص السريع عشان نعرف الصفحات اللي لسه محتاجة OCR
+    const extracted = await extractPages(buffer, row.file_name || 'x.pdf');
+    const total = extracted.pageCount || extracted.pages.length;
+    const textByPage = new Map(extracted.pages.map((p) => [p.page_number, p.content]));
+    const missing = [];
+    for (let n = 1; n <= total; n += 1) {
+      const t = textByPage.get(n) || '';
+      if (t.replace(/\s/g, '').length < 40) missing.push(n);
+    }
+
+    if (!missing.length) {
+      await supabase.from('curricula').update({
+        status: 'indexed',
+        page_count: textByPage.size,
+        note: 'اتقرا بالكامل بالـOCR.',
+        error_message: null,
+      }).eq('id', id);
+      return NextResponse.json({ done: true, remaining: 0, processed: 0, total });
+    }
+
+    const batch = missing.slice(0, OCR_BATCH);
+    const result = await ocrBatch({ buffer, from: batch[0], count: batch.length, total });
+
+    const rows = result.pages.map((p) => ({ curriculum_id: id, page_number: p.page_number, content: p.content }));
+    if (rows.length) {
+      const { error } = await supabase
+        .from('curriculum_pages')
+        .upsert(rows, { onConflict: 'curriculum_id,page_number' });
+      if (error) throw new Error('حفظ صفحات الـOCR فشل: ' + error.message);
+    }
+
+    const remaining = Math.max(missing.length - batch.length, 0);
+    const done = remaining === 0;
+    await supabase.from('curricula').update({
+      status: done ? 'indexed' : 'indexing',
+      page_count: Math.max(total - remaining, 0),
+      note: done
+        ? `اتقرا بالكامل بالـOCR (${total} صفحة).`
+        : `OCR شغال: فاضل ${remaining} صفحة من ${total}.`,
+      error_message: null,
+    }).eq('id', id);
+
+    return NextResponse.json({
+      done,
+      processed: result.pages.length,
+      remaining,
+      total,
+      ms: result.ms,
+    });
+  } catch (e) {
+    await supabase.from('curricula').update({ error_message: e.message }).eq('id', id);
+    return NextResponse.json({ error: e.message }, { status: 500 });
+  }
+}

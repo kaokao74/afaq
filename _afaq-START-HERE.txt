@@ -1,0 +1,74 @@
+# أُفُق — ابدأ من هنا
+
+## ١) اعمل المشروع (أمر واحد)
+افتح PowerShell في فولدر فيه `afaq-setup.txt` واكتب:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File afaq-setup.txt
+
+السكربت بيعمل فولدر `afaq` على الـDesktop ويكتب فيه ٥٦ ملف (المشروع كله + الملفين دول).
+لو عايز مسار تاني: اكتبه لما يسألك، أو شغّله كده:
+
+    $env:AFAQ_ROOT="D:\مشاريعي\afaq"; powershell -NoProfile -ExecutionPolicy Bypass -File afaq-setup.txt
+
+في الآخر بيقولك كام ملف اتكتب، ولو فيه ملف فشل بيسميه.
+
+## ٢) Supabase (مجاني)
+1. اعمل مشروع على supabase.com.
+2. SQL Editor ← الصق محتوى `supabase/schema.sql` كله ← Run.
+3. (اختياري بس مفيد) الصق `supabase/seed_demo.sql` ← Run — بيدّخّل منهج تجريبي (رياضيات رابعة — الكسور) تجرّب عليه الشات فورًا.
+4. Authentication ← Providers ← Email ← اقفل "Confirm email" عشان تدخل على طول.
+5. Project Settings ← API ← انسخ Project URL و anon key.
+
+## ٣) الإعدادات
+في فولدر المشروع اعمل ملف `.env.local` (انسخ من `.env.example`) وحط:
+
+    NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOi...
+    LLM_PROVIDER=demo
+
+## ٤) شغّل
+    cd "$env:USERPROFILE\Desktop\afaq"
+    npm install
+    npm run dev
+
+افتح http://localhost:3000 وسجّل حساب.
+
+## ٥) خلي حسابك أدمن
+سجّل حسابك في التطبيق الأول، وبعدها في SQL Editor:
+
+    update public.profiles set role = 'admin'
+    where id = (select id from auth.users where email = 'بريدك@example.com');
+
+السطر ده بيشتغل عادي من SQL Editor من غير أي تعطيل لـtrigger (الترقية مسموحة
+لما مفيش مستخدم مسجّل أو لما الطلب يبقى service_role، وممنوعة على معلم مسجّل).
+
+لو رجّع `UPDATE 0`، يبقى الإيميل مش متطابق. شوف الحسابات:
+
+    select id, full_name, role from public.profiles;
+
+وحدّث بالـid على طول:
+
+    update public.profiles set role = 'admin' where id = 'الصق-الـid-هنا';
+
+بعدها اعمل refresh للتطبيق، وهتلاقي «لوحة الأدمن» في الرئيسية.
+
+## ٥.١) الكتب الممسوحة ضوئيًا
+لو الكتاب صور مسح ضوئي (مفيش طبقة نص)، المنصة بتقراه بالـOCR — بس محتاج مفتاح Gemini
+في `.env.local` (خطوة ٦). من غير مفتاح، الكتاب بيتسجّل «مفيش نص» برسالة واضحة.
+
+- الحد الأقصى للملف ٥٠ ميجا (خطة Supabase المجانية). الأكبر: اضغطه أو قسّمه.
+- الكتاب الكبير بياخد وقت: الصفحات بتتعالج ٦ في كل طلب، وسيب صفحة اللوحة مفتوحة لحد ما تخلص.
+
+## ٦) مفتاح موديل حقيقي (اختياري، مجاني)
+بدّل في `.env.local`:
+
+    LLM_PROVIDER=gemini
+    GEMINI_API_KEY=...
+
+أو Groq (`LLM_PROVIDER=groq` + `GROQ_API_KEY`). من غير مفتاح، التطبيق شغال في وضع تجريبي بمخرجات جاهزة.
+
+## ملاحظات
+- الفيديو لسه مخطّط بس (صفحة «قريبًا») — زي ما اتفقنا.
+- ملفات PDF اللي كلها صور مسح ضوئي هتظهر «مفيش نص» — محتاجة OCR.
+- تصدير PDF عن طريق طباعة المتصفح (Ctrl+P ← Save as PDF).
+- التفاصيل الكاملة في `README.md`.

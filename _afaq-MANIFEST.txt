@@ -1,0 +1,62 @@
+# أُفُق — قايمة ملفات المشروع
+
+عدد الملفات: 56 (المشروع + الملفين المساعدين)
+
+| # | الملف | الحجم |
+|---|---|---|
+| 1 | `.env.example` | 635 بايت |
+| 2 | `.gitignore` | 41 بايت |
+| 3 | `README.md` | 7187 بايت |
+| 4 | `app/(app)/account/page.js` | 2275 بايت |
+| 5 | `app/(app)/admin/AdminClient.js` | 7607 بايت |
+| 6 | `app/(app)/admin/page.js` | 1180 بايت |
+| 7 | `app/(app)/chat/ChatClient.js` | 5038 بايت |
+| 8 | `app/(app)/chat/page.js` | 879 بايت |
+| 9 | `app/(app)/curricula/page.js` | 2328 بايت |
+| 10 | `app/(app)/exam/page.js` | 3811 بايت |
+| 11 | `app/(app)/game/page.js` | 3035 بايت |
+| 12 | `app/(app)/home/HomeClient.js` | 2526 بايت |
+| 13 | `app/(app)/home/page.js` | 377 بايت |
+| 14 | `app/(app)/layout.js` | 1364 بايت |
+| 15 | `app/(app)/lesson/page.js` | 2965 بايت |
+| 16 | `app/(app)/print/[id]/page.js` | 4422 بايت |
+| 17 | `app/(app)/simplify/page.js` | 2070 بايت |
+| 18 | `app/(app)/video/page.js` | 1855 بايت |
+| 19 | `app/(app)/works/[id]/page.js` | 1519 بايت |
+| 20 | `app/(app)/works/page.js` | 1746 بايت |
+| 21 | `app/(app)/worksheet/page.js` | 2383 بايت |
+| 22 | `app/api/chat/route.js` | 2482 بايت |
+| 23 | `app/api/curricula/route.js` | 4343 بايت |
+| 24 | `app/api/export/docx/route.js` | 906 بايت |
+| 25 | `app/api/game/[id]/route.js` | 663 بايت |
+| 26 | `app/api/generate/route.js` | 3368 بايت |
+| 27 | `app/globals.css` | 8907 بايت |
+| 28 | `app/layout.js` | 1002 بايت |
+| 29 | `app/login/page.js` | 184 بايت |
+| 30 | `app/page.js` | 1792 بايت |
+| 31 | `app/signup/page.js` | 195 بايت |
+| 32 | `components/AuthForm.js` | 5131 بايت |
+| 33 | `components/BottomNav.js` | 618 بايت |
+| 34 | `components/GenerationView.js` | 10095 بايت |
+| 35 | `components/LogoutButton.js` | 418 بايت |
+| 36 | `components/PrintButton.js` | 274 بايت |
+| 37 | `jsconfig.json` | 83 بايت |
+| 38 | `lib/ai/demo.js` | 7268 بايت |
+| 39 | `lib/ai/index.js` | 4999 بايت |
+| 40 | `lib/ai/prompts.js` | 7202 بايت |
+| 41 | `lib/extract.js` | 6557 بايت |
+| 42 | `lib/format.js` | 1876 بايت |
+| 43 | `lib/game-html.js` | 7898 بايت |
+| 44 | `lib/render-html.js` | 3929 بايت |
+| 45 | `lib/retrieval.js` | 1593 بايت |
+| 46 | `lib/supabase/client.js` | 527 بايت |
+| 47 | `lib/supabase/server.js` | 2487 بايت |
+| 48 | `lib/useGenerate.js` | 1574 بايت |
+| 49 | `lib/usePrefs.js` | 818 بايت |
+| 50 | `middleware.js` | 1591 بايت |
+| 51 | `next.config.mjs` | 304 بايت |
+| 52 | `package.json` | 377 بايت |
+| 53 | `supabase/schema.sql` | 12865 بايت |
+| 54 | `supabase/seed_demo.sql` | 4632 بايت |
+| 55 | `_afaq-START-HERE.txt` | خطوات التشغيل |
+| 56 | `_afaq-MANIFEST.txt` | الملف ده |

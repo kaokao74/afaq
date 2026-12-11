@@ -1,0 +1,136 @@
+import { NextResponse } from 'next/server';
+import { createClient, getCurrentUser } from '@/lib/supabase/server';
+import { extractPages } from '@/lib/extract';
+import { ocrAvailable, OCR_BATCH } from '@/lib/ocr';
+
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+
+// رفع منهج وفهرسته صفحة بصفحة
+export async function POST(request) {
+  const user = await getCurrentUser();
+  if (user?.role !== 'admin') return NextResponse.json({ error: 'مسموح للأدمن بس' }, { status: 403 });
+
+  let body;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: 'طلب غير صالح' }, { status: 400 }); }
+
+  const { path, fileName, subject, grade, title } = body || {};
+  if (!path || !fileName) return NextResponse.json({ error: 'مفيش ملف' }, { status: 400 });
+  if (!subject || !grade) return NextResponse.json({ error: 'اختار المادة والصف' }, { status: 400 });
+
+  const supabase = await createClient();
+
+  // 1) صف المنهج الأول، عشان يظهر في اللوحة بحالة «جاري الفهرسة»
+  const { data: row, error: insErr } = await supabase
+    .from('curricula')
+    .insert({
+      subject, grade,
+      title: title || `${subject} — ${grade}`,
+      file_path: path,
+      file_name: fileName,
+      file_type: (fileName.split('.').pop() || '').toLowerCase(),
+      status: 'indexing',
+      uploaded_by: user.id,
+    })
+    .select('id')
+    .single();
+
+  if (insErr) return NextResponse.json({ error: 'ماحصلش حفظ المنهج: ' + insErr.message }, { status: 500 });
+  const id = row.id;
+
+  try {
+    // 2) ننزّل الملف من التخزين
+    const { data: blob, error: dlErr } = await supabase.storage.from('curricula').download(path);
+    if (dlErr || !blob) throw new Error('ماحصلش تنزيل الملف: ' + (dlErr?.message || ''));
+
+    const buffer = Buffer.from(await blob.arrayBuffer());
+
+    // 3) استخراج النص صفحة بصفحة
+    const extracted = await extractPages(buffer, fileName);
+    const total = extracted.pageCount || extracted.pages.length;
+
+    // 4) الكتاب ممسوح ضوئيًا؟ (صور من غير طبقة نص)
+    if (extracted.looksScanned) {
+      if (!ocrAvailable()) {
+        await supabase.from('curricula').update({
+          status: 'no_text',
+          page_count: total,
+          note: 'الملف صور مسح ضوئي من غير طبقة نص، ومفيش مفتاح Gemini في السيرفر عشان نقراه بالـOCR. '
+            + 'الحل: ضيف GEMINI_API_KEY في .env.local وأعد الرفع، أو ارفع نسخة فيها نص (PDF من Word أو من موقع الوزارة).',
+        }).eq('id', id);
+        return NextResponse.json({ id, status: 'no_text', page_count: total, needs_ocr: true });
+      }
+
+      // بنحفظ أي صفحات فيها نص فعلي، والباقي بيتعمل بالـOCR على دفعات
+      const textPages = extracted.pages.filter((p) => p.content.replace(/\s/g, '').length >= 40);
+      if (textPages.length) {
+        await supabase.from('curriculum_pages').upsert(
+          textPages.map((p) => ({ curriculum_id: id, page_number: p.page_number, content: p.content })),
+          { onConflict: 'curriculum_id,page_number' }
+        );
+      }
+
+      await supabase.from('curricula').update({
+        status: 'indexing',
+        page_count: total,
+        note: `OCR شغال: فاضل ${total - textPages.length} صفحة من ${total}.`,
+      }).eq('id', id);
+
+      return NextResponse.json({
+        id,
+        status: 'ocr',
+        page_count: total,
+        text_pages: textPages.length,
+        batch: OCR_BATCH,
+      });
+    }
+
+    // 5) ملف عادي فيه نص: تخزين الصفحات (دفعات عشان الطلب ميكبرش)
+    const pages = extracted.pages;
+    for (let i = 0; i < pages.length; i += 100) {
+      const chunk = pages.slice(i, i + 100).map((p) => ({
+        curriculum_id: id,
+        page_number: p.page_number,
+        content: p.content,
+      }));
+      const { error: pErr } = await supabase.from('curriculum_pages').insert(chunk);
+      if (pErr) throw new Error('تخزين الصفحات فشل: ' + pErr.message);
+    }
+
+    // 6) الحالة النهائية
+    await supabase.from('curricula').update({
+      status: 'indexed',
+      page_count: pages.length,
+      note: extracted.note || null,
+      error_message: null,
+    }).eq('id', id);
+
+    return NextResponse.json({ id, status: 'indexed', page_count: pages.length, note: extracted.note || null });
+  } catch (e) {
+    await supabase.from('curricula').update({
+      status: 'failed',
+      error_message: e.message,
+    }).eq('id', id);
+    return NextResponse.json({ error: e.message, id }, { status: 500 });
+  }
+}
+
+// حذف منهج (والصفحات بتتمسح معاه بالـcascade)
+export async function DELETE(request) {
+  const user = await getCurrentUser();
+  if (user?.role !== 'admin') return NextResponse.json({ error: 'مسموح للأدمن بس' }, { status: 403 });
+
+  const id = new URL(request.url).searchParams.get('id');
+  if (!id) return NextResponse.json({ error: 'مفيش id' }, { status: 400 });
+
+  const supabase = await createClient();
+  const { data: row } = await supabase.from('curricula').select('file_path').eq('id', id).maybeSingle();
+
+  const { error } = await supabase.from('curricula').delete().eq('id', id);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  if (row?.file_path) {
+    await supabase.storage.from('curricula').remove([row.file_path]);
+  }
+  return NextResponse.json({ deleted: true });
+}
