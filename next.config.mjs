@@ -16,7 +16,7 @@ const csp = [
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "worker-src 'self' blob:",
-  `connect-src 'self' ${supabaseHost} https://generativelanguage.googleapis.com https://api.groq.com`,
+  `connect-src 'self' ${supabaseHost} https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.groq.com`,
   "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
   "object-src 'none'",
   "base-uri 'self'",
@@ -29,7 +29,8 @@ const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+  // المايك لازم يكون مسموح للصفحة نفسها، وإلا المتصفح بيرفض getUserMedia قبل ما يسأل المستخدم
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(), payment=(), usb=()' },
   { key: 'X-DNS-Prefetch-Control', value: 'off' },
 ];
 

@@ -4,6 +4,9 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/usePrefs';
 import { ar, relTime } from '@/lib/format';
+import { getRecognitionCtor, micErrorMessage, speechSupport, speakText } from '@/lib/speech';
+import SpeakButton from '@/components/SpeakButton';
+import { TranscribeSession } from '@/lib/live';
 
 // بنعرض **النص** الغامق من غير ما نستخدم مكتبة Markdown كاملة
 function Rich({ text }) {
@@ -32,7 +35,25 @@ export default function ChatClient({ curricula, conversations, conversation, ini
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [listening, setListening] = useState(false);
+  const [voiceNote, setVoiceNote] = useState('');
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [canSpeak, setCanSpeak] = useState(false);
+  const [speechMode, setSpeechMode] = useState('browser');
+  const [transcribing, setTranscribing] = useState(false);
+  const recorderRef = useRef(null);
+  const chunksRef = useRef([]);
+  const recRef = useRef(null);
   const listRef = useRef(null);
+  const liveRef = useRef(null);
+  const audioRef = useRef(null);
+  const finalizeRef = useRef(null);
+  const liveTextRef = useRef('');
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [voiceState, setVoiceState] = useState('idle');
+  const [liveText, setLiveText] = useState('');
+  const [voiceDetail, setVoiceDetail] = useState('');
+  const loopRef = useRef(false);
 
   // لما المستخدم يفتح محادثة تانية من اللينك، نحدّث الحالة
   useEffect(() => {
@@ -48,6 +69,123 @@ export default function ChatClient({ curricula, conversations, conversation, ini
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, busy]);
+
+  // دعم المتصفح + تفضيل «اقرأ الردود» المحفوظ
+  useEffect(() => {
+    setCanSpeak(speechSupport().synthesis);
+    fetch('/api/speech/status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.mode) setSpeechMode(d.mode); })
+      .catch(() => {});
+    try {
+      setAutoSpeak(localStorage.getItem('afaq.speak') === '1');
+    } catch {}
+    return () => {
+      try { recRef.current?.abort?.(); } catch {}
+      try { liveRef.current?.close?.(); } catch {}
+      clearTimeout(finalizeRef.current);
+    };
+  }, []);
+
+  function toggleAutoSpeak() {
+    const next = !autoSpeak;
+    setAutoSpeak(next);
+    try { localStorage.setItem('afaq.speak', next ? '1' : '0'); } catch {}
+    if (!next) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+  }
+
+  function stopMic() {
+    try { recRef.current?.stop?.(); } catch {}
+    setListening(false);
+  }
+
+  // تسجيل صوت ورفعه للسيرفر (صوت Gemini) — أدق بكتير من تعرّف المتصفح
+  async function startServerRecording() {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setVoiceNote('المتصفح ده مش بيدعم التسجيل. اكتب سؤالك عادي.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      chunksRef.current = [];
+      rec.ondataavailable = (e) => { if (e.data?.size) chunksRef.current.push(e.data); };
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setListening(false);
+        const blob = new Blob(chunksRef.current, { type: mime || 'audio/webm' });
+        if (blob.size < 1200) { setVoiceNote('مسِمتش حاجة. جرّب تاني واتكلم أقرب.'); return; }
+        setTranscribing(true);
+        try {
+          const fd = new FormData();
+          fd.append('audio', blob, 'voice.webm');
+          const res = await fetch('/api/speech/stt', { method: 'POST', body: fd });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'التفريغ فشل');
+          if (data.text) { setText(data.text); setVoiceNote(''); }
+          else setVoiceNote('مسِمتش كلام واضح. جرّب تاني.');
+        } catch (e) {
+          setVoiceNote(e.message || 'مقدرتش أسمع التسجيل. جرّب تاني.');
+        } finally {
+          setTranscribing(false);
+        }
+      };
+      recorderRef.current = rec;
+      rec.start();
+      setVoiceNote('');
+      setListening(true);
+      // حد أقصى ٤٥ ثانية
+      setTimeout(() => { try { if (rec.state === 'recording') rec.stop(); } catch {} }, 45000);
+    } catch (e) {
+      const name = e?.name || '';
+      if (name === 'NotAllowedError') setVoiceNote('المتصفح مش مسموح له بالمايك. اسمح بالميكروفون من إعدادات الموقع، أو اكتب سؤالك.');
+      else if (name === 'NotFoundError') setVoiceNote('مفيش ميكروفون متاح على الجهاز ده. اكتب سؤالك عادي.');
+      else setVoiceNote('مقدرتش أفتح المايك. اكتب سؤالك عادي.');
+      setListening(false);
+    }
+  }
+
+  function toggleMic() {
+    if (speechMode === 'gemini') {
+      if (listening) { try { recorderRef.current?.stop(); } catch {} setListening(false); return; }
+      startServerRecording();
+      return;
+    }
+
+    const SR = getRecognitionCtor();
+    if (!SR) {
+      setVoiceNote('المتصفح ده مش بيدعم الكلام بالصوت. اكتب سؤالك عادي، وكل حاجة زي ما هي.');
+      return;
+    }
+    if (listening) { stopMic(); return; }
+
+    try {
+      const rec = new SR();
+      rec.lang = 'ar-EG';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.onresult = (e) => {
+        const said = Array.from(e.results || []).map((r) => r[0]?.transcript || '').join(' ').trim();
+        if (said) { setText(said); setVoiceNote(''); }
+      };
+      rec.onerror = (e) => {
+        const msg = micErrorMessage(e?.error);
+        if (msg) setVoiceNote(msg);
+        setListening(false);
+      };
+      rec.onend = () => setListening(false);
+      recRef.current = rec;
+      setVoiceNote('');
+      rec.start();
+      setListening(true);
+    } catch {
+      setVoiceNote('مقدرتش أفتح المايك. اكتب سؤالك عادي.');
+      setListening(false);
+    }
+  }
 
   function newChat() {
     setConvId(null);
@@ -71,8 +209,13 @@ export default function ChatClient({ curricula, conversations, conversation, ini
 
   async function send(e) {
     e?.preventDefault();
-    const q = text.trim();
-    if (!q || busy) return;
+    await submitQuestion(text.trim());
+  }
+
+  // نفس المسار للكتابة والصوت — بترجّع نص الرد عشان الصوت يقراه
+  async function submitQuestion(raw) {
+    const q = String(raw || '').trim();
+    if (!q || busy) return null;
     setError('');
     setText('');
     setMessages((m) => [...m, { role: 'user', content: q, sources: [] }]);
@@ -96,17 +239,233 @@ export default function ChatClient({ curricula, conversations, conversation, ini
 
       setMessages((m) => [...m, { role: 'assistant', content: data.answer, sources: data.sources || [], warning: data.warning }]);
 
+      // لو المستخدم فعّل «اقرأ الردود»، بنقرا الرد الجديد
+      if (autoSpeak && data.answer) {
+        if (speechMode === 'gemini') {
+          fetch('/api/speech/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: data.answer }),
+          })
+            .then((r) => (r.ok ? r.blob() : null))
+            .then((b) => { if (b) new Audio(URL.createObjectURL(b)).play(); })
+            .catch(() => {});
+        } else {
+          speakText(data.answer);
+        }
+      }
+
       // أول رسالة في محادثة جديدة: بنضيفها للقايمة
       if (!convId && data.conversationId) {
         setConvId(data.conversationId);
         setList((l) => [{ id: data.conversationId, title: data.conversationTitle || q.slice(0, 60), updated_at: new Date().toISOString() }, ...l]);
       }
+      return data.answer || '';
     } catch (err) {
       setError(err.message);
       setMessages((m) => [...m, { role: 'assistant', content: 'معلش، حصلت مشكلة في الاتصال. جرّب تاني.', sources: [] }]);
+      return null;
     } finally {
       setBusy(false);
     }
+  }
+
+  // ===== وضع المحادثة الصوتية =====
+  // تفريغ مباشر من Gemini Live + رد مكتوب من المنهج + نطق طبيعي، وبيرد لوحده
+  async function startVoiceMode() {
+    setVoiceOpen(true);
+    setVoiceState('connecting');
+    setLiveText('');
+    setVoiceNote('');
+    try {
+      const tokRes = await fetch('/api/live/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'gemini-transcribe-live-1' }),
+      });
+      const tok = await tokRes.json();
+      if (!tokRes.ok || !tok.token) throw new Error(tok.error || 'مقدرتش أفتح الجلسة');
+
+      const session = new TranscribeSession({
+        token: tok.token,
+        model: tok.model || 'gemini-transcribe-live-1',
+        onText: (t, isFinal) => {
+          if (isFinal) {
+            // جملة كاملة: بنضيفها ونستنى لحظة سكوت ونبعت
+            liveTextRef.current = `${liveTextRef.current} ${t}`.trim();
+            setLiveText(liveTextRef.current);
+            scheduleFinalize();
+          } else {
+            // نص مؤقت: بيتغيّر وهو بيتكلم — للعرض بس
+            setLiveText(`${liveTextRef.current} ${t}`.trim());
+          }
+        },
+        onSpeech: () => {
+          // barge-in: المستخدم بدأ يتكلم → نوقف صوت الرد على طول
+          if (audioRef.current) {
+            try { audioRef.current.pause(); } catch {}
+            audioRef.current = null;
+            setVoiceState('listening');
+          }
+        },
+        onError: (e) => {
+          console.warn('[afaq live] error', e?.message || e);
+          setVoiceDetail(e?.message || 'خطأ غير معروف');
+        },
+        onClose: (info) => {
+          console.warn('[afaq live] closed', info);
+          setVoiceDetail(`كود ${info?.code}${info?.reason ? ' — ' + info.reason : ''}`);
+          if (loopRef.current) return;
+          // الاتصال اتقفل بعد ما كان شغال → منسيبش المستخدم، بنكمّل بالوضع الاحتياطي
+          startLoopMode('الاتصال المباشر اتقفل، بنكمل بالميكروفون العادي.');
+        },
+      });
+      await session.start();
+      liveRef.current = session;
+      setVoiceState('listening');
+    } catch (e) {
+      console.warn('[afaq live] failed', e?.message, e?.closeInfo);
+      setVoiceDetail(e?.closeInfo ? `كود ${e.closeInfo.code}${e.closeInfo.reason ? ' — ' + e.closeInfo.reason : ''}` : (e?.message || ''));
+      liveRef.current?.close?.();
+      liveRef.current = null;
+      startLoopMode(e?.message || 'الصوت المباشر مش متاح');
+    }
+  }
+
+  // ===== الوضع الاحتياطي: تسجيل → تفريغ → رد → نطق، وبيرجع يسجّل لوحده =====
+  function startLoopMode(reason) {
+    if (loopRef.current) return;
+    loopRef.current = true;
+    setVoiceNote(reason ? `${reason} — بنكمل بالميكروفون العادي.` : '');
+    setVoiceState('listening');
+    recordOnce();
+  }
+
+  async function recordOnce() {
+    if (!loopRef.current) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      const chunks = [];
+      rec.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
+
+      // نقيس الصوت عشان نقف لوحده لما يسكت
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      let spoke = false;
+      let silenceFrom = 0;
+      const started = Date.now();
+      const timer = setInterval(() => {
+        analyser.getByteTimeDomainData(data);
+        let peak = 0;
+        for (let i = 0; i < data.length; i += 1) peak = Math.max(peak, Math.abs(data[i] - 128));
+        const loud = peak > 8;
+        if (loud) { spoke = true; silenceFrom = 0; }
+        else if (spoke && !silenceFrom) silenceFrom = Date.now();
+        const silentFor = silenceFrom ? Date.now() - silenceFrom : 0;
+        if ((spoke && silentFor > 1200) || Date.now() - started > 15000) {
+          clearInterval(timer);
+          try { rec.state === 'recording' && rec.stop(); } catch {}
+        }
+      }, 120);
+
+      rec.onstop = async () => {
+        clearInterval(timer);
+        try { ctx.close(); } catch {}
+        stream.getTracks().forEach((t) => t.stop());
+        setListening(false);
+        if (!loopRef.current) return;
+
+        const blob = new Blob(chunks, { type: mime || 'audio/webm' });
+        if (blob.size < 1200 || !spoke) { setVoiceState('listening'); if (loopRef.current) recordOnce(); return; }
+
+        setVoiceState('thinking');
+        try {
+          const fd = new FormData();
+          fd.append('audio', blob, 'voice.webm');
+          const res = await fetch('/api/speech/stt', { method: 'POST', body: fd });
+          const d = await res.json();
+          if (!res.ok) throw new Error(d.error || 'التفريغ فشل');
+          const q = (d.text || '').trim();
+          if (!q) { setVoiceState('listening'); if (loopRef.current) recordOnce(); return; }
+          setLiveText(q);
+          const answer = await submitQuestion(q);
+          if (answer) speakAnswer(answer);
+          else { setVoiceState('listening'); if (loopRef.current) recordOnce(); }
+        } catch (e) {
+          setVoiceNote(e.message || 'مقدرتش أسمع التسجيل.');
+          setVoiceState('listening');
+          if (loopRef.current) setTimeout(() => recordOnce(), 1200);
+        }
+      };
+
+      rec.start();
+      setListening(true);
+      setVoiceState('listening');
+    } catch (e) {
+      loopRef.current = false;
+      setVoiceState('error');
+      setVoiceNote('مقدرتش أفتح المايك. اسمح بالميكروفون من إعدادات الموقع.');
+    }
+  }
+
+  function scheduleFinalize() {
+    clearTimeout(finalizeRef.current);
+    finalizeRef.current = setTimeout(async () => {
+      const q = (pendingRef.current = liveTextRef.current.trim());
+      if (!q) return;
+      liveTextRef.current = '';
+      setLiveText('');
+      setVoiceState('thinking');
+      const answer = await submitQuestion(q);
+      if (answer) speakAnswer(answer);
+      else setVoiceState('listening');
+    }, 1100);
+  }
+
+  function speakAnswer(answer) {
+    setVoiceState('speaking');
+    fetch('/api/speech/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: answer }),
+    })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => {
+        if (!b) { setVoiceState('listening'); return; }
+        const audio = new Audio(URL.createObjectURL(b));
+        audioRef.current = audio;
+        audio.onended = () => {
+          audioRef.current = null;
+          setVoiceState('listening');
+          if (loopRef.current) recordOnce();
+        };
+        audio.onerror = () => {
+          audioRef.current = null;
+          setVoiceState('listening');
+          if (loopRef.current) recordOnce();
+        };
+        audio.play().catch(() => setVoiceState('listening'));
+      })
+      .catch(() => setVoiceState('listening'));
+  }
+
+  function stopVoiceMode() {
+    loopRef.current = false;
+    setListening(false);
+    clearTimeout(finalizeRef.current);
+    try { audioRef.current?.pause(); } catch {}
+    audioRef.current = null;
+    liveRef.current?.close?.();
+    liveRef.current = null;
+    setVoiceOpen(false);
+    setVoiceState('idle');
+    setLiveText('');
   }
 
   const lastQuestion = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
@@ -119,7 +478,17 @@ export default function ChatClient({ curricula, conversations, conversation, ini
       <div className="head">
         <Link href="/home" className="dot" style={{ textDecoration: 'none' }}>أ</Link>
         <span className="brand">المساعد</span>
-        <div style={{ display: 'flex', gap: 6 }}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <button className={`chip ${voiceOpen ? 'on' : ''}`} onClick={voiceOpen ? stopVoiceMode : startVoiceMode}
+            aria-label="محادثة صوتية" title="محادثة صوتية">
+            🎙 صوتي
+          </button>
+          {canSpeak && (
+            <button className={`chip ${autoSpeak ? 'on' : ''}`} onClick={toggleAutoSpeak}
+              title="اقرأ ردود المساعد بالصوت تلقائيًا">
+              {autoSpeak ? '🔊 الردود بصوت' : '🔇 الردود بصوت'}
+            </button>
+          )}
           <button className="chip" onClick={newChat}>＋ جديد</button>
           <button className="chip" onClick={() => setShowList((v) => !v)}>المحادثات</button>
         </div>
@@ -184,6 +553,11 @@ export default function ChatClient({ curricula, conversations, conversation, ini
           {messages.map((m, i) => (
             <div key={i} className={m.role === 'user' ? 'bubble-user' : 'bubble-ai'}>
               <Rich text={m.content} />
+              {m.role === 'assistant' && (
+                <div style={{ display: 'flex', justifyContent: 'flex-start', marginTop: 8 }}>
+                  <SpeakButton text={m.content} mode={speechMode} />
+                </div>
+              )}
               {m.role === 'assistant' && !!m.sources?.length && (
                 <div style={{ marginTop: 10, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {m.sources.map((s, j) => (
@@ -205,11 +579,55 @@ export default function ChatClient({ curricula, conversations, conversation, ini
 
         {error && <div className="err mb8">{error}</div>}
 
+        {transcribing && <div className="help mb8"><span className="spinner" /> بيفرّغ اللي قلته…</div>}
+        {voiceNote && <div className="help mb8" role="status">{voiceNote}</div>}
+
         <form onSubmit={send} className="chat-input-row">
+          <button type="button" className={`mic-btn ${listening ? 'on' : ''}`} onClick={toggleMic}
+            disabled={transcribing}
+            aria-label={listening ? 'وقّف التسجيل' : 'اتكلم بدل الكتابة'} title={listening ? 'وقّف التسجيل' : 'اتكلم بدل الكتابة'}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0" />
+              <path d="M12 18v3" />
+            </svg>
+          </button>
           <input className="chat-input" value={text} onChange={(e) => setText(e.target.value)}
-            placeholder="اسأل عن أي حاجة في المنهج…" disabled={busy} aria-label="سؤالك" />
+            placeholder={transcribing ? 'بيفرّغ…' : listening ? 'اتكلم… بسمعك' : 'اسأل عن أي حاجة في المنهج…'} disabled={busy || transcribing} aria-label="سؤالك" />
           <button className="chat-send" type="submit" disabled={busy} aria-label="إرسال">↑</button>
         </form>
+
+        {voiceOpen && (
+          <div className="voice-sheet" role="dialog" aria-label="محادثة صوتية">
+            <div className="between">
+              <div className="h" style={{ fontSize: 13 }}>محادثة صوتية</div>
+              <button className="chip" onClick={stopVoiceMode}>إنهاء</button>
+            </div>
+
+            <div className={`voice-state ${voiceState}`}>
+              <span className="voice-dot" />
+              {voiceState === 'connecting' && 'بجهّز المايك…'}
+              {voiceState === 'listening' && 'اتكلم… بسمعك'}
+              {voiceState === 'thinking' && 'بيدوّر في المنهج…'}
+              {voiceState === 'speaking' && 'بيرد… اتكلم في أي وقت وهو هيسكت'}
+              {voiceState === 'error' && 'الوضع المباشر مش متاح دلوقتي'}
+              {voiceState === 'idle' && 'جاهز'}
+            </div>
+
+            {!!liveText && <div className="voice-heard">سمعت: {liveText}</div>}
+            {!!voiceNote && <div className="help" style={{ marginTop: 6 }}>{voiceNote}</div>}
+            {!!voiceDetail && (
+              <details style={{ marginTop: 6 }}>
+                <summary className="help" style={{ cursor: 'pointer' }}>تفاصيل</summary>
+                <div className="help" style={{ direction: 'ltr', textAlign: 'left', marginTop: 4 }}>{voiceDetail}</div>
+              </details>
+            )}
+
+            <div className="help" style={{ marginTop: 8 }}>
+              المحادثة مستمرة: بعد ما يرد، المايك بيفضل مفتوح. لو قاطعته وهو بيتكلم، بيسكت ويسمعك.
+            </div>
+          </div>
+        )}
         </div>
 
         {/* لوحة السياق — ديسكتوب بس */}
