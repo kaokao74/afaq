@@ -51,6 +51,12 @@ where id = (select id from auth.users where email = 'بريدك@example.com');
 ## ٢) مفتاح التوليد (مجاني)
 في `.env.local` بدّل:
 ```
+# حد الاستخدام اليومي: عدّاد لكل مستخدم + عدّاد عام للتطبيق كله
+# RATE_LIMIT_CHAT_PER_DAY=60
+# RATE_LIMIT_CHAT_PER_DAY_GLOBAL=500
+# RATE_LIMIT_GENERATE_PER_DAY=10
+# RATE_LIMIT_GENERATE_PER_DAY_GLOBAL=150
+
 # لو الحصة المجانية مش كفاية: gemini-3.5-flash-lite سقفه أكبر (حوالي ٥٠٠ طلب/يوم
 # مقابل ٢٠ لـgemini-4-hydrogen)، وجودته أقل شوية في الشرح الطويل.
 # GEMINI_MODEL=gemini-3.5-flash-lite

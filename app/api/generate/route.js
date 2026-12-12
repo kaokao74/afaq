@@ -6,7 +6,7 @@ import {
   lessonPrompt, examPrompt, gamePrompt, worksheetPrompt, simplifyPrompt,
 } from '@/lib/ai/prompts';
 import { buildGameHtml } from '@/lib/game-html';
-import { checkRateLimit, LIMIT_MESSAGE } from '@/lib/rate-limit';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -34,8 +34,9 @@ export async function POST(request) {
 
   const supabase = await createClient();
 
-  if (!(await checkRateLimit(supabase, 'generate'))) {
-    return NextResponse.json({ error: LIMIT_MESSAGE }, { status: 429 });
+  const quota = await checkRateLimit(supabase, 'generate');
+  if (!quota.allowed) {
+    return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
   }
 
   // ندوّر في المنهج على الدرس نفسه، عشان المخرج يبقى من الكتاب مش من فراغ

@@ -510,28 +510,72 @@ drop policy if exists rate_limits_read on public.rate_limits;
 create policy rate_limits_read on public.rate_limits
   for select to authenticated using (user_id = auth.uid());
 
--- الدالة دي بتزوّد العدّاد وترجّع هل المستخدم لسه تحت الحد
--- security definer عشان تقدر تكتب من غير سياسة insert
-create or replace function public.bump_rate_limit(p_kind text, p_limit int)
-returns boolean
+-- عدّاد عام للتطبيق كله (الحصة المجانية بتتقسم على كل المستخدمين)
+create table if not exists public.rate_limits_global (
+  day date not null default (now() at time zone 'utc')::date,
+  kind text not null,
+  count int not null default 0,
+  primary key (day, kind)
+);
+
+alter table public.rate_limits_global enable row level security;
+
+-- الدالة بترفع العدّادين مع بعض في نفس المعاملة، وبترجّع:
+--   'ok'     = مسموح
+--   'user'   = خلص حد المستخدم النهاردة
+--   'global' = خلصت حصة التطبيق كلها النهاردة
+--   'noauth' = مفيش مستخدم
+-- القفل بـfor update على صف العدّاد العام بيمنع أي تجاوز حتى لو الطلبات جت في نفس اللحظة.
+drop function if exists public.bump_rate_limit(text, int);
+drop function if exists public.bump_rate_limit(text, int, int);
+
+create or replace function public.bump_rate_limit(p_kind text, p_user_limit int, p_global_limit int)
+returns text
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
-  v_count int;
+  v_day date := (now() at time zone 'utc')::date;
+  v_user int;
+  v_global int;
 begin
   if auth.uid() is null then
-    return false;
+    return 'noauth';
   end if;
 
+  -- نضمن وجود الصفين قبل ما نقفلهم
   insert into public.rate_limits (user_id, day, kind, count)
-  values (auth.uid(), (now() at time zone 'utc')::date, p_kind, 1)
-  on conflict (user_id, day, kind)
-    do update set count = public.rate_limits.count + 1
-  returning count into v_count;
+  values (auth.uid(), v_day, p_kind, 0)
+  on conflict (user_id, day, kind) do nothing;
 
-  return v_count <= greatest(p_limit, 0);
+  insert into public.rate_limits_global (day, kind, count)
+  values (v_day, p_kind, 0)
+  on conflict (day, kind) do nothing;
+
+  -- ترتيب القفل ثابت (العام الأول) عشان مفيش deadlock
+  select count into v_global
+  from public.rate_limits_global
+  where day = v_day and kind = p_kind
+  for update;
+
+  select count into v_user
+  from public.rate_limits
+  where user_id = auth.uid() and day = v_day and kind = p_kind
+  for update;
+
+  if p_global_limit > 0 and v_global >= p_global_limit then
+    return 'global';
+  end if;
+
+  if p_user_limit > 0 and v_user >= p_user_limit then
+    return 'user';
+  end if;
+
+  update public.rate_limits_global set count = count + 1 where day = v_day and kind = p_kind;
+  update public.rate_limits set count = count + 1 where user_id = auth.uid() and day = v_day and kind = p_kind;
+
+  return 'ok';
 end;
 $$;
 
