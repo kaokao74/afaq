@@ -416,3 +416,25 @@ input[type="file"]::file-selector-button {
   border-radius: var(--r-sm); padding: 8px 14px; margin-inline-end: 10px; cursor: pointer;
 }
 input[type="file"]::file-selector-button:hover { background: var(--pink-100); }
+
+/* ================= الفيديو ================= */
+.video-layout { display: flex; flex-direction: column; gap: var(--s3); }
+.video-frame {
+  position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000;
+  border-radius: var(--r); overflow: hidden;
+}
+.video-frame iframe, .video-frame video { width: 100%; height: 100%; border: 0; display: block; }
+@media (min-width: 1024px) {
+  .video-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; }
+}
+
+/* الطباعة: الشريط الجانبي والشريط السفلي والهيدر مش بيتطبعوا */
+@media print {
+  .sidebar, .nav, .head { display: none !important; }
+  .app-frame { display: block !important; max-width: none !important; background: #fff !important; }
+  .screen { min-height: auto !important; }
+  .body { padding: 0 !important; max-width: none !important; }
+  .form-narrow { max-width: none !important; }
+  .card { box-shadow: none !important; border: 1px solid #ddd !important; break-inside: avoid; }
+  .btn, .no-print { display: none !important; }
+}

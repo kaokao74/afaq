@@ -3,6 +3,7 @@ import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
 import { runChat } from '@/lib/ai';
 import { chatPrompt } from '@/lib/ai/prompts';
+import { checkRateLimit, LIMIT_MESSAGE } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -21,6 +22,11 @@ export async function POST(request) {
   if (!question) return NextResponse.json({ error: 'اكتب سؤالك الأول' }, { status: 400 });
 
   const supabase = await createClient();
+
+  if (!(await checkRateLimit(supabase, 'chat'))) {
+    return NextResponse.json({ error: LIMIT_MESSAGE }, { status: 429 });
+  }
+
   const subject = body.subject || null;
   const grade = body.grade || null;
 

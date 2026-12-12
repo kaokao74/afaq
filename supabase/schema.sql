@@ -357,17 +357,58 @@ drop policy if exists curricula_select on public.curricula;
 create policy curricula_select on public.curricula
   for select to authenticated using (true);
 
+-- أي مستخدم مسجّل يقدر يضيف منهج، ويعدّل/يمسح اللي هو رفعه بس.
+-- الأدمن على الكل.
 drop policy if exists curricula_write on public.curricula;
-create policy curricula_write on public.curricula
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists curricula_insert on public.curricula;
+create policy curricula_insert on public.curricula
+  for insert to authenticated
+  with check (uploaded_by = auth.uid() or public.is_admin());
+
+drop policy if exists curricula_update on public.curricula;
+create policy curricula_update on public.curricula
+  for update to authenticated
+  using (uploaded_by = auth.uid() or public.is_admin())
+  with check (uploaded_by = auth.uid() or public.is_admin());
+
+drop policy if exists curricula_delete on public.curricula;
+create policy curricula_delete on public.curricula
+  for delete to authenticated
+  using (uploaded_by = auth.uid() or public.is_admin());
 
 drop policy if exists pages_select on public.curriculum_pages;
 create policy pages_select on public.curriculum_pages
   for select to authenticated using (true);
 
+-- الصفحات بتتكتب من السيرفر بجلسة المستخدم، فالسياسة لازم تسمح لصاحب المنهج
 drop policy if exists pages_write on public.curriculum_pages;
-create policy pages_write on public.curriculum_pages
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists pages_insert on public.curriculum_pages;
+create policy pages_insert on public.curriculum_pages
+  for insert to authenticated
+  with check (exists (
+    select 1 from public.curricula c
+    where c.id = curriculum_id and (c.uploaded_by = auth.uid() or public.is_admin())
+  ));
+
+drop policy if exists pages_update on public.curriculum_pages;
+create policy pages_update on public.curriculum_pages
+  for update to authenticated
+  using (exists (
+    select 1 from public.curricula c
+    where c.id = curriculum_id and (c.uploaded_by = auth.uid() or public.is_admin())
+  ))
+  with check (exists (
+    select 1 from public.curricula c
+    where c.id = curriculum_id and (c.uploaded_by = auth.uid() or public.is_admin())
+  ));
+
+drop policy if exists pages_delete on public.curriculum_pages;
+create policy pages_delete on public.curriculum_pages
+  for delete to authenticated
+  using (exists (
+    select 1 from public.curricula c
+    where c.id = curriculum_id and (c.uploaded_by = auth.uid() or public.is_admin())
+  ));
 
 drop policy if exists generations_own on public.generations;
 create policy generations_own on public.generations
@@ -413,6 +454,88 @@ create policy chat_own on public.chat_messages
   with check (user_id = auth.uid());
 
 -- ------------------------------------------------------------
+-- 6.5) فيديوهات الدروس
+-- المدرس بيحط لينك YouTube أو لينك MP4 مباشر، مش بنستضيف فيديو عندنا
+-- ------------------------------------------------------------
+create table if not exists public.lesson_videos (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  title text not null,
+  lesson text,
+  subject text,
+  grade text,
+  curriculum_id uuid references public.curricula(id) on delete set null,
+  provider text not null default 'youtube' check (provider in ('youtube', 'file')),
+  video_key text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists lesson_videos_user_idx on public.lesson_videos (user_id, created_at desc);
+
+alter table public.lesson_videos enable row level security;
+
+drop policy if exists lesson_videos_read on public.lesson_videos;
+create policy lesson_videos_read on public.lesson_videos
+  for select to authenticated using (true);
+
+drop policy if exists lesson_videos_insert on public.lesson_videos;
+create policy lesson_videos_insert on public.lesson_videos
+  for insert to authenticated with check (user_id = auth.uid());
+
+drop policy if exists lesson_videos_update on public.lesson_videos;
+create policy lesson_videos_update on public.lesson_videos
+  for update to authenticated
+  using (user_id = auth.uid() or public.is_admin())
+  with check (user_id = auth.uid());
+
+drop policy if exists lesson_videos_delete on public.lesson_videos;
+create policy lesson_videos_delete on public.lesson_videos
+  for delete to authenticated using (user_id = auth.uid() or public.is_admin());
+
+-- ------------------------------------------------------------
+-- 6.6) حد الاستخدام اليومي (عشان الحصة المجانية بتخلص بسرعة)
+-- العدّاد في الداتابيز، والحدود من الـenv
+-- ------------------------------------------------------------
+create table if not exists public.rate_limits (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  day date not null default (now() at time zone 'utc')::date,
+  kind text not null,
+  count int not null default 0,
+  primary key (user_id, day, kind)
+);
+
+alter table public.rate_limits enable row level security;
+
+drop policy if exists rate_limits_read on public.rate_limits;
+create policy rate_limits_read on public.rate_limits
+  for select to authenticated using (user_id = auth.uid());
+
+-- الدالة دي بتزوّد العدّاد وترجّع هل المستخدم لسه تحت الحد
+-- security definer عشان تقدر تكتب من غير سياسة insert
+create or replace function public.bump_rate_limit(p_kind text, p_limit int)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_count int;
+begin
+  if auth.uid() is null then
+    return false;
+  end if;
+
+  insert into public.rate_limits (user_id, day, kind, count)
+  values (auth.uid(), (now() at time zone 'utc')::date, p_kind, 1)
+  on conflict (user_id, day, kind)
+    do update set count = public.rate_limits.count + 1
+  returning count into v_count;
+
+  return v_count <= greatest(p_limit, 0);
+end;
+$$;
+
+-- ------------------------------------------------------------
 -- 7) تخزين ملفات المناهج (Supabase Storage)
 -- ------------------------------------------------------------
 insert into storage.buckets (id, name, public)
@@ -423,20 +546,30 @@ drop policy if exists curricula_files_read on storage.objects;
 create policy curricula_files_read on storage.objects
   for select to authenticated using (bucket_id = 'curricula');
 
+-- كل مستخدم بيرفع جوه فولدر باسم الـid بتاعه (الكود بيعمل كده)، والأدمن في أي مكان
 drop policy if exists curricula_files_insert on storage.objects;
 create policy curricula_files_insert on storage.objects
   for insert to authenticated
-  with check (bucket_id = 'curricula' and public.is_admin());
+  with check (
+    bucket_id = 'curricula'
+    and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin())
+  );
 
 drop policy if exists curricula_files_update on storage.objects;
 create policy curricula_files_update on storage.objects
   for update to authenticated
-  using (bucket_id = 'curricula' and public.is_admin());
+  using (
+    bucket_id = 'curricula'
+    and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin())
+  );
 
 drop policy if exists curricula_files_delete on storage.objects;
 create policy curricula_files_delete on storage.objects
   for delete to authenticated
-  using (bucket_id = 'curricula' and public.is_admin());
+  using (
+    bucket_id = 'curricula'
+    and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin())
+  );
 
 -- ------------------------------------------------------------
 -- 8) تحديث updated_at

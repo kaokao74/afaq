@@ -51,6 +51,9 @@ where id = (select id from auth.users where email = 'بريدك@example.com');
 ## ٢) مفتاح التوليد (مجاني)
 في `.env.local` بدّل:
 ```
+# لو الحصة المجانية مش كفاية: gemini-3.5-flash-lite سقفه أكبر (حوالي ٥٠٠ طلب/يوم
+# مقابل ٢٠ لـgemini-4-hydrogen)، وجودته أقل شوية في الشرح الطويل.
+# GEMINI_MODEL=gemini-3.5-flash-lite
 LLM_PROVIDER=gemini
 GEMINI_API_KEY=...
 # أو

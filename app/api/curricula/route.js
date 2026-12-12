@@ -9,13 +9,17 @@ export const maxDuration = 60;
 // رفع منهج وفهرسته صفحة بصفحة
 export async function POST(request) {
   const user = await getCurrentUser();
-  if (user?.role !== 'admin') return NextResponse.json({ error: 'مسموح للأدمن بس' }, { status: 403 });
+  if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
 
   let body;
   try { body = await request.json(); } catch { return NextResponse.json({ error: 'طلب غير صالح' }, { status: 400 }); }
 
   const { path, fileName, subject, grade, title } = body || {};
   if (!path || !fileName) return NextResponse.json({ error: 'مفيش ملف' }, { status: 400 });
+  // كل ملف لازم يكون جوه فولدر صاحبه (نفس شرط سياسة التخزين)
+  if (user.role !== 'admin' && !String(path).startsWith(`${user.id}/`)) {
+    return NextResponse.json({ error: 'الملف مش في فولدر حسابك' }, { status: 403 });
+  }
   if (!subject || !grade) return NextResponse.json({ error: 'اختار المادة والصف' }, { status: 400 });
 
   const supabase = await createClient();
@@ -118,13 +122,23 @@ export async function POST(request) {
 // حذف منهج (والصفحات بتتمسح معاه بالـcascade)
 export async function DELETE(request) {
   const user = await getCurrentUser();
-  if (user?.role !== 'admin') return NextResponse.json({ error: 'مسموح للأدمن بس' }, { status: 403 });
+  if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
 
   const id = new URL(request.url).searchParams.get('id');
   if (!id) return NextResponse.json({ error: 'مفيش id' }, { status: 400 });
 
   const supabase = await createClient();
-  const { data: row } = await supabase.from('curricula').select('file_path').eq('id', id).maybeSingle();
+  const { data: row } = await supabase
+    .from('curricula')
+    .select('file_path, uploaded_by')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (!row) return NextResponse.json({ error: 'المنهج مش موجود' }, { status: 404 });
+  // الحماية الحقيقية في RLS، وده تحقق زيادة برسالة واضحة
+  if (user.role !== 'admin' && row.uploaded_by !== user.id) {
+    return NextResponse.json({ error: 'المنهج ده مش من رفعك، مينفعش تمسحه' }, { status: 403 });
+  }
 
   const { error } = await supabase.from('curricula').delete().eq('id', id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

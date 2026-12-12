@@ -9,8 +9,8 @@ export default async function CurriculaPage() {
   const user = await getCurrentUser();
   const { data: rows } = await supabase
     .from('curricula')
-    .select('id, subject, grade, title, status, page_count, note, created_at')
+    .select('id, subject, grade, title, status, page_count, note, uploaded_by, created_at')
     .order('created_at', { ascending: false });
 
-  return <CurriculaList rows={rows || []} isAdmin={user?.role === 'admin'} />;
+  return <CurriculaList rows={rows || []} isAdmin={user?.role === 'admin'} userId={user?.id || null} />;
 }

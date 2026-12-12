@@ -3,7 +3,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { ar, GRADES, SUBJECTS } from '@/lib/format';
+import { ar } from '@/lib/format';
+import UploadCurriculum from '@/components/UploadCurriculum';
 
 const STATUS = {
   indexed: { label: 'مفهرس', cls: 'badge idx' },
@@ -14,11 +15,6 @@ const STATUS = {
 
 export default function AdminClient({ stats, curricula }) {
   const router = useRouter();
-  const [file, setFile] = useState(null);
-  const [subject, setSubject] = useState('رياضيات');
-  const [grade, setGrade] = useState('الرابع الابتدائي');
-  const [title, setTitle] = useState('');
-  const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState('');
@@ -53,63 +49,6 @@ export default function AdminClient({ stats, curricula }) {
       setError(e.message);
     } finally {
       setResuming('');
-    }
-  }
-
-  const MAX_BYTES = 50 * 1024 * 1024;   // حد Supabase المجاني للملف
-
-  async function upload() {
-    if (!file) { setError('اختار ملف الأول'); return; }
-    if (file.size > MAX_BYTES) {
-      const mb = (file.size / (1024 * 1024)).toFixed(1);
-      setError(`الملف ${mb} ميجا، والحد الأقصى ٥٠ ميجا (حد Supabase في الخطة المجانية). اضغط الـPDF أو قسّمه لأجزاء وارفع كل جزء لوحده.`);
-      return;
-    }
-    setBusy(true); setError(''); setStatus('بيرفع الملف…');
-    try {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      const path = `${user.id}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`;
-      const up = await supabase.storage.from('curricula').upload(path, file, {
-        contentType: file.type || 'application/octet-stream',
-        upsert: false,
-      });
-      if (up.error) {
-        const msg = up.error.message || '';
-        if (/maximum allowed size|too large|exceeded|payload/i.test(msg)) {
-          throw new Error('الملف أكبر من الحد المسموح (٥٠ ميجا في الخطة المجانية من Supabase). اضغطه أو قسّمه وارفع كل جزء لوحده.');
-        }
-        throw new Error('الرفع فشل: ' + msg);
-      }
-
-      setStatus('بيستخرج النص ويفهرس… (ممكن ياخد دقيقة)');
-      const res = await fetch('/api/curricula', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          path, fileName: file.name,
-          subject, grade,
-          title: title.trim() || `${subject} — ${grade}`,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'الفهرسة فشلت');
-
-      if (data.status === 'no_text') {
-        setStatus('');
-        setError('الكتاب صور مسح ضوئي من غير نص، ومفيش مفتاح Gemini في السيرفر. ضيف GEMINI_API_KEY في .env.local وأعد الرفع، أو ارفع نسخة فيها نص.');
-      } else if (data.status === 'ocr') {
-        await runOcrLoop(data.id, data.page_count || 0);
-      } else {
-        setStatus(`تم: ${ar(data.page_count)} صفحة مفهرسة.`);
-      }
-      setFile(null); setTitle('');
-      router.refresh();
-    } catch (e) {
-      setError(e.message);
-      setStatus('');
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -151,38 +90,7 @@ export default function AdminClient({ stats, curricula }) {
           </div>
         </div>
 
-        <div className="card" style={{ border: '2px dashed #F0BFD2', boxShadow: 'none', padding: 18, marginBottom: 14 }}>
-          <div style={{ textAlign: 'center', marginBottom: 10 }}>
-            <div style={{ fontSize: 12.5, fontWeight: 700 }}>ارفع منهج جديد</div>
-            <div className="muted" style={{ fontSize: 10.5, marginTop: 4 }}>PDF أو Word (docx) أو TXT — والفهرسة تلقائية</div>
-          </div>
-
-          <input type="file" accept=".pdf,.docx,.txt" className="input" style={{ padding: 10, fontSize: 11 }}
-            onChange={(e) => { setFile(e.target.files?.[0] || null); setStatus(''); setError(''); }} />
-
-          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-            <select className="select" value={subject} onChange={(e) => setSubject(e.target.value)}>
-              {SUBJECTS.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <select className="select" value={grade} onChange={(e) => setGrade(e.target.value)}>
-              {GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
-            </select>
-          </div>
-
-          <input className="input mt8" value={title} onChange={(e) => setTitle(e.target.value)}
-            placeholder="اسم المنهج (اختياري)" />
-
-          {error && <div className="err mt8">{error}</div>}
-          {status && <div className="ok mt8">{status}</div>}
-
-          <button className="btn mt12" disabled={busy || !file} onClick={upload}>
-            {busy ? 'لحظة…' : 'ارفع وافهرس'}
-          </button>
-          <div className="help mt8">
-            الحد الأقصى للملف ٥٠ ميجا (خطة Supabase المجانية). الكتب المصوّرة بتتقري بالـOCR لو فيه مفتاح Gemini،
-            وبتاخد وقت أطول — سيب الصفحة مفتوحة لحد ما تخلص.
-          </div>
-        </div>
+        <UploadCurriculum defaultOpen title="ارفع منهج جديد" />
 
         <div className="card" style={{ padding: '8px 16px' }}>
           <div className="h" style={{ fontSize: 11.5, color: '#B93263', padding: '8px 0 2px' }}>المناهج المرفوعة</div>

@@ -8,7 +8,6 @@ import { GRADES, SUBJECTS } from '@/lib/format';
 const TYPES = [
   { id: 'mcq', label: 'اختيار من متعدد' },
   { id: 'match', label: 'مطابقة' },
-  { id: 'wheel', label: 'عجلة أسئلة' },
 ];
 
 export default function GamePage() {

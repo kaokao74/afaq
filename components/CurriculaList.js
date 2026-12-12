@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { ar } from '@/lib/format';
 import Icon from '@/components/Icons';
+import UploadCurriculum from '@/components/UploadCurriculum';
+import DeleteCurriculum from '@/components/DeleteCurriculum';
 
 const STATUS = {
   indexed: { label: 'مفهرس', cls: 'badge idx' },
@@ -9,7 +11,7 @@ const STATUS = {
   no_text: { label: 'مفيش نص (صور)', cls: 'badge fail' },
 };
 
-export default function CurriculaList({ rows = [], isAdmin = false }) {
+export default function CurriculaList({ rows = [], isAdmin = false, userId = null }) {
   return (
     <>
       <div className="head">
@@ -19,33 +21,43 @@ export default function CurriculaList({ rows = [], isAdmin = false }) {
       </div>
       <div className="body">
         <div className="muted fs12 mb12">
-          دي المناهج المتاحة للمساعد. الرفع من لوحة الأدمن.
+          دي المناهج المتاحة للمساعد. أي معلم يقدر يرفع كتابه، والكل بيقرأ من كل المناهج.
         </div>
+
+        <UploadCurriculum defaultOpen={!rows.length} title={rows.length ? 'ارفع منهج تاني' : 'ارفع أول منهج'} />
 
         {!rows.length && (
           <div className="empty">
             <div className="empty-ico"><Icon name="book" size={22} /></div>
             <div className="h" style={{ fontSize: 14, color: 'var(--ink)', marginBottom: 4 }}>لسه مفيش مناهج مرفوعة</div>
-            {isAdmin
-              ? <>ارفع أول منهج من <Link href="/admin" style={{ color: 'var(--pink)', fontWeight: 700 }}>لوحة الأدمن</Link> وهيتفهرس تلقائي.</>
-              : <>اطلب من الأدمن يرفع منهج صفّك، وبعدها المساعد هيجاوب من كتابك.</>}
+            ارفع كتاب صفّك من فوق (PDF أو Word)، والمساعد هيجاوب منه بإشارة للصفحة.
           </div>
         )}
 
         <div className="grid-2">
-          {rows.map((c) => (
-            <div key={c.id} className="card mb12">
-              <div className="between">
-                <div style={{ fontSize: 14, fontWeight: 700 }}>{c.subject} — {c.grade}</div>
-                <span className={STATUS[c.status]?.cls || 'badge'}>{STATUS[c.status]?.label || c.status}</span>
+          {rows.map((c) => {
+            const mine = userId && c.uploaded_by === userId;
+            const canManage = isAdmin || mine;
+            return (
+              <div key={c.id} className="card mb12">
+                <div className="between">
+                  <div style={{ fontSize: 14, fontWeight: 700 }}>{c.subject} — {c.grade}</div>
+                  <span className={STATUS[c.status]?.cls || 'badge'}>{STATUS[c.status]?.label || c.status}</span>
+                </div>
+                <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{c.title}</div>
+                <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>
+                  {c.page_count ? `${ar(c.page_count)} صفحة مفهرسة` : 'لسه مفيش صفحات'}
+                  {mine ? ' · من رفعك' : ''}
+                </div>
+                {c.note && <div className="help mt8">{c.note}</div>}
+                {canManage && (
+                  <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+                    <DeleteCurriculum id={c.id} title={c.title} />
+                  </div>
+                )}
               </div>
-              <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{c.title}</div>
-              <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>
-                {c.page_count ? `${ar(c.page_count)} صفحة مفهرسة` : 'لسه مفيش صفحات'}
-              </div>
-              {c.note && <div className="help mt8">{c.note}</div>}
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </>

@@ -6,6 +6,7 @@ import {
   lessonPrompt, examPrompt, gamePrompt, worksheetPrompt, simplifyPrompt,
 } from '@/lib/ai/prompts';
 import { buildGameHtml } from '@/lib/game-html';
+import { checkRateLimit, LIMIT_MESSAGE } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -33,6 +34,10 @@ export async function POST(request) {
 
   const supabase = await createClient();
 
+  if (!(await checkRateLimit(supabase, 'generate'))) {
+    return NextResponse.json({ error: LIMIT_MESSAGE }, { status: 429 });
+  }
+
   // ندوّر في المنهج على الدرس نفسه، عشان المخرج يبقى من الكتاب مش من فراغ
   const curriculum = await resolveCurriculum(supabase, { subject, grade, curriculumId: inputs.curriculumId });
   const pages = curriculum
@@ -51,6 +56,24 @@ export async function POST(request) {
 
   const result = await runJSON({ kind, prompt, params: inputs });
   const output = result.data || {};
+
+  // مخرج فاضي أو رفض؟ منحفظوش في «أعمالي» — بنرجّع خطأ واضح بدل صف بايظ
+  const isEmpty =
+    !output ||
+    (kind === 'lesson' && !(output.steps?.length || output.objectives?.length)) ||
+    (kind === 'exam' && !output.questions?.length) ||
+    (kind === 'game' && !(output.questions?.length || output.pairs?.length)) ||
+    (kind === 'worksheet' && !(output.exercises?.length || output.questions?.length)) ||
+    (kind === 'simplify' && !(output.simple || output.plain || output.summary));
+
+  if (result.model === 'demo-fallback' || isEmpty) {
+    console.error('[afaq] المخرج مرفوض ومش هيتحفظ:', result.model, JSON.stringify(output).slice(0, 300));
+    return NextResponse.json({
+      error: result.warning
+        || 'الموديل مرجّعش مخرج صالح، فمش هنحفظه في أعمالك. جرّب تاني.',
+      warning: result.warning || null,
+    }, { status: 502 });
+  }
 
   const title = output.title || `${topic} — ${subject || ''}`;
   const sources = pages.slice(0, 3).map((p) => ({

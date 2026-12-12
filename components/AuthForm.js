@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/client';
+
 
 // فورم واحد للدخول والتسجيل
 export default function AuthForm({ mode }) {
@@ -20,26 +20,19 @@ export default function AuthForm({ mode }) {
     e.preventDefault();
     setError(''); setNotice(''); setBusy(true);
     try {
-      const supabase = createClient();
-      if (isSignup) {
-        const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: { data: { full_name: name.trim() } },
-        });
-        if (error) throw error;
-        if (!data.session) {
-          // المشروع مفعّل فيه تأكيد الإيميل
-          setNotice('بعتنالك إيميل تأكيد. افتحه وبعدين سجّل دخول.');
-          setBusy(false);
-          return;
-        }
-        if (school.trim()) {
-          await supabase.from('profiles').update({ school: school.trim() }).eq('id', data.session.user.id);
-        }
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        if (error) throw error;
+      const res = await fetch(isSignup ? '/api/auth/signup' : '/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password, school }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'حصلت مشكلة');
+
+      if (isSignup && data.needsConfirm) {
+        // المشروع مفعّل فيه تأكيد الإيميل
+        setNotice('بعتنالك إيميل تأكيد. افتحه وبعدين سجّل دخول.');
+        setBusy(false);
+        return;
       }
       router.push('/home');
       router.refresh();

@@ -1,35 +1,28 @@
-import Link from 'next/link';
+import { createClient, getCurrentUser } from '@/lib/supabase/server';
+import VideoClient from './VideoClient';
 
-// المرحلة ٦ — مخططة بس، مش مبنية (حسب اتفاق التسليم)
-export default function VideoPage() {
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'فيديو الشرح — أُفُق' };
+
+export default async function VideoPage() {
+  const supabase = await createClient();
+  const user = await getCurrentUser();
+
+  const [{ data: videos }, { data: curricula }] = await Promise.all([
+    supabase
+      .from('lesson_videos')
+      .select('id, title, lesson, subject, grade, provider, video_key, user_id, created_at')
+      .order('created_at', { ascending: false })
+      .limit(60),
+    supabase.from('curricula').select('id, title, subject, grade, status').eq('status', 'indexed'),
+  ]);
+
   return (
-    <>
-      <div className="head">
-        <Link href="/home" className="dot" style={{ textDecoration: 'none' }}>أ</Link>
-        <span className="brand">فيديو الشرح</span>
-        <Link href="/home" className="chip">رجوع</Link>
-      </div>
-      <div className="body">
-        <div className="card" style={{ textAlign: 'center', padding: 26 }}>
-          <div style={{ fontSize: 34 }}>🎬</div>
-          <div className="h" style={{ fontSize: 16, marginTop: 8 }}>قريبًا</div>
-          <div className="muted fs12" style={{ marginTop: 6, lineHeight: 1.9 }}>
-            فيديو الشرح هو آخر مرحلة، ومش هيتعمل غير لما تتأكد إن باقي المنصة شغالة.
-          </div>
-        </div>
-
-        <div className="card mt12">
-          <div className="h" style={{ fontSize: 12.5, color: '#B93263', marginBottom: 8 }}>الخطة (مش منفّذة)</div>
-          <ul style={{ fontSize: 12, lineHeight: 2, paddingInlineStart: 18, color: '#4A3540' }}>
-            <li>المخرج نصي: مشاهد + سكربت لكل مشهد، بيتحفظ مع الدرس.</li>
-            <li>التجميع (صور + صوت) يحصل على جهاز المستخدم أو worker بسيط، عشان يفضل مجاني.</li>
-            <li>مفيش تخزين فيديو على السيرفر في النسخة الأولى.</li>
-          </ul>
-          <div className="help mt8">
-            الفيديو هو الجزء الوحيد اللي مش مضمون مجاني ١٠٠٪ (معالجة + مساحة). عشان كده متأخّر لآخر مرحلة.
-          </div>
-        </div>
-      </div>
-    </>
+    <VideoClient
+      videos={videos || []}
+      curricula={curricula || []}
+      userId={user?.id || null}
+      isAdmin={user?.role === 'admin'}
+    />
   );
 }

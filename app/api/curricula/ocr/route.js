@@ -9,7 +9,7 @@ export const maxDuration = 60;
 // بيعالج دفعة صفحات من كتاب ممسوح ضوئيًا ويرجّع الباقي
 export async function POST(request) {
   const user = await getCurrentUser();
-  if (user?.role !== 'admin') return NextResponse.json({ error: 'مسموح للأدمن بس' }, { status: 403 });
+  if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
 
   if (!ocrAvailable()) {
     return NextResponse.json({ error: 'مفيش مفتاح Gemini، فمش ممكن نقرا الكتب المصوّرة.' }, { status: 400 });
@@ -23,10 +23,13 @@ export async function POST(request) {
   const supabase = await createClient();
   const { data: row } = await supabase
     .from('curricula')
-    .select('id, file_path, file_name, status, page_count')
+    .select('id, file_path, file_name, status, page_count, uploaded_by')
     .eq('id', id)
     .maybeSingle();
   if (!row?.file_path) return NextResponse.json({ error: 'المنهج مش موجود' }, { status: 404 });
+  if (user.role !== 'admin' && row.uploaded_by !== user.id) {
+    return NextResponse.json({ error: 'المنهج ده مش من رفعك' }, { status: 403 });
+  }
 
   const { data: blob, error: dlErr } = await supabase.storage.from('curricula').download(row.file_path);
   if (dlErr || !blob) return NextResponse.json({ error: 'ماحصلش تنزيل الملف' }, { status: 500 });
