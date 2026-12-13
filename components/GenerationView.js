@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { ar, KIND_LABEL } from '@/lib/format';
 import Icon from '@/components/Icons';
+import { bidi, bidiDeep } from '@/lib/bidi';
 
 const ICON_OF = { lesson: 'lesson', exam: 'exam', game: 'game', worksheet: 'worksheet', simplify: 'bulb' };
 
@@ -10,7 +11,7 @@ const TYPE_LABEL = { mcq: 'اختيار من متعدد', tf: 'صح وخطأ', e
 
 export default function GenerationView({ gen }) {
   const [showAnswers, setShowAnswers] = useState(false);
-  const out = gen.output || {};
+  const out = bidiDeep(gen.output || {});
 
   return (
     <div className="stack">
@@ -18,7 +19,7 @@ export default function GenerationView({ gen }) {
         <div className="row" style={{ gap: 8 }}>
           <span className="tool-ico"><Icon name={ICON_OF[gen.kind] || 'spark'} size={20} /></span>
           <div>
-            <div className="h" style={{ fontSize: 16 }}>{gen.title}</div>
+            <div className="h" style={{ fontSize: 16 }}>{bidi(gen.title)}</div>
             <div className="muted" style={{ fontSize: 12 }}>
               {KIND_LABEL[gen.kind]} · {gen.subject} · {gen.grade}
             </div>

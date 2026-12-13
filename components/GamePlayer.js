@@ -2,12 +2,32 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildRound, isCorrect, shuffle, THEMES, MECHANICS } from '@/lib/games/schema';
 import { ar } from '@/lib/format';
+import { bidiDeep } from '@/lib/bidi';
 
 // ===========================================================
 // مشغّل الألعاب — بيشتغل على نفس سكيما العناصر لكل الميكانيكيات
 // ===========================================================
-export default function GamePlayer({ spec, onFinish, autoStart = false }) {
-  const round = useMemo(() => buildRound(spec || {}), [spec]);
+const T = {
+  ar: {
+    start: 'يلا نبدأ', q: 'سؤال', pair: 'زوج', perItem: 'ثانية لكل واحد', noTimer: 'من غير مؤقّت',
+    great: 'ممتاز!', good: 'كويس، كمّل', need: 'محتاج مراجعة', of: 'من', points: 'نقاط',
+    doneIn: 'خلصت في', seconds: 'ثانية', percent: 'النسبة', review: 'راجع دول', right: 'الصح',
+    again: 'العّب تاني', ok: 'صح ✓', bad: 'غلط ✗', lang: 'EN',
+  },
+  en: {
+    start: "Let's start", q: 'question', pair: 'pair', perItem: 'seconds each', noTimer: 'no timer',
+    great: 'Excellent!', good: 'Good, keep going', need: 'Needs review', of: 'of', points: 'Score',
+    doneIn: 'Finished in', seconds: 'seconds', percent: 'Accuracy', review: 'Review these', right: 'Answer',
+    again: 'Play again', ok: 'Correct ✓', bad: 'Wrong ✗', lang: 'ع',
+  },
+};
+const MECH_EN = { tap: 'Pick the right answer', quiz: 'Quiz', match: 'Match', memory: 'Memory', sort: 'Sort', order: 'Order', build: 'Build', tf: 'True or false' };
+
+export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false, lang: initialLang = 'ar' }) {
+  const [lang, setLang] = useState(initialLang);
+  const t = T[lang] || T.ar;
+  const num = (v) => (lang === 'en' ? String(v) : ar(v));
+  const round = useMemo(() => buildRound(bidiDeep(spec || {})), [spec]);
   const theme = THEMES[round.settings.theme] || THEMES.pink;
   const mechanic = round.mechanic || 'tap';
 
@@ -53,6 +73,9 @@ export default function GamePlayer({ spec, onFinish, autoStart = false }) {
     if (locked) return;
     setLocked(true);
     setFeedback(ok ? 'ok' : 'bad');
+    if (onAnswer) {
+      try { onAnswer({ ok, given, index: idx, item: current, timedOut: Boolean(timedOut) }); } catch { /* مش هنكسر اللعبة لو التسجيل فشل */ }
+    }
     if (ok) setScore((s) => s + 1);
     else setWrong((w) => [...w, { item: current, given, timedOut: Boolean(timedOut) }]);
 
@@ -73,13 +96,16 @@ export default function GamePlayer({ spec, onFinish, autoStart = false }) {
     return (
       <div className="gp" style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
         <div className="gp-intro">
-          <div className="gp-kicker">{MECHANICS[mechanic]?.label || 'لعبة'}</div>
+          <button className="gp-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label="تغيير لغة اللعبة">{t.lang}</button>
+          <div className="gp-kicker">{lang === 'en' ? (MECH_EN[mechanic] || 'Game') : (MECHANICS[mechanic]?.label || 'لعبة')}</div>
           <h1 className="gp-title">{round.title || 'لعبة الدرس'}</h1>
           <p className="gp-sub">
-            {ar(items.length)} {mechanic === 'match' || mechanic === 'memory' ? 'زوج' : 'سؤال'}
-            {round.settings.timer ? ` · ${ar(round.settings.timer)} ثانية لكل واحد` : ' · من غير مؤقّت'}
+            {lang === 'en'
+              ? `${items.length} ${mechanic === 'match' || mechanic === 'memory' ? (items.length > 1 ? 'pairs' : 'pair') : (items.length > 1 ? 'questions' : 'question')}`
+              : `${ar(items.length)} ${mechanic === 'match' || mechanic === 'memory' ? t.pair : t.q}`}
+            {round.settings.timer ? ` · ${ar(round.settings.timer)} ${t.perItem}` : ` · ${t.noTimer}`}
           </p>
-          <button className="gp-btn" onClick={start}>يلا نبدأ</button>
+          <button className="gp-btn" onClick={start}>{t.start}</button>
         </div>
       </div>
     );
@@ -97,24 +123,24 @@ export default function GamePlayer({ spec, onFinish, autoStart = false }) {
               <span>من {ar(items.length)}</span>
             </div>
           </div>
-          <h2 className="gp-title">{pct >= 80 ? 'ممتاز!' : pct >= 50 ? 'كويس، كمّل' : 'محتاج مراجعة'}</h2>
-          <p className="gp-sub">خلصت في {ar(seconds)} ثانية · النسبة {ar(pct)}%</p>
+          <h2 className="gp-title">{pct >= 80 ? t.great : pct >= 50 ? t.good : t.need}</h2>
+          <p className="gp-sub">{t.doneIn} {num(seconds)} {t.seconds} · {t.percent} {num(pct)}%</p>
 
           {wrong.length > 0 && (
             <div className="gp-review">
-              <div className="gp-review-title">راجع دول</div>
+              <div className="gp-review-title">{t.review}</div>
               {wrong.map((w, i) => (
                 <div key={i} className="gp-review-row">
                   <div className="gp-review-q">{w.item.prompt}</div>
                   <div className="gp-review-a">
-                    الصح: {w.item.options?.find((o) => o.correct)?.label || w.item.answer || w.item.steps?.join(' ← ')}
+                    {t.right}: {w.item.options?.find((o) => o.correct)?.label || w.item.answer || w.item.steps?.join(' ← ')}
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          <button className="gp-btn" onClick={start}>العّب تاني</button>
+          <button className="gp-btn" onClick={start}>{t.again}</button>
         </div>
       </div>
     );
@@ -127,16 +153,17 @@ export default function GamePlayer({ spec, onFinish, autoStart = false }) {
       <div className="gp-bar">
         <div className="gp-progress"><i style={{ width: `${((idx + (locked ? 1 : 0)) / items.length) * 100}%` }} /></div>
         <div className="gp-stats">
-          <span className="gp-chip">{ar(idx + 1)} / {ar(items.length)}</span>
-          <span className="gp-chip">نقاط {ar(score)}</span>
-          {round.settings.timer ? <span className={'gp-chip' + (left <= 5 ? ' warn' : '')}>{ar(left)}ث</span> : null}
+          <span className="gp-chip">{num(idx + 1)} / {num(items.length)}</span>
+          <span className="gp-chip">{t.points}: {num(score)}</span>
+          {round.settings.timer ? <span className={'gp-chip' + (left <= 5 ? ' warn' : '')}>{num(left)}{lang === 'en' ? 's' : 'ث'}</span> : null}
         </div>
       </div>
+      <button className="gp-lang gp-lang-play" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label="تغيير لغة اللعبة">{t.lang}</button>
       {round.settings.timer ? <div className="gp-timer"><i style={{ width: `${timerPct}%` }} /></div> : null}
 
       {feedback && (
         <div className={'gp-toast ' + feedback} role="status">
-          {feedback === 'ok' ? 'صح ✓' : 'غلط ✗'}
+          {feedback === 'ok' ? t.ok : t.bad}
         </div>
       )}
       <div className={'gp-stage' + (feedback ? ' fb-' + feedback : '')}>

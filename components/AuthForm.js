@@ -2,6 +2,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import PasswordChecklist from '@/components/PasswordChecklist';
+import PassEye from '@/components/PassEye';
+import { passwordError } from '@/lib/password';
 
 
 // فورم واحد للدخول والتسجيل
@@ -11,6 +14,7 @@ export default function AuthForm({ mode }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
   const [school, setSchool] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -18,7 +22,12 @@ export default function AuthForm({ mode }) {
 
   async function submit(e) {
     e.preventDefault();
-    setError(''); setNotice(''); setBusy(true);
+    setError(''); setNotice('');
+    if (isSignup) {
+      const msg = passwordError(password);
+      if (msg) { setError(msg); return; }
+    }
+    setBusy(true);
     try {
       const res = await fetch(isSignup ? '/api/auth/signup' : '/api/auth/login', {
         method: 'POST',
@@ -85,7 +94,7 @@ export default function AuthForm({ mode }) {
               <div className="field">
                 <label className="label" htmlFor="af-name">الاسم</label>
                 <input id="af-name" className="input" value={name} onChange={(e) => setName(e.target.value)}
-                  placeholder="مثال: ميرا إبراهيم" autoComplete="name" required />
+                  placeholder="الاسم" autoComplete="name" required />
               </div>
             )}
             <div className="field">
@@ -95,10 +104,13 @@ export default function AuthForm({ mode }) {
             </div>
             <div className="field">
               <label className="label" htmlFor="af-pass">كلمة السر</label>
-              <input id="af-pass" className="input" type="password" dir="ltr" value={password}
-                onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" minLength={6}
-                autoComplete={isSignup ? 'new-password' : 'current-password'} required />
-              {isSignup && <span className="help">٦ حروف على الأقل.</span>}
+              <div className="pass-wrap">
+                <input id="af-pass" className="input" type={showPass ? 'text' : 'password'} dir="ltr" value={password}
+                  onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" minLength={6}
+                  autoComplete={isSignup ? 'new-password' : 'current-password'} required />
+                <PassEye show={showPass} onToggle={() => setShowPass((v) => !v)} />
+              </div>
+              {isSignup && <PasswordChecklist value={password} />}
             </div>
             {isSignup && (
               <div className="field">
@@ -117,6 +129,11 @@ export default function AuthForm({ mode }) {
           </form>
 
           <div className="muted fs12" style={{ textAlign: 'center', marginTop: 16 }}>
+            {!isSignup && (
+              <div style={{ marginBottom: 10 }}>
+                <Link href="/forgot" style={{ color: 'var(--pink)', fontWeight: 700 }}>نسيت كلمة السر؟</Link>
+              </div>
+            )}
             {isSignup ? 'عندك حساب؟ ' : 'معندكش حساب؟ '}
             <Link href={isSignup ? '/login' : '/signup'} style={{ color: 'var(--pink)', fontWeight: 700 }}>
               {isSignup ? 'سجّل دخول' : 'اعمل حساب'}

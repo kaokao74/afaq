@@ -1,0 +1,112 @@
+import { NextResponse } from 'next/server';
+import { createClient, getCurrentUser } from '@/lib/supabase/server';
+import { runJSON } from '@/lib/ai';
+import { gradePrompt } from '@/lib/ai/prompts';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { paperInputs, normalizeGrade, MAX_PAPERS, MAX_BYTES } from '@/lib/grading';
+
+export const runtime = 'nodejs';
+export const maxDuration = 300;
+
+// نموذج الإجابة من امتحان محفوظ
+function keyFromExam(output) {
+  const qs = Array.isArray(output?.questions) ? output.questions : [];
+  return qs.map((q, i) => {
+    const opts = (q.options || []).join(' / ');
+    return `${i + 1}) ${q.text || ''}${opts ? `\n   الاختيارات: ${opts}` : ''}\n   الإجابة: ${q.answer || '—'}`;
+  }).join('\n');
+}
+
+export async function POST(request) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
+
+  let form;
+  try { form = await request.formData(); } catch { return NextResponse.json({ error: 'ماحصلش قراءة الطلب.' }, { status: 400 }); }
+
+  const supabase = await createClient();
+
+  // ---------- نموذج الإجابة ----------
+  let answerKey = String(form.get('answerKey') || '').trim();
+  const generationId = String(form.get('generationId') || '').trim();
+  let totalQuestions = Number(form.get('total')) || 0;
+
+  if (!answerKey && generationId) {
+    const { data: gen } = await supabase
+      .from('generations')
+      .select('id, kind, title, output')
+      .eq('id', generationId)
+      .maybeSingle();
+    if (gen?.kind === 'exam') {
+      answerKey = keyFromExam(gen.output || {});
+      totalQuestions = (gen.output?.questions || []).length || totalQuestions;
+    }
+  }
+  if (!answerKey) {
+    return NextResponse.json({ error: 'اكتب نموذج الإجابة الأول (أو اختار امتحان محفوظ).' }, { status: 400 });
+  }
+
+  const keyFile = form.get('keyFile');
+  if (keyFile && typeof keyFile !== 'string' && keyFile.size) {
+    try {
+      const kp = await paperInputs(keyFile);
+      if (kp.text) answerKey = `${answerKey}\n\n${kp.text}`.slice(0, 9000);
+    } catch {
+      // ملف النموذج مش مقروء: بنكمل بالنص المكتوب
+    }
+  }
+
+  const files = form.getAll('files').filter((f) => f && typeof f !== 'string' && f.size);
+  if (!files.length) return NextResponse.json({ error: 'ارفع ورقة طالب واحدة على الأقل.' }, { status: 400 });
+  if (files.length > MAX_PAPERS) {
+    return NextResponse.json({ error: `الحد ${MAX_PAPERS} ورقة في المرة. قسّمهم على دفعتين.` }, { status: 400 });
+  }
+  const big = files.find((f) => f.size > MAX_BYTES);
+  if (big) return NextResponse.json({ error: `الملف «${big.name}» أكبر من ٨ ميجا. صغّره وجرّب تاني.` }, { status: 413 });
+
+  const papers = [];
+  for (const file of files) {
+    const name = file.name || 'ورقة';
+    try {
+      const inputs = await paperInputs(file);
+
+      const quota = await checkRateLimit(supabase, 'generate');
+      if (!quota.allowed) {
+        papers.push({ fileName: name, error: quota.message, reason: quota.reason });
+        continue;
+      }
+
+      const { data, warning } = await runJSON({
+        kind: 'grade',
+        prompt: gradePrompt({ answerKey, studentText: inputs.text, fileName: name }),
+        images: inputs.images,
+        params: { file: name },
+      });
+
+      if (!data || (data.readable === false && !(data.answers || []).length)) {
+        papers.push({
+          fileName: name,
+          error: `مش قادر أقرا الورقة دي. ${String(data?.comment || '').trim() || 'جرّب صورة أوضح أو ملف PDF فيه نص.'}`,
+        });
+        continue;
+      }
+
+      const g = normalizeGrade(data, totalQuestions);
+      papers.push({
+        fileName: name,
+        ...g,
+        note: inputs.note || '',
+        warning: warning || null,
+      });
+    } catch (e) {
+      papers.push({ fileName: name, error: e.message || 'حصلت مشكلة في قراءة الملف.' });
+    }
+  }
+
+  const scored = papers.filter((p) => !p.error && p.total > 0);
+  const average = scored.length
+    ? Math.round((scored.reduce((s, p) => s + p.score / p.total, 0) / scored.length) * 1000) / 10
+    : null;
+
+  return NextResponse.json({ papers, average, count: papers.length });
+}

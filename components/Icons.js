@@ -22,6 +22,7 @@ const PATHS = {
   exam: <><path d="M8 4h8a1 1 0 0 1 1 1v15l-5-3-5 3V5a1 1 0 0 1 1-1Z" /><path d="M9.5 9h5M9.5 12.5h3" /></>,
   worksheet: <><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4" /><path d="M9.5 12h6M9.5 15.5h4" /></>,
   bulb: <><path d="M9 17h6" /><path d="M10 20h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.4.3.5.7.5 1.1h6c0-.4.1-.8.5-1.1A6 6 0 0 0 12 3Z" /></>,
+  slides: <><rect x="3" y="4.5" width="18" height="12" rx="2" /><path d="M8 20h8" /><path d="M12 16.5V20" /><path d="M7.5 8.5h9M7.5 12h5.5" /></>,
   video: <><rect x="3" y="6" width="12" height="12" rx="2" /><path d="m15 11 6-3v8l-6-3" /></>,
   plus: <><path d="M12 5v14M5 12h14" /></>,
   send: <><path d="M20 12H5" /><path d="m11 6-6 6 6 6" /></>,

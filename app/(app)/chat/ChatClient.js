@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/usePrefs';
+import { bidi } from '@/lib/bidi';
 import { ar, relTime } from '@/lib/format';
 import { getRecognitionCtor, micErrorMessage, speechSupport, speakText } from '@/lib/speech';
 import SpeakButton from '@/components/SpeakButton';
@@ -10,7 +11,7 @@ import { TranscribeSession } from '@/lib/live';
 
 // بنعرض **النص** الغامق من غير ما نستخدم مكتبة Markdown كاملة
 function Rich({ text }) {
-  const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+  const parts = bidi(String(text || '')).split(/(\*\*[^*]+\*\*)/g);
   return parts.map((p, i) =>
     p.length > 4 && p.startsWith('**') && p.endsWith('**')
       ? <strong key={i}>{p.slice(2, -2)}</strong>
@@ -28,6 +29,8 @@ export default function ChatClient({ curricula, conversations, conversation, ini
   );
   const [list, setList] = useState(conversations || []);
   const [showList, setShowList] = useState(false);
+  const [file, setFile] = useState(null);
+  const fileInputRef = useRef(null);
   const [curriculumId, setCurriculumId] = useState(conversation?.curriculum_id || '');
   const [pageFrom, setPageFrom] = useState(conversation?.page_from ?? '');
   const [pageTo, setPageTo] = useState(conversation?.page_to ?? '');
@@ -216,11 +219,39 @@ export default function ChatClient({ curricula, conversations, conversation, ini
   // نفس المسار للكتابة والصوت — بترجّع نص الرد عشان الصوت يقراه
   async function submitQuestion(raw) {
     const q = String(raw || '').trim();
-    if (!q || busy) return null;
+    if ((!q && !file) || busy) return null;
     setError('');
     setText('');
-    setMessages((m) => [...m, { role: 'user', content: q, sources: [] }]);
+    const attached = file;
+    setFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    setMessages((m) => [...m, { role: 'user', content: q || `اسأل عن الملف: ${attached?.name}`, sources: attached ? [{ file: attached.name }] : [] }]);
     setBusy(true);
+
+    // ---------- ملف مرفوع: الإجابة من الملف بس ----------
+    if (attached) {
+      try {
+        const fd = new FormData();
+        fd.append('file', attached);
+        fd.append('question', q || 'لخّص الملف ده');
+        if (convId) fd.append('conversationId', convId);
+        fd.append('subject', prefs.subject || '');
+        fd.append('grade', prefs.grade || '');
+        const res = await fetch('/api/chat/file', { method: 'POST', body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'ماحصلش قراءة الملف.');
+        setMessages((m) => [...m, { role: 'assistant', content: data.answer, sources: data.sources || [], warning: data.warning }]);
+        if (data.conversationId && !convId) setConvId(data.conversationId);
+        if (autoSpeak && data.answer) speakText(data.answer);
+      } catch (err) {
+        // الرسالة نفسها بتقول السبب، فمش بنكرره تحت الشات
+        setMessages((m) => [...m, { role: 'assistant', content: `مقدرتش أجاوب من الملف: ${err.message}`, sources: [] }]);
+      } finally {
+        setBusy(false);
+      }
+      return null;
+    }
+
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
@@ -509,12 +540,12 @@ export default function ChatClient({ curricula, conversations, conversation, ini
         <div className="head-chat-chips" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <button className={`chip ${voiceOpen ? 'on' : ''}`} onClick={voiceOpen ? stopVoiceMode : startVoiceMode}
             aria-label="محادثة صوتية" title="محادثة صوتية">
-            🎙 صوتي
+            صوتي
           </button>
           {canSpeak && (
             <button className={`chip chip-secondary ${autoSpeak ? 'on' : ''}`} onClick={toggleAutoSpeak}
               title="اقرأ ردود المساعد بالصوت تلقائيًا">
-              {autoSpeak ? '🔊 الردود بصوت' : '🔇 الردود بصوت'}
+              {autoSpeak ? 'الردود بصوت: مفعّل' : 'الردود بصوت: مقفول'}
             </button>
           )}
           <button className="chip" onClick={newChat}>＋ جديد</button>
@@ -553,7 +584,7 @@ export default function ChatClient({ curricula, conversations, conversation, ini
 
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
           <button className="chip" onClick={() => setShowScope((v) => !v)}>
-            {scope ? `📄 ${scope}` : 'تحديد صفحات'}
+            {scope ? scope : 'تحديد صفحات'}
           </button>
           {scope && (
             <button className="chip" onClick={() => { setPageFrom(''); setPageTo(''); }}>
@@ -592,7 +623,9 @@ export default function ChatClient({ curricula, conversations, conversation, ini
               {m.role === 'assistant' && !!m.sources?.length && (
                 <div style={{ marginTop: 10, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {m.sources.map((s, j) => (
-                    <span key={j} className="tag">{s.subject} — صفحة {ar(s.page)}</span>
+                    <span key={j} className="tag">
+                      {s.file ? `ملف: ${s.file}` : `${s.subject} — صفحة ${ar(s.page)}`}
+                    </span>
                   ))}
                 </div>
               )}
@@ -613,7 +646,22 @@ export default function ChatClient({ curricula, conversations, conversation, ini
         {transcribing && <div className="help mb8"><span className="spinner" /> بيفرّغ اللي قلته…</div>}
         {voiceNote && <div className="help mb8" role="status">{voiceNote}</div>}
 
+        {file && (
+          <div className="attach-chip" role="status">
+            <span className="attach-name">{file.name}</span>
+            <button type="button" onClick={() => { setFile(null); if (fileInputRef.current) fileInputRef.current.value = ''; }} aria-label="شيل الملف">×</button>
+          </div>
+        )}
+
         <form onSubmit={send} className="chat-input-row">
+          <input ref={fileInputRef} type="file" hidden accept=".pdf,.docx,.txt,image/png,image/jpeg,image/webp"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) setFile(f); }} />
+          <button type="button" className="mic-btn" onClick={() => fileInputRef.current?.click()}
+            disabled={busy} aria-label="ارفع ملف" title="ارفع ملف (PDF / Word / نص / صورة)">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21 11.5 12.6 20a5 5 0 0 1-7-7l8.7-8.6a3.4 3.4 0 0 1 4.8 4.8L10.4 18a1.8 1.8 0 0 1-2.5-2.5l7.6-7.6" />
+            </svg>
+          </button>
           <button type="button" className={`mic-btn ${listening ? 'on' : ''}`} onClick={toggleMic}
             disabled={transcribing}
             aria-label={listening ? 'وقّف التسجيل' : 'اتكلم بدل الكتابة'} title={listening ? 'وقّف التسجيل' : 'اتكلم بدل الكتابة'}>

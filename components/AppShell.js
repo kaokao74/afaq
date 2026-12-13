@@ -3,12 +3,16 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Icon from './Icons';
 import BottomNav from './BottomNav';
+import ThemeToggle from './ThemeToggle';
 
 export const NAV_ITEMS = [
   { href: '/home', label: 'الرئيسية', icon: 'home' },
   { href: '/chat', label: 'المساعد', icon: 'chat' },
   { href: '/works', label: 'أعمالي', icon: 'works' },
+  { href: '/presentations', label: 'عروض PowerPoint', icon: 'slides' },
   { href: '/games', label: 'ألعاب الدرس', icon: 'game' },
+  { href: '/grade', label: 'تصحيح الأوراق', icon: 'exam' },
+  { href: '/stories', label: 'حكاية متحركة', icon: 'bulb' },
   { href: '/curricula', label: 'المناهج', icon: 'book' },
   { href: '/account', label: 'حسابي', icon: 'user' },
 ];
@@ -44,6 +48,10 @@ export default function AppShell({ user, children }) {
             </Link>
           )}
         </nav>
+
+        <div style={{ padding: '0 12px 10px' }}>
+          <ThemeToggle />
+        </div>
 
         <div className="sidebar-foot">
           <Link href="/account" className="side-user">

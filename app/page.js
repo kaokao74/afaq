@@ -1,9 +1,11 @@
 import Link from 'next/link';
+import ThemeToggle from '@/components/ThemeToggle';
 
 // شاشة البداية (t1): الشعار + زرّين
 export default function LandingPage() {
   return (
     <div className="landing">
+      <div style={{ position: 'absolute', top: 16, insetInlineStart: 16, zIndex: 5 }}><ThemeToggle /></div>
       <div className="landing-inner">
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
           <div

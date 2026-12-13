@@ -10,7 +10,10 @@ const TOOLS = [
   { href: '/exam', icon: 'exam', title: 'أسئلة واختبار', sub: 'مع الإجابات النموذجية' },
   { href: '/worksheet', icon: 'worksheet', title: 'ورقة عمل', sub: 'جاهزة للطبع' },
   { href: '/simplify', icon: 'bulb', title: 'تبسيط مفهوم', sub: 'بمستوى الصف' },
-  { href: '/video', icon: 'video', title: 'فيديو شرح', sub: 'من يوتيوب' },
+  { href: '/presentations', icon: 'slides', title: 'عرض PowerPoint', sub: 'سلايدات وملاحظات شرح' },
+  { href: '/grade', icon: 'exam', title: 'تصحيح أوراق', sub: 'درجة لكل طالب' },
+  { href: '/stories', icon: 'bulb', title: 'حكاية متحركة', sub: 'مشاهد متحركة للحصة' },
+  { href: '/video', icon: 'video', title: 'فيديو شرح', sub: 'شرح بالصوت والصورة' },
 ];
 
 export default function HomeClient({ name, isAdmin }) {

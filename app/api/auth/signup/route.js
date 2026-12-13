@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { passwordError } from '@/lib/password';
 
 export const runtime = 'nodejs';
 
@@ -13,7 +14,8 @@ export async function POST(request) {
   const school = String(body.school || '').trim();
 
   if (!email || !password) return NextResponse.json({ error: 'اكتب الإيميل وكلمة السر' }, { status: 400 });
-  if (password.length < 6) return NextResponse.json({ error: 'كلمة السر قصيرة، لازم ٦ حروف على الأقل.' }, { status: 400 });
+  const pwMsg = passwordError(password);
+  if (pwMsg) return NextResponse.json({ error: pwMsg }, { status: 400 });
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({

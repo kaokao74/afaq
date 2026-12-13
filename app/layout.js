@@ -13,7 +13,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
         {/* خطوط جوجل مجانية، بتحمّل وقت التشغيل مش وقت البناء */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -22,8 +22,14 @@ export default function RootLayout({ children }) {
           href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap"
           rel="stylesheet"
         />
+        {/* الوضع الليلي: بنطبّقه قبل أول رسم عشان مفيش وميض أبيض */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "(function(){try{var t=localStorage.getItem('afaq.theme');if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){}})();",
+          }}
+        />
       </head>
-      <body>{children}</body>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

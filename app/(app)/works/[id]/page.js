@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import GenerationView from '@/components/GenerationView';
 import ShareBox from '@/components/ShareBox';
+import PrepPanel from '@/components/PrepPanel';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,20 +11,13 @@ export default async function WorkPage({ params }) {
   const { id } = await params;
   const supabase = await createClient();
   const base = 'id, kind, title, subject, grade, output, sources, model, created_at';
-  let { data: gen } = await supabase
-    .from('generations')
-    .select(`${base}, warning`)
-    .eq('id', id)
-    .maybeSingle();
+  const withPrep = `${base}, prep`;
 
-  // لو العمود لسه مش موجود (schema قديم) بنقرا من غيره
-  if (!gen) {
-    ({ data: gen } = await supabase
-      .from('generations')
-      .select(base)
-      .eq('id', id)
-      .maybeSingle());
-  }
+  // بنجرّب بالأعمدة الجديدة الأول، ولو السكيما قديمة بنرجع للأساسي
+  let { data: gen } = await supabase.from('generations').select(`${withPrep}, warning`).eq('id', id).maybeSingle();
+  if (!gen) ({ data: gen } = await supabase.from('generations').select(withPrep).eq('id', id).maybeSingle());
+  if (!gen) ({ data: gen } = await supabase.from('generations').select(base).eq('id', id).maybeSingle());
+  if (!gen) ({ data: gen } = await supabase.from('generations').select(`${base}, warning`).eq('id', id).maybeSingle());
 
   if (!gen) notFound();
 
@@ -44,6 +38,7 @@ export default async function WorkPage({ params }) {
       <div className="body">
         <div className="form-narrow" style={{ width: '100%' }}>
         <GenerationView gen={gen} />
+        {gen.kind === 'lesson' && <PrepPanel generationId={gen.id} initialPrep={gen.prep || null} />}
         <div style={{ flex: 1, minHeight: 16 }} />
         <ShareBox genId={gen.id} kind={gen.kind} shares={shares || []} />
         <div style={{ display: 'flex', gap: 10, paddingBottom: 8 }}>

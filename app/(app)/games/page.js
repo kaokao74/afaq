@@ -1,6 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { usePrefs } from '@/lib/usePrefs';
 import { GRADES, SUBJECTS, ar } from '@/lib/format';
 import PageHead from '@/components/PageHead';
@@ -67,6 +68,69 @@ export default function GamesPage() {
   const [error, setError] = useState('');
   const [made, setMade] = useState(null);
   const [preview, setPreview] = useState(false);
+  const [works, setWorks] = useState([]);
+  const [workId, setWorkId] = useState('');
+  const [importBusy, setImportBusy] = useState(false);
+  const [importMsg, setImportMsg] = useState('');
+  const [importErr, setImportErr] = useState(false);
+  const fileRef = useRef(null);
+  const router = useRouter();
+  const [roomBusy, setRoomBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/games/sources')
+      .then((r) => (r.ok ? r.json() : { works: [] }))
+      .then((d) => { if (alive) setWorks(Array.isArray(d.works) ? d.works : []); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  function useLines(lines, count, label) {
+    setText(lines);
+    setImportErr(false);
+    setImportMsg(`جهّزت ${count} عنصر ${label} — شوفهم تحت وعدّلهم زي ما تحب.`);
+  }
+
+  async function onFile(e) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setImportBusy(true); setImportMsg(''); setImportErr(false);
+    try {
+      const fd = new FormData();
+      fd.append('file', f);
+      fd.append('mechanic', mechanic);
+      const res = await fetch('/api/games/import', { method: 'POST', body: fd });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'ماحصلش قراءة الملف.');
+      useLines(d.lines, d.count, 'من الملف');
+    } catch (err) {
+      setImportErr(true); setImportMsg(err.message);
+    } finally {
+      setImportBusy(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  }
+
+  async function onWork() {
+    if (!workId) return;
+    setImportBusy(true); setImportMsg(''); setImportErr(false);
+    try {
+      const res = await fetch('/api/games/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ generationId: workId, mechanic }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'ماحصلش استيراد الأسئلة.');
+      useLines(d.lines, d.count, 'من العمل المحفوظ');
+      if (d.title) setTitle(d.title);
+    } catch (err) {
+      setImportErr(true); setImportMsg(err.message);
+    } finally {
+      setImportBusy(false);
+    }
+  }
 
   const items = parsePaste(text, mechanic);
   const spec = { title: title || 'لعبة الدرس', mechanic, settings: { count, timer, theme }, items };
@@ -89,6 +153,24 @@ export default function GamesPage() {
     }
   }
 
+  async function openRoom() {
+    setError(''); setRoomBusy(true);
+    try {
+      const res = await fetch('/api/games/room', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ spec, title: spec.title, subject: prefs.subject, grade: prefs.grade, generationId: made?.id || null }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'ماحصلش فتح الغرفة.');
+      router.push(`/games/room/${d.sessionId}`);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setRoomBusy(false);
+    }
+  }
+
   if (preview) {
     return (
       <>
@@ -103,6 +185,30 @@ export default function GamesPage() {
       <div className="head"><span className="dot">أ</span><span className="brand">ألعاب الدرس</span><Link href="/home" className="chip">رجوع</Link></div>
       <div className="body">
         <PageHead title="ألعاب من محتواك" sub="اختار نوع اللعبة، الصق محتواك، وابعت اللينك للطلاب." />
+
+        <div className="card mb12">
+          <div className="row-between mb8">
+            <div className="h fs15">محتوى جاهز</div>
+            <span style={{ display: "flex", gap: 6 }}><Link href="/games/library" className="chip">مكتبة الألعاب</Link><Link href="/games/quizshow" className="chip">Quiz Show</Link></span>
+          </div>
+          <p className="fs12 muted" style={{ marginTop: 0, lineHeight: 2 }}>
+            مكتبة فيها محتوى لكل مادة تشغّلها على طول، أو استورد أسئلتك من ملف Excel، أو هات أسئلة من امتحان/لعبة محفوظة في أعمالك.
+          </p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="btn sm ghost" type="button" onClick={() => fileRef.current?.click()} disabled={importBusy}>
+              {importBusy ? 'لحظة…' : 'استورد من Excel'}
+            </button>
+            <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" style={{ display: 'none' }} onChange={onFile} />
+            <select className="select" style={{ maxWidth: 300 }} value={workId} onChange={(e) => setWorkId(e.target.value)}>
+              <option value="">هات من عمل محفوظ…</option>
+              {works.map((w) => (
+                <option key={w.id} value={w.id}>{w.kind === 'exam' ? 'امتحان' : 'لعبة'} — {w.title}</option>
+              ))}
+            </select>
+            <button className="btn sm ghost" type="button" onClick={onWork} disabled={!workId || importBusy}>هات الأسئلة</button>
+          </div>
+          {importMsg && <div className={importErr ? 'err mt12' : 'ok mt12'}>{importMsg}</div>}
+        </div>
 
         <div className="field">
           <label className="label">نوع اللعبة</label>
@@ -164,6 +270,7 @@ export default function GamesPage() {
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', paddingBottom: 16 }}>
           <button className="btn ghost" onClick={() => setPreview(true)} disabled={!items.length}>جرّبها الأول</button>
+          <button className="btn ghost" onClick={openRoom} disabled={roomBusy || items.length < 2}>{roomBusy ? 'بفتح…' : 'افتح غرفة صف بكود'}</button>
           <button className="btn" onClick={create} disabled={busy || items.length < 2}>{busy ? 'بيحفظ…' : 'اعمل اللعبة وابعت اللينك'}</button>
         </div>
       </div>

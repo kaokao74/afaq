@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { providerLabel } from '@/lib/ai';
 import LogoutButton from '@/components/LogoutButton';
 import PageHead from '@/components/PageHead';
+import ChangePassword from '@/components/ChangePassword';
 
 export default function AccountView({ user }) {
   const provider = providerLabel();
@@ -37,6 +38,11 @@ export default function AccountView({ user }) {
           </div>
 
           <div className="card mb12">
+            <div className="h" style={{ fontSize: 13, color: 'var(--pink)', marginBottom: 8 }}>كلمة السر</div>
+            <ChangePassword />
+          </div>
+
+          <div className="card mb12">
             <div className="h" style={{ fontSize: 13, color: 'var(--pink)', marginBottom: 8 }}>مزوّد التوليد</div>
             <div className="fs13" style={{ fontWeight: 600 }}>{provider}</div>
             <div className="help mt8">
@@ -48,7 +54,9 @@ export default function AccountView({ user }) {
 
           {user?.role === 'admin' && (
             <Link href="/admin" className="list-item">
-              <div className="list-ico">🛠</div>
+              <div className="list-ico">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 1 0 5 5L21 21H3l9.7-14.7z" /></svg>
+              </div>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 13.5, fontWeight: 700 }}>لوحة الأدمن</div>
                 <div className="muted" style={{ fontSize: 11.5 }}>رفع المناهج ومتابعة الفهرسة</div>

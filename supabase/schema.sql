@@ -1001,4 +1001,314 @@ grant execute on function public.chat_cache_get(text) to authenticated;
 grant execute on function public.chat_cache_put(text, text, text, text, uuid, text, text, jsonb, text) to authenticated;
 grant execute on function public.chat_cache_clear(text, text, uuid) to authenticated;
 
+
+-- ============================================================
+-- 14) غرف الألعاب: كود دخول للطلاب + لوحة نتائج حيّة + نتيجة لكل طالب
+--     الطلاب مش بيسجلوا دخول: الدخول والإجابة بيمشوا من الدوال تحت بس
+--     آمن لإعادة التشغيل
+-- ============================================================
+create table if not exists public.game_sessions (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  code text not null unique,
+  generation_id uuid references public.generations(id) on delete set null,
+  title text,
+  subject text,
+  grade text,
+  spec jsonb not null,
+  status text not null default 'open',
+  created_at timestamptz not null default now(),
+  closed_at timestamptz
+);
+
+create table if not exists public.game_players (
+  id uuid primary key default gen_random_uuid(),
+  session_id uuid not null references public.game_sessions(id) on delete cascade,
+  name text not null,
+  score int not null default 0,
+  total int not null default 0,
+  joined_at timestamptz not null default now(),
+  finished_at timestamptz,
+  last_seen_at timestamptz not null default now()
+);
+
+create table if not exists public.game_answers (
+  id uuid primary key default gen_random_uuid(),
+  session_id uuid not null references public.game_sessions(id) on delete cascade,
+  player_id uuid not null references public.game_players(id) on delete cascade,
+  item_index int not null,
+  correct boolean not null,
+  given text,
+  created_at timestamptz not null default now(),
+  unique (player_id, item_index)
+);
+
+create index if not exists game_sessions_owner_idx on public.game_sessions (owner_id, created_at desc);
+create index if not exists game_players_session_idx on public.game_players (session_id);
+create index if not exists game_answers_session_idx on public.game_answers (session_id);
+
+alter table public.game_sessions enable row level security;
+alter table public.game_players enable row level security;
+alter table public.game_answers enable row level security;
+
+drop policy if exists game_sessions_owner on public.game_sessions;
+create policy game_sessions_owner on public.game_sessions
+  for all to authenticated
+  using (owner_id = auth.uid())
+  with check (owner_id = auth.uid());
+
+drop policy if exists game_players_owner_read on public.game_players;
+create policy game_players_owner_read on public.game_players
+  for select to authenticated
+  using (exists (
+    select 1 from public.game_sessions s
+     where s.id = game_players.session_id and s.owner_id = auth.uid()
+  ));
+
+drop policy if exists game_answers_owner_read on public.game_answers;
+create policy game_answers_owner_read on public.game_answers
+  for select to authenticated
+  using (exists (
+    select 1 from public.game_sessions s
+     where s.id = game_answers.session_id and s.owner_id = auth.uid()
+  ));
+
+-- كود من ٦ حروف، بدون الحروف اللي بتتلخبط (0/O/1/I)
+create or replace function public.game_new_code()
+returns text
+language plpgsql
+as $$
+declare
+  alphabet text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  code text := '';
+  i int;
+begin
+  for i in 1..6 loop
+    code := code || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
+  end loop;
+  return code;
+end;
+$$;
+
+-- المعلم بيفتح غرفة من لعبة جاهزة
+create or replace function public.game_open(
+  p_spec jsonb,
+  p_title text default null,
+  p_subject text default null,
+  p_grade text default null,
+  p_generation_id uuid default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_code text;
+  v_id uuid;
+  tries int := 0;
+begin
+  if auth.uid() is null then
+    return jsonb_build_object('ok', false, 'reason', 'auth');
+  end if;
+  if p_spec is null then
+    return jsonb_build_object('ok', false, 'reason', 'empty');
+  end if;
+
+  loop
+    tries := tries + 1;
+    v_code := public.game_new_code();
+    exit when not exists (select 1 from public.game_sessions where code = v_code);
+    if tries > 20 then
+      return jsonb_build_object('ok', false, 'reason', 'code');
+    end if;
+  end loop;
+
+  insert into public.game_sessions (owner_id, code, generation_id, title, subject, grade, spec)
+  values (auth.uid(), v_code, p_generation_id, p_title, p_subject, p_grade, p_spec)
+  returning id into v_id;
+
+  return jsonb_build_object('ok', true, 'session_id', v_id, 'code', v_code);
+end;
+$$;
+
+-- الطالب بيدخل بالكود واسمه
+create or replace function public.game_join(p_code text, p_name text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  s record;
+  v_player uuid;
+  v_count int;
+  v_name text;
+begin
+  v_name := btrim(coalesce(p_name, ''));
+  if length(v_name) < 2 then
+    return jsonb_build_object('ok', false, 'reason', 'name');
+  end if;
+
+  select * into s from public.game_sessions where code = upper(btrim(p_code));
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
+  end if;
+  if s.status <> 'open' then
+    return jsonb_build_object('ok', false, 'reason', 'closed');
+  end if;
+
+  select count(*) into v_count from public.game_players where session_id = s.id;
+  if v_count >= 80 then
+    return jsonb_build_object('ok', false, 'reason', 'full');
+  end if;
+
+  insert into public.game_players (session_id, name)
+  values (s.id, left(v_name, 40))
+  returning id into v_player;
+
+  return jsonb_build_object(
+    'ok', true,
+    'player_id', v_player,
+    'session_id', s.id,
+    'title', s.title,
+    'spec', s.spec,
+    'status', s.status
+  );
+end;
+$$;
+
+-- كل إجابة بتتحسب مرة واحدة لكل طالب
+create or replace function public.game_answer(
+  p_player_id uuid,
+  p_index int,
+  p_correct boolean,
+  p_given text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  p record;
+begin
+  select * into p from public.game_players where id = p_player_id;
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'player');
+  end if;
+
+  insert into public.game_answers (session_id, player_id, item_index, correct, given)
+  values (p.session_id, p_player_id, p_index, coalesce(p_correct, false), left(coalesce(p_given, ''), 200))
+  on conflict (player_id, item_index) do nothing;
+
+  update public.game_players
+     set score = (select count(*) from public.game_answers where player_id = p_player_id and correct),
+         total = (select count(*) from public.game_answers where player_id = p_player_id),
+         last_seen_at = now()
+   where id = p_player_id;
+
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+create or replace function public.game_finish(p_player_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  p record;
+begin
+  update public.game_players set finished_at = now(), last_seen_at = now()
+   where id = p_player_id
+   returning * into p;
+  if not found then
+    return jsonb_build_object('ok', false);
+  end if;
+  return jsonb_build_object('ok', true, 'score', p.score, 'total', p.total);
+end;
+$$;
+
+-- لوحة المعلم: اللاعبين ونتايجهم وإجاباتهم
+create or replace function public.game_state(p_session_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  s record;
+  players jsonb;
+begin
+  select * into s from public.game_sessions where id = p_session_id;
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
+  end if;
+  if s.owner_id <> auth.uid() then
+    return jsonb_build_object('ok', false, 'reason', 'forbidden');
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', p.id,
+           'name', p.name,
+           'score', p.score,
+           'total', p.total,
+           'finished', p.finished_at is not null,
+           'joined_at', p.joined_at,
+           'answers', coalesce((
+              select jsonb_agg(jsonb_build_object('index', a.item_index, 'correct', a.correct, 'given', a.given) order by a.item_index)
+                from public.game_answers a where a.player_id = p.id
+           ), '[]'::jsonb)
+         ) order by p.score desc, p.joined_at asc), '[]'::jsonb)
+    into players
+    from public.game_players p
+   where p.session_id = s.id;
+
+  return jsonb_build_object(
+    'ok', true,
+    'code', s.code,
+    'title', s.title,
+    'status', s.status,
+    'players', players
+  );
+end;
+$$;
+
+create or replace function public.game_close(p_session_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  s record;
+begin
+  select * into s from public.game_sessions where id = p_session_id;
+  if not found or s.owner_id <> auth.uid() then
+    return jsonb_build_object('ok', false);
+  end if;
+  update public.game_sessions set status = 'closed', closed_at = now() where id = p_session_id;
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+grant select on public.game_sessions to authenticated;
+grant select on public.game_players to authenticated;
+grant select on public.game_answers to authenticated;
+grant execute on function public.game_open(jsonb, text, text, text, uuid) to authenticated;
+grant execute on function public.game_join(text, text) to anon, authenticated;
+grant execute on function public.game_answer(uuid, int, boolean, text) to anon, authenticated;
+grant execute on function public.game_finish(uuid) to anon, authenticated;
+grant execute on function public.game_state(uuid) to authenticated;
+grant execute on function public.game_close(uuid) to authenticated;
+
+
+-- ============================================================
+-- 15) ملاحظات وأدوات تحضير المعلم — بتتخزن مع الدرس نفسه
+--     آمن لإعادة التشغيل
+-- ============================================================
+alter table public.generations add column if not exists prep jsonb;
+
 notify pgrst, 'reload schema';
