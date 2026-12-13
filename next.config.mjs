@@ -34,9 +34,26 @@ const securityHeaders = [
   { key: 'X-DNS-Prefetch-Control', value: 'off' },
 ];
 
+// pdfjs بيعمل import لملف الـworker في وقت التشغيل، وVercel بيشحن
+// الملفات المتتبعة بس — فبنجبره يشيل مجلد pdfjs كامل مع الدوال دي
+const PDFJS_TRACE = [
+  './node_modules/pdfjs-dist/legacy/build/**',
+  './node_modules/pdfjs-dist/build/**',
+  './node_modules/pdfjs-dist/cmaps/**',
+  './node_modules/pdfjs-dist/standard_fonts/**',
+];
+
 const nextConfig = {
   // pdf-parse و mammoth بيقروا ملفات من الـnode مباشرة، فمنسيبهم برّه الـbundle
   serverExternalPackages: ['pdf-parse', 'mammoth', 'pdfjs-dist', '@napi-rs/canvas'],
+  outputFileTracingIncludes: {
+    '/api/curricula': PDFJS_TRACE,
+    '/api/curricula/ocr': PDFJS_TRACE,
+    '/api/curricula/upload': PDFJS_TRACE,
+    '/api/grade': PDFJS_TRACE,
+    '/api/export/docx': PDFJS_TRACE,
+    '/api/chat/file': PDFJS_TRACE,
+  },
   eslint: { ignoreDuringBuilds: true },
   async headers() {
     return [
