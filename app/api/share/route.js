@@ -15,30 +15,15 @@ function diagnose(error, stage) {
   const badColumn = /42703|PGRST204|column .* does not exist/i.test(all);
 
   let arabic;
-  let action = '';
-  if (missingTable) {
-    arabic = 'جدول المشاركة مش موجود في قاعدة البيانات.';
-    action = 'شغّل supabase/schema.sql كاملة في SQL Editor (آمن لإعادة التشغيل)، وبعدها جرّب تاني.';
-  } else if (permission) {
-    arabic = 'قاعدة البيانات رافضة الكتابة (صلاحيات أو RLS).';
-    action = 'شغّل supabase/schema.sql كاملة — فيها الصلاحيات وسياسات RLS بتاعة جدول المشاركة.';
-  } else if (badColumn) {
-    arabic = 'شكل جدول المشاركة عندك أقدم من الكود.';
-    action = 'شغّل supabase/schema.sql كاملة — بتضيف الأعمدة الناقصة من غير ما تمسح حاجة.';
+  if (missingTable || permission || badColumn) {
+    arabic = 'ماحصلش إنشاء اللينك دلوقتي. جرّب تاني بعد شوية، ولو اتكرر كلّم الدعم.';
   } else {
-    arabic = 'قاعدة البيانات رجّعت خطأ وأنا بعمل اللينك.';
+    arabic = 'ماحصلش إنشاء اللينك دلوقتي. جرّب تاني بعد شوية.';
   }
 
-  return {
-    error: arabic,
-    action,
-    needsSql: missingTable || permission || badColumn,
-    stage,
-    code,
-    details: error?.details || null,
-    hint: error?.hint || null,
-    raw: msg.slice(0, 300),
-  };
+  // التفاصيل التقنية بتظهر في اللوج بس — مش في واجهة المعلم
+  console.error('[afaq] share error:', { stage, code, details: error?.details, hint: error?.hint, raw: msg.slice(0, 300) });
+  return { error: arabic };
 }
 
 // فحص سريع: افتح /api/share في المتصفح عشان تعرف الجدول موجود ولا لأ

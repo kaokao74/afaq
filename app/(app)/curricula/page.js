@@ -12,5 +12,13 @@ export default async function CurriculaPage() {
     .select('id, subject, grade, title, status, page_count, note, uploaded_by, created_at')
     .order('created_at', { ascending: false });
 
-  return <CurriculaList rows={rows || []} isAdmin={user?.role === 'admin'} userId={user?.id || null} />;
+  // لو نفس الكتاب اتسجل مرتين (رفعتين)، بنعرض الأحدث بس
+  const seen = new Map();
+  (rows || []).forEach((r) => {
+    const k = `${r.subject}|${r.grade}|${r.title}`;
+    if (!seen.has(k)) seen.set(k, r);
+  });
+  const dedupe = [...seen.values()];
+
+  return <CurriculaList rows={dedupe} isAdmin={user?.role === 'admin'} userId={user?.id || null} />;
 }

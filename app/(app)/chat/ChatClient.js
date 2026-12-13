@@ -503,16 +503,16 @@ export default function ChatClient({ curricula, conversations, conversation, ini
 
   return (
     <>
-      <div className="head">
+      <div className="head head-chat">
         <Link href="/home" className="dot" style={{ textDecoration: 'none' }}>أ</Link>
         <span className="brand">المساعد</span>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+        <div className="head-chat-chips" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <button className={`chip ${voiceOpen ? 'on' : ''}`} onClick={voiceOpen ? stopVoiceMode : startVoiceMode}
             aria-label="محادثة صوتية" title="محادثة صوتية">
             🎙 صوتي
           </button>
           {canSpeak && (
-            <button className={`chip ${autoSpeak ? 'on' : ''}`} onClick={toggleAutoSpeak}
+            <button className={`chip chip-secondary ${autoSpeak ? 'on' : ''}`} onClick={toggleAutoSpeak}
               title="اقرأ ردود المساعد بالصوت تلقائيًا">
               {autoSpeak ? '🔊 الردود بصوت' : '🔇 الردود بصوت'}
             </button>
@@ -543,7 +543,10 @@ export default function ChatClient({ curricula, conversations, conversation, ini
             value={curriculumId} onChange={(e) => setCurriculumId(e.target.value)}>
             <option value="">تلقائي — {prefs.subject} / {prefs.grade}</option>
             {curricula.map((c) => (
-              <option key={c.id} value={c.id}>{c.subject} — {c.grade} ({c.title})</option>
+              <option key={c.id} value={c.id}>
+                {c.subject} — {c.grade}
+                {c.title && c.title !== `${c.subject} — ${c.grade}` ? ` (${c.title})` : ''}
+              </option>
             ))}
           </select>
         </div>
@@ -665,7 +668,13 @@ export default function ChatClient({ curricula, conversations, conversation, ini
             <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 4 }}>
               {curriculumLabel ? `${curriculumLabel.subject} — ${curriculumLabel.grade}` : `تلقائي: ${prefs.subject} / ${prefs.grade}`}
             </div>
-            <div className="help">{curriculumLabel ? curriculumLabel.title : 'المساعد بيختار المنهج حسب المادة والصف.'}</div>
+            <div className="help">
+              {curriculumLabel
+                ? (curriculumLabel.title && curriculumLabel.title !== `${curriculumLabel.subject} — ${curriculumLabel.grade}`
+                    ? curriculumLabel.title
+                    : 'الكتاب المرفوع للمادة والصف دول.')
+                : 'المساعد بيختار المنهج حسب المادة والصف.'}
+            </div>
             <div className="divider" />
             <div className="between">
               <span className="help">الصفحات</span>

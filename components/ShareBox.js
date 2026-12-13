@@ -39,8 +39,9 @@ export default function ShareBox({ genId, kind, shares: initial }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || 'ماحصلش إنشاء اللينك');
-        setErrorAction(data.action || '');
+        // بنعرض للمعلم جملة عادية بس — التفاصيل التقنية بتروح للوج
+        setError(data.error || 'ماحصلش إنشاء اللينك، جرّب تاني بعد شوية.');
+        console.warn('[afaq] share failed:', data.stage || '', data.code || '', data.raw || '');
         setBusy(false);
         return;
       }
@@ -102,12 +103,7 @@ export default function ShareBox({ genId, kind, shares: initial }) {
         </button>
       </div>
 
-      {error && (
-        <div className="pub-err">
-          {error}
-          {errorAction && <div style={{ marginTop: 4, fontSize: 12 }}>{errorAction}</div>}
-        </div>
-      )}
+      {error && <div className="pub-err">{error}</div>}
 
       {shares.length > 0 && (
         <div className="share-list">

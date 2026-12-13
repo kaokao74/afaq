@@ -134,6 +134,11 @@ export default function GamePlayer({ spec, onFinish, autoStart = false }) {
       </div>
       {round.settings.timer ? <div className="gp-timer"><i style={{ width: `${timerPct}%` }} /></div> : null}
 
+      {feedback && (
+        <div className={'gp-toast ' + feedback} role="status">
+          {feedback === 'ok' ? 'صح ✓' : 'غلط ✗'}
+        </div>
+      )}
       <div className={'gp-stage' + (feedback ? ' fb-' + feedback : '')}>
         {mechanic === 'tap' || mechanic === 'quiz' ? (
           <TapGame item={current} locked={locked} onAnswer={(ok, given) => handleResult(ok, given)} />

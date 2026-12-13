@@ -3,8 +3,8 @@ import Link from 'next/link';
 // شاشة البداية (t1): الشعار + زرّين
 export default function LandingPage() {
   return (
-    <div className="app-frame plain">
-      <div className="screen" style={{ padding: '0 26px' }}>
+    <div className="landing">
+      <div className="landing-inner">
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
           <div
             style={{

@@ -768,3 +768,45 @@ button { cursor: pointer; }
 
 /* ---------- ٣١) تنبيه الحصة ---------- */
 .warn-box { background: var(--warn-bg); color: var(--warn); border: 1px solid #F3D9B8; border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.9; }
+
+/* ---------- ٣٢) صفحة البداية (برّه إطار التطبيق) ---------- */
+.landing {
+  min-height: 100dvh; background: linear-gradient(180deg, #FFF 0%, #FDF2F6 60%, #FBE4EC 100%);
+  display: flex; align-items: center; justify-content: center;
+  padding: 32px 22px calc(32px + env(safe-area-inset-bottom));
+}
+.landing-inner {
+  width: 100%; max-width: 420px;
+  display: flex; flex-direction: column; gap: 18px; align-items: stretch;
+}
+@media (min-width: 900px) {
+  .landing-inner { max-width: 460px; }
+}
+
+/* ---------- ٣٣) هيدر الشات على الموبايل ---------- */
+@media (max-width: 899px) {
+  .head-chat { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .head-chat::-webkit-scrollbar { display: none; }
+  .head-chat > * { flex: 0 0 auto; }
+  .head-chat .brand { margin-inline-end: 4px; }
+  .head-chat .chip { height: 30px; padding: 0 10px; font-size: 11.5px; }
+}
+
+/* ---------- ٣٤) تغذية راجعة فورية في الألعاب ---------- */
+.gp-toast {
+  position: fixed; inset-inline: 0; bottom: calc(24px + env(safe-area-inset-bottom));
+  margin: 0 auto; width: fit-content; z-index: 50;
+  padding: 10px 22px; border-radius: 999px; font-family: var(--kufi); font-weight: 700; font-size: 16px;
+  box-shadow: 0 10px 30px -12px rgba(0,0,0,.4); animation: gptoast .25s ease;
+}
+.gp-toast.ok { background: #12B76A; color: #fff; }
+.gp-toast.bad { background: #E4483F; color: #fff; }
+@keyframes gptoast { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (max-width: 899px) {
+  .head-chat .brand { display: none; }
+  .head-chat-chips { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; margin-inline-start: auto; }
+  .head-chat-chips::-webkit-scrollbar { display: none; }
+  .head-chat-chips > * { flex: 0 0 auto; }
+  .head-chat .chip-secondary { display: none; }
+}

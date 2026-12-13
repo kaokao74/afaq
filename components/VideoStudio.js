@@ -12,14 +12,16 @@ const H = SLIDE_SIZE.height;
 // بنختار أفضل صيغة المتصفح بيدعمها — MP4 لو متاح، وإلا WebM
 export function pickMime() {
   if (typeof window === 'undefined' || !window.MediaRecorder) return '';
-  const list = [
-    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-    'video/mp4',
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-    'video/webm',
-  ];
-  return list.find((t) => MediaRecorder.isTypeSupported(t)) || '';
+  // بالترتيب: MP4 الأول، وبعده WebM — وأول صيغة مدعومة فعلاً
+  const list = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  for (const t of list) {
+    try {
+      if (MediaRecorder.isTypeSupported(t)) return t;
+    } catch {
+      // بعض المتصفحات بترمي استثناء على صيغة مش معروفة — بنكمّل
+    }
+  }
+  return '';
 }
 
 // بنقص أي صمت في أول وآخر المقطع الصوتي، عشان مايبقاش فيه فراغ بين السلايدات
@@ -198,7 +200,15 @@ export default function VideoStudio({ lessons, ttsReady }) {
       }
 
       const chunks = [];
-      recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2_500_000 });
+      try {
+        recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2_500_000 });
+      } catch {
+        setError('المتصفح مش قادر يسجّل فيديو بالصيغة المتاحة. جرّب Chrome أو Edge، أو حدّث المتصفح.');
+        setState('error');
+        cancelAnimationFrame(rafId);
+        try { audioCtx?.close(); } catch {}
+        return;
+      }
       recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
       const stopped = new Promise((res) => { recorder.onstop = res; });
       recorder.start(1000);

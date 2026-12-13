@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/usePrefs';
-import { GRADES, SUBJECTS } from '@/lib/format';
+import { GRADES, SUBJECTS, ar } from '@/lib/format';
 import PageHead from '@/components/PageHead';
 import { MECHANICS, THEMES } from '@/lib/games/schema';
 import GamePlayer from '@/components/GamePlayer';
@@ -34,6 +34,15 @@ function parsePaste(text, mechanic) {
     if (rest.length === 1) return { prompt, options: [rest[0], 'مش متأكد', 'ولا واحد', 'كلهم'], answer: rest[0] };
     return { prompt, options: rest.slice(0, 4), answer: rest[0] };
   }).filter(Boolean);
+}
+
+// صيغة الجمع العربي الصح
+function itemsLabel(n) {
+  if (n === 0) return 'مفيش عناصر لسه';
+  if (n === 1) return 'عنصر واحد جاهز';
+  if (n === 2) return 'عنصرين جاهزين';
+  if (n <= 10) return `${ar(n)} عناصر جاهزة`;
+  return `${ar(n)} عنصر جاهز`;
 }
 
 const PLACEHOLDER = {
@@ -112,7 +121,7 @@ export default function GamesPage() {
         <div className="field">
           <label className="label">المحتوى (سطر لكل عنصر، والجزءين بينهم |)</label>
           <textarea className="textarea" rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder={PLACEHOLDER[mechanic] || ''} />
-          <span className="help">{items.length} عنصر جاهز · مثال: {PLACEHOLDER[mechanic]?.split('\n')[0]}</span>
+          <span className="help">{itemsLabel(items.length)} · مثال: {PLACEHOLDER[mechanic]?.split('\n')[0]}</span>
         </div>
 
         <div className="field">

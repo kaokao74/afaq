@@ -5,7 +5,7 @@
 
     powershell -NoProfile -ExecutionPolicy Bypass -File afaq-setup.txt
 
-السكربت بيعمل فولدر `afaq` على الـDesktop ويكتب فيه ٥٦ ملف (المشروع كله + الملفين دول).
+السكربت بيعمل فولدر `afaq` على الـDesktop ويكتب فيه ١١٤ ملف (المشروع كله + الملفين دول).
 لو عايز مسار تاني: اكتبه لما يسألك، أو شغّله كده:
 
     $env:AFAQ_ROOT="D:\مشاريعي\afaq"; powershell -NoProfile -ExecutionPolicy Bypass -File afaq-setup.txt

@@ -45,11 +45,6 @@ export default function GenerationView({ gen }) {
       {gen.kind === 'worksheet' && <WorksheetView out={out} showAnswers={showAnswers} setShowAnswers={setShowAnswers} />}
       {gen.kind === 'simplify' && <SimplifyView out={out} />}
 
-      {gen.model && (
-        <div className="help" style={{ textAlign: 'center', paddingBottom: 6 }}>
-          اتولد بـ {gen.model === 'demo' ? 'الوضع التجريبي (بدون مفتاح API)' : gen.model}
-        </div>
-      )}
     </div>
   );
 }

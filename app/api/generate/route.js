@@ -7,11 +7,78 @@ import {
 } from '@/lib/ai/prompts';
 import { buildGameHtml } from '@/lib/game-html';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { ar } from '@/lib/format';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 const KINDS = ['lesson', 'exam', 'game', 'worksheet', 'simplify'];
+
+// ---------- تظبيط الامتحان على المواصفات المطلوبة ----------
+const EXAM_TYPES = {
+  mcq: 'mcq', multiple_choice: 'mcq', multiplechoice: 'mcq', multiple: 'mcq', choice: 'mcq', 'اختيار من متعدد': 'mcq', اختيار: 'mcq',
+  tf: 'tf', true_false: 'tf', truefalse: 'tf', 'true/false': 'tf', boolean: 'tf', 'صح وخطأ': 'tf', 'صح و خطأ': 'tf', 'صح/خطأ': 'tf',
+  essay: 'essay', short_answer: 'essay', shortanswer: 'essay', short: 'essay', long: 'essay', مقالي: 'essay', مقال: 'essay',
+};
+const TYPE_AR = { mcq: 'اختيار من متعدد', tf: 'صح وخطأ', essay: 'مقالي' };
+
+function examTypeOf(q) {
+  const raw = String(q?.type ?? '').trim().toLowerCase();
+  return EXAM_TYPES[raw] || EXAM_TYPES[String(q?.type ?? '').trim()] || null;
+}
+
+// الموديل ساعات بيرجّع نوع تاني أو عدد زيادة/ناقص — بنعيد التوزيع على اللي المستخدم طلبه
+function normalizeExam(output, inputs) {
+  const qs = Array.isArray(output.questions) ? output.questions : [];
+  const want = { mcq: Number(inputs.mcq) || 0, tf: Number(inputs.tf) || 0, essay: Number(inputs.essay) || 0 };
+  const buckets = { mcq: [], tf: [], essay: [] };
+  for (const q of qs) {
+    const t = examTypeOf(q);
+    if (t) buckets[t].push({ ...q, type: t });
+  }
+  const picked = [];
+  const short = [];
+  for (const t of ['mcq', 'tf', 'essay']) {
+    const have = buckets[t].length;
+    if (have < want[t]) short.push({ t, want: want[t], have });
+    picked.push(...buckets[t].slice(0, want[t]));
+  }
+  const out = { ...output, questions: picked };
+  delete out.notes;
+  delete out.self_assessment;
+  const warning = short.length
+    ? `الموديل رجّع عدد أقل من المطلوب في ${short.map((x) => `${TYPE_AR[x.t]} (${ar(x.have)} بدل ${ar(x.want)})`).join(' و')}. جرّب تولّد تاني لو محتاج العدد بالظبط.`
+    : null;
+  return { output: out, warning };
+}
+
+// ---------- المصادر: بس الصفحات اللي اتشاور عليها فعلًا ----------
+const AR_DIGITS = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
+function toLatinDigits(str) {
+  return String(str).replace(/[٠-٩]/g, (d) => AR_DIGITS[d] || d);
+}
+
+function citedPageNumbers(output) {
+  const nums = new Set();
+  const text = JSON.stringify(output || {});
+  const add = (v) => { const n = Number(toLatinDigits(v)); if (Number.isFinite(n) && n > 0) nums.add(n); };
+  for (const m of text.matchAll(/"page"\s*:\s*"?([0-9٠-٩]+)/g)) add(m[1]);
+  for (const m of text.matchAll(/صفحة\s*[^0-9٠-٩]{0,4}([0-9٠-٩]+)/g)) add(m[1]);
+  return nums;
+}
+
+function pickSources(output, pages, curriculum, subject, grade) {
+  const cited = citedPageNumbers(output);
+  const citedPages = cited.size ? pages.filter((p) => cited.has(Number(p.page_number))) : [];
+  const chosen = citedPages.length ? citedPages : pages;
+  return chosen.slice(0, 3).map((p) => ({
+    page: p.page_number,
+    title: curriculum?.title || '',
+    subject: curriculum?.subject || subject,
+    grade: curriculum?.grade || grade,
+  }));
+}
+
 
 export async function POST(request) {
   const user = await getCurrentUser();
@@ -46,6 +113,14 @@ export async function POST(request) {
     : [];
   const ctx = { pages: pages.map((p) => ({ ...p, curriculum_title: curriculum?.title })) };
 
+  // مفيش منهج مفهرس للمادة والصف دول: بنقولها صريح بدل ما نطلع مخرج من غير مصادر
+  if (!curriculum || !pages.length) {
+    return NextResponse.json({
+      error: `مالقيتش منهج مفهرس لـ${subject || 'المادة'} — ${grade || 'الصف'} ده. ارفع كتاب المادة من «المناهج» الأول، وبعدها الأداة هتشتغل من الكتاب بمصادر وأرقام صفحات.`,
+      reason: 'no_curriculum',
+    }, { status: 409 });
+  }
+
   let prompt;
   switch (kind) {
     case 'lesson': prompt = lessonPrompt({ ...inputs, ctx }); break;
@@ -56,7 +131,15 @@ export async function POST(request) {
   }
 
   const result = await runJSON({ kind, prompt, params: inputs });
-  const output = result.data || {};
+  let output = result.data || {};
+
+  // الامتحان: بنفرض التوزيع المطلوب بعد التوليد، وشيلنا تعليق الموديل على المخرج
+  let mixWarning = null;
+  if (kind === 'exam') {
+    const normalized = normalizeExam(output, inputs);
+    output = normalized.output;
+    mixWarning = normalized.warning;
+  }
 
   // مخرج فاضي أو رفض؟ منحفظوش في «أعمالي» — بنرجّع خطأ واضح بدل صف بايظ
   const isEmpty =
@@ -77,12 +160,7 @@ export async function POST(request) {
   }
 
   const title = output.title || `${topic} — ${subject || ''}`;
-  const sources = pages.slice(0, 3).map((p) => ({
-    page: p.page_number,
-    title: curriculum?.title || '',
-    subject: curriculum?.subject || subject,
-    grade: curriculum?.grade || grade,
-  }));
+  const sources = pickSources(output, pages, curriculum, subject, grade);
 
   let html = null;
   if (kind === 'game') html = buildGameHtml(output, { subject, grade });

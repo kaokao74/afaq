@@ -15,7 +15,8 @@ const TOOLS = [
 
 export default function HomeClient({ name, isAdmin }) {
   const [prefs, save] = usePrefs();
-  const first = (name || '').trim().split(' ')[0];
+  // بنعرض الاسم كامل (أول كلمتين كتير) بدل ما نقصّه عند أول مسافة
+  const first = (name || '').trim().split(/\s+/).slice(0, 2).join(' ');
 
   return (
     <>
