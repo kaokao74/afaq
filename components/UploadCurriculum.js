@@ -85,7 +85,7 @@ export default function UploadCurriculum({ defaultOpen = false, title = 'ارف�
     if (!file) { setError('اختار ملف الأول'); return; }
     if (file.size > MAX_BYTES) {
       const mb = (file.size / (1024 * 1024)).toFixed(1);
-      setError(`الملف ${mb} ميجا، والحد الأقصى ${ar(MAX_MB)} ميجا (حد التخزين في خطة Supabase المجانية). اضغط الـPDF أو قسّمه لأجزاء وارفع كل جزء لوحده.`);
+      setError(`الملف ${mb} ميجا، والحد الأقصى ${ar(MAX_MB)} ميجا (خمسين ميجا، حد التخزين في خطة Supabase المجانية). اضغط الـPDF أو قسّمه لأجزاء وارفع كل جزء لوحده.`);
       return;
     }
     setBusy(true); setError(''); setStatus('بيرفع الملف…');
@@ -204,8 +204,9 @@ export default function UploadCurriculum({ defaultOpen = false, title = 'ارف�
             {busy ? <><span className="spinner" /> لحظة…</> : 'ارفع وافهرس'}
           </button>
           <div className="help mt8">
-            الحد الأقصى {ar(MAX_MB)} ميجا للملف. الملفات لحد ٤ ميجا بتروح للسيرفر مباشرة، والأكبر بتترفع من المتصفح للتخزين على طول —
-            الاتنين بيشتغلوا من نفس الزرار. الكتب المصوّرة بتتقري بالـOCR لو فيه مفتاح Gemini، وبتاخد وقت أطول — سيب الصفحة مفتوحة لحد ما تخلص.
+            <b>الحد الأقصى للملف {ar(MAX_MB)} ميجا (خمسين ميجا)</b> — الملفات لحد ٤ ميجا تروح للسيرفر مباشرة،
+            والأكبر بتترفع من المتصفح للتخزين على طول. الاتنين بيشتغلوا من نفس الزرار.
+            الكتب المصوّرة بتتقري بالـOCR لو فيه مفتاح Gemini، وبتاخد وقت أطول — سيب الصفحة مفتوحة لحد ما تخلص.
           </div>
         </div>
       )}
