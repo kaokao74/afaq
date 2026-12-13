@@ -1366,3 +1366,58 @@ $$;
 grant execute on function public.share_get(text) to anon, authenticated;
 
 notify pgrst, 'reload schema';
+
+-- ============================================================
+-- 17) الشاشة الكبيرة للفصل: game_state بيرجّع مواصفات اللعبة
+--     (عشان نعرف السؤال الحالي) — آمن لإعادة التشغيل
+-- ============================================================
+create or replace function public.game_state(p_session_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  s record;
+  players jsonb;
+begin
+  select * into s from public.game_sessions where id = p_session_id;
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
+  end if;
+  if s.owner_id <> auth.uid() then
+    return jsonb_build_object('ok', false, 'reason', 'forbidden');
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', p.id,
+           'name', p.name,
+           'score', p.score,
+           'total', p.total,
+           'finished', p.finished_at is not null,
+           'joined_at', p.joined_at,
+           'answers', coalesce((
+              select jsonb_agg(jsonb_build_object('index', a.item_index, 'correct', a.correct, 'given', a.given) order by a.item_index)
+                from public.game_answers a where a.player_id = p.id
+           ), '[]'::jsonb)
+         ) order by p.score desc, p.joined_at asc), '[]'::jsonb)
+    into players
+    from public.game_players p
+   where p.session_id = s.id;
+
+  return jsonb_build_object(
+    'ok', true,
+    'code', s.code,
+    'title', s.title,
+    'status', s.status,
+    'subject', s.subject,
+    'grade', s.grade,
+    'spec', s.spec,
+    'players', players
+  );
+end;
+$$;
+
+grant execute on function public.game_state(uuid) to authenticated;
+
+notify pgrst, 'reload schema';

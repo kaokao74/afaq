@@ -20,10 +20,11 @@ export async function POST(request) {
   const date = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
   const meta = { teacher: user.fullName, school: user.school, date };
 
+  // نفس العرض اللي المعاينة عرضته بالحرف — مفيش إعادة بناء ولا ترتيب تاني
   const buffer = await buildPptx({
+    ...deck,
     title: String(deck.title || 'عرض الدرس').slice(0, 200),
-    subtitle: String(deck.subtitle || '').slice(0, 200),
-    slides: slides.slice(0, 20),
+    slides: slides.slice(0, 40),
   }, meta);
 
   return new Response(buffer, {

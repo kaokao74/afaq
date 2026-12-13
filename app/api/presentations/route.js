@@ -5,6 +5,7 @@ import { runJSON } from '@/lib/ai';
 import { slidesPrompt, teachingScriptPrompt } from '@/lib/ai/prompts';
 import { getOrCreateScript, normalizeScript } from '@/lib/lesson-script';
 import { deckFromScript } from '@/lib/export/pptx';
+import { buildDeck } from '@/lib/deck';
 import { contentOf } from '@/lib/deck-content';
 import { checkRateLimit } from '@/lib/rate-limit';
 
@@ -69,6 +70,13 @@ export async function POST(request) {
       return NextResponse.json({ error: 'ماحصلش تجهيز السلايدات، جرّب تاني.' }, { status: 502 });
     }
 
+    deck = buildDeck({
+      title: deck.title || gen.title,
+      subject: gen.subject, grade: gen.grade,
+      teacher: meta.teacher, school: meta.school, date: meta.date,
+      sections: (deck.slides || []).map((sl) => ({ title: sl.title, bullets: sl.bullets, notes: sl.notes })),
+    });
+
     return NextResponse.json({ deck, meta, cached, source: 'saved' });
   }
 
@@ -102,6 +110,11 @@ export async function POST(request) {
   const slides = normalizeScript(data, { title: lesson, subject, grade });
   if (!slides) return NextResponse.json({ error: 'ماحصلش تجهيز السلايدات، جرّب تاني.' }, { status: 502 });
 
-  const deck = deckFromScript(slides, { title: lesson, subject, grade });
+  const raw = deckFromScript(slides, { title: lesson, subject, grade });
+  const deck = buildDeck({
+    title: raw.title || lesson, subject, grade,
+    teacher: meta.teacher, school: meta.school, date: meta.date,
+    sections: (raw.slides || []).map((sl) => ({ title: sl.title, bullets: sl.bullets, notes: sl.notes })),
+  });
   return NextResponse.json({ deck, meta, cached: false, source: 'new' });
 }

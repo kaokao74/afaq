@@ -7,6 +7,7 @@ import { passwordError } from '@/lib/password';
 // تغيير كلمة السر من صفحة «حسابي»
 export default function ChangePassword() {
   const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [show, setShow] = useState(false);
@@ -17,6 +18,7 @@ export default function ChangePassword() {
   async function submit(e) {
     e.preventDefault();
     setError(''); setDone(false);
+    if (!current) { setError('اكتب كلمة السر الحالية الأول.'); return; }
     const msg = passwordError(password);
     if (msg) { setError(msg); return; }
     if (password !== confirm) { setError('كلمتين السر مش زي بعض.'); return; }
@@ -24,12 +26,30 @@ export default function ChangePassword() {
     try {
       const { createClient } = await import('@/lib/supabase/client');
       const supabase = createClient();
+      // ١) نتأكد إن كلمة السر الحالية صح قبل التغيير
+      const { data: userData } = await supabase.auth.getUser();
+      const email = userData?.user?.email;
+      if (email) {
+        const { error: signErr } = await supabase.auth.signInWithPassword({ email, password: current });
+        if (signErr) {
+          console.warn('[afaq] change password: current password rejected', signErr.message);
+          throw new Error(/invalid login credentials/i.test(signErr.message)
+            ? 'كلمة السر الحالية مش صح.'
+            : `مش قادر أتأكد من كلمة السر الحالية: ${signErr.message}`);
+        }
+      }
+      // ٢) نغيّر، وأي خطأ من Supabase بنقوله زي ما هو
       const { error: upErr } = await supabase.auth.updateUser({ password });
-      if (upErr) throw new Error(/should be/i.test(upErr.message) ? 'كلمة السر مش مطابقة للشروط.' : 'ماحصلش تغيير كلمة السر. جرّب تاني.');
+      if (upErr) {
+        console.warn('[afaq] change password failed:', upErr.status || '', upErr.message);
+        throw new Error(/should be/i.test(upErr.message)
+          ? 'كلمة السر مش مطابقة للشروط.'
+          : `ماحصلش تغيير كلمة السر: ${upErr.message}`);
+      }
       setDone(true);
-      setPassword(''); setConfirm('');
+      setCurrent(''); setPassword(''); setConfirm('');
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'حصلت مشكلة مش معروفة، جرّب تاني.');
     } finally {
       setBusy(false);
     }
@@ -43,6 +63,11 @@ export default function ChangePassword() {
 
   return (
     <form onSubmit={submit}>
+      <div className="field">
+        <label className="label" htmlFor="cp-cur">كلمة السر الحالية</label>
+        <input id="cp-cur" className="input" type="password" dir="ltr" value={current}
+          onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+      </div>
       <div className="field">
         <label className="label" htmlFor="cp-pass">كلمة السر الجديدة</label>
         <div className="pass-wrap">

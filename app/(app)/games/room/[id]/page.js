@@ -32,11 +32,14 @@ export default function GameRoomPage() {
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 3000);
+    const t = setInterval(load, 2000);
     return () => clearInterval(t);
   }, [load]);
 
   const players = state?.players || [];
+  // الدرجة بتتحسب من الإجابات نفسها كمان، عشان الصف يتحرك مع كل إجابة
+  const scoreOf = (p) => (p.answers || []).filter((a) => a.correct).length || p.score || 0;
+  const totalOf = (p) => (p.answers || []).length || p.total || 0;
   const joinUrl = origin && state?.code ? `${origin}/play/join?code=${state.code}` : '';
 
   async function closeRoom() {
@@ -62,7 +65,8 @@ export default function GameRoomPage() {
             <button className="btn sm ghost" onClick={() => { navigator.clipboard?.writeText(joinUrl); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
               {copied ? 'اتنسخ ✓' : 'انسخ اللينك'}
             </button>
-            <button className="btn sm ghost" onClick={() => setBig((v) => !v)}>{big ? 'اقفل الشاشة الكبيرة' : 'اعرضه كبير للفصل'}</button>
+            <a className="btn sm" href={`/board/${id}`} target="_blank" rel="noreferrer">اعرضه كبير للفصل</a>
+            <button className="btn sm ghost" onClick={() => setBig((v) => !v)}>{big ? 'اقفل المعاينة' : 'معاينة سريعة'}</button>
             {players.length > 0 && (
               <a className="btn sm ghost" href={`/api/games/room/${id}/export`}>نزّل النتايج Excel</a>
             )}
@@ -96,7 +100,7 @@ export default function GameRoomPage() {
                   <button className="room-row-main" onClick={() => setOpenPlayer(openPlayer === p.id ? null : p.id)}>
                     <span className="room-rank">{ar(i + 1)}</span>
                     <span className="room-name">{p.name}{p.finished ? ' ✓' : ''}</span>
-                    <span className="room-score">{ar(p.score)} من {ar(p.total)}</span>
+                    <span className="room-score">{ar(scoreOf(p))} من {ar(totalOf(p))}</span>
                     <span className="room-chev">{openPlayer === p.id ? '−' : '+'}</span>
                   </button>
                   {openPlayer === p.id && (
@@ -107,6 +111,7 @@ export default function GameRoomPage() {
                         (p.answers || []).map((a) => (
                           <span key={a.index} className={'room-ans ' + (a.correct ? 'ok' : 'bad')}>
                             س{ar(a.index + 1)} {a.correct ? '✓' : '✗'}
+                            {a.given ? <b className="room-given"> {a.given}</b> : null}
                           </span>
                         ))
                       )}

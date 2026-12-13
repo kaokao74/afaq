@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { buildPptx, slidesFromLesson, deckFromScript } from '@/lib/export/pptx';
+import { buildDeck } from '@/lib/deck';
 import { normalizeGeneration } from '@/lib/questions';
 import { getOrCreateScript } from '@/lib/lesson-script';
 import { runJSON } from '@/lib/ai';
@@ -71,7 +72,14 @@ export async function GET(request) {
     return NextResponse.json({ error: 'ماحصلش تجهيز سلايدات، جرّب تاني' }, { status: 500 });
   }
 
-  const buffer = await buildPptx(deck, meta);
+  const full = buildDeck({
+    title: deck.title || gen.title,
+    subject: gen.subject, grade: gen.grade,
+    teacher: meta.teacher, school: meta.school, date: meta.date,
+    sections: (deck.slides || []).map((sl) => ({ title: sl.title, bullets: sl.bullets, notes: sl.notes })),
+  });
+
+  const buffer = await buildPptx(full, meta);
   const safeName = `afaq-${gen.kind}-${id.slice(0, 8)}.pptx`;
   return new Response(buffer, {
     headers: {

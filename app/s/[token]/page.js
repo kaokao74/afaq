@@ -111,6 +111,9 @@ function KindBody({ kind, o, allowSubmit, token }) {
   return <p className="pub-p">المحتوى ده مش بيتعرض في اللينك.</p>;
 }
 
+// الطالب اللي بيفتح اللينك مش مستخدم عندنا: بنمشي على وضع نظامه
+const THEME_BOOT = `(function(){try{var t=localStorage.getItem('afaq.theme');if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){}})();`;
+
 export default async function PublicSharePage({ params }) {
   const { token } = await params;
   const supabase = await createClient();
@@ -122,6 +125,7 @@ export default async function PublicSharePage({ params }) {
     const [title, sub] = REASON[reason] || REASON.not_found;
     return (
       <div className="pub-wrap">
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
         <header className="pub-head"><span className="pub-brand">أُفُق</span></header>
         <main className="pub-card pub-empty">
           <h2>{title}</h2>
@@ -137,6 +141,7 @@ export default async function PublicSharePage({ params }) {
 
   return (
     <div className="pub-wrap">
+      <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       <header className="pub-head">
         <span className="pub-brand">أُفُق</span>
         <span className="pub-meta">{meta || 'مشاركة من المعلم'}</span>

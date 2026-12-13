@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/usePrefs';
 import { GRADES, SUBJECTS, ar } from '@/lib/format';
+import DeckSlide from '@/components/DeckSlide';
 
 // ===========================================================
 // عروض PowerPoint — تختار درس محفوظ أو موضوع جديد، تشوف السلايدات،
@@ -159,15 +160,7 @@ export default function PresentationsClient({ lessons = [] }) {
             {cached && <div className="fs11 muted mb8">اتبنى من نص الشرح المحفوظ للدرس — من غير نداء موديل جديد.</div>}
 
             <div className="deck-stage">
-              {slide ? (
-                <div className="deck-slide">
-                  <div className="deck-slide-title">{slide.title}</div>
-                  <ul className="deck-slide-points">
-                    {(slide.bullets || []).map((b, i) => <li key={i}>{b}</li>)}
-                  </ul>
-                  <div className="deck-slide-num">{ar(idx + 1)} / {ar(slides.length)}</div>
-                </div>
-              ) : null}
+              {slide ? <DeckSlide slide={slide} deck={deck} /> : null}
             </div>
 
             <div className="deck-nav">
