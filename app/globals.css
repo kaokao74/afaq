@@ -881,14 +881,6 @@ button { cursor: pointer; }
 .room-ans.bad { background: #FDECEA; color: #B3261E; }
 .join-foot { position: fixed; inset-inline: 0; bottom: 14px; text-align: center; font-size: 12px; color: var(--muted); }
 
-/* ---- قرآن وحديث ---- */
-.rel-list { display: grid; gap: 10px; padding-bottom: 18px; }
-.rel-card { border-inline-start: 4px solid var(--pink); }
-.rel-text { font-size: 17px; line-height: 2.15; font-weight: 600; color: #2B2230; }
-.rel-ref { font-size: 11.5px; color: var(--pink-600); font-weight: 700; }
-.rel-full { margin-top: 10px; padding: 10px 12px; background: var(--pink-50); border-radius: 10px; font-size: 12.5px; line-height: 2; color: #4A3B43; }
-@media (max-width: 899px) { .rel-text { font-size: 16px; line-height: 2.1; } }
-
 /* ---- الحكاية المتحركة ---- */
 .story-stage { border-radius: 14px; overflow: hidden; background: #FFF6F9; border: 1px solid var(--line); }
 .story-stage svg { display: block; width: 100%; height: auto; }
@@ -1054,7 +1046,6 @@ button { cursor: pointer; }
 [data-theme="dark"] .room-ans.ok, [data-theme="dark"] .grade-verdict.ok, [data-theme="dark"] .grade-score.ok { background: var(--ok-bg); color: var(--ok); }
 [data-theme="dark"] .room-ans.bad, [data-theme="dark"] .grade-verdict.bad, [data-theme="dark"] .grade-score.bad { background: var(--err-bg); color: var(--err); }
 [data-theme="dark"] .share-qr img, [data-theme="dark"] .room-code-card img { background: #fff; }
-[data-theme="dark"] .rel-full { background: var(--pink-50); color: var(--ink-2); }
 [data-theme="dark"] .gp-prompt, [data-theme="dark"] .qs-q, [data-theme="dark"] .story-text, [data-theme="dark"] .deck-slide-title { color: var(--ink); }
 [data-theme="dark"] .room-big { background: #0B080C; }
 [data-theme="dark"] .auth-aside { filter: brightness(.92); }
@@ -1078,7 +1069,6 @@ button { cursor: pointer; }
 [data-theme="dark"] .gp-prompt { color: var(--ink); }
 [data-theme="dark"] .qs-board .qs-cat { color: #fff; }
 [data-theme="dark"] .deck-notes, [data-theme="dark"] .story-moral { background: var(--pink-50); color: var(--ink-2); }
-[data-theme="dark"] .rel-card { border-color: var(--line); }
 [data-theme="dark"] .chat-input, [data-theme="dark"] .bubble-ai { background: var(--surface); color: var(--ink); }
 [data-theme="dark"] .bubble-user { color: #fff; }
 
