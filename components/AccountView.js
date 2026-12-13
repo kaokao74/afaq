@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { providerLabel } from '@/lib/ai';
 import LogoutButton from '@/components/LogoutButton';
+import PageHead from '@/components/PageHead';
 
 export default function AccountView({ user }) {
   const provider = providerLabel();
@@ -11,6 +12,7 @@ export default function AccountView({ user }) {
       <div className="head"><span className="dot">أ</span><span className="brand">حسابي</span></div>
       <div className="body">
         <div className="form-narrow" style={{ width: '100%' }}>
+          <PageHead title="حسابي" sub="بياناتك وإعدادات المساعد." />
           <div className="card mb12">
             <div className="row" style={{ gap: 14 }}>
               <span className="avatar" style={{ width: 52, height: 52, fontSize: 20 }}>

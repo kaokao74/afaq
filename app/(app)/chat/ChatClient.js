@@ -54,6 +54,7 @@ export default function ChatClient({ curricula, conversations, conversation, ini
   const [liveText, setLiveText] = useState('');
   const [voiceDetail, setVoiceDetail] = useState('');
   const loopRef = useRef(false);
+  const connectRef = useRef(null);
 
   // لما المستخدم يفتح محادثة تانية من اللينك، نحدّث الحالة
   useEffect(() => {
@@ -277,59 +278,85 @@ export default function ChatClient({ curricula, conversations, conversation, ini
     setVoiceState('connecting');
     setLiveText('');
     setVoiceNote('');
-    try {
-      const tokRes = await fetch('/api/live/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: 'gemini-transcribe-live-1' }),
-      });
-      const tok = await tokRes.json();
-      if (!tokRes.ok || !tok.token) throw new Error(tok.error || 'مقدرتش أفتح الجلسة');
+    setVoiceDetail('');
 
-      const session = new TranscribeSession({
-        token: tok.token,
-        model: tok.model || 'gemini-transcribe-live-1',
-        onText: (t, isFinal) => {
-          if (isFinal) {
-            // جملة كاملة: بنضيفها ونستنى لحظة سكوت ونبعت
-            liveTextRef.current = `${liveTextRef.current} ${t}`.trim();
-            setLiveText(liveTextRef.current);
-            scheduleFinalize();
-          } else {
-            // نص مؤقت: بيتغيّر وهو بيتكلم — للعرض بس
-            setLiveText(`${liveTextRef.current} ${t}`.trim());
-          }
-        },
-        onSpeech: () => {
-          // barge-in: المستخدم بدأ يتكلم → نوقف صوت الرد على طول
-          if (audioRef.current) {
-            try { audioRef.current.pause(); } catch {}
-            audioRef.current = null;
-            setVoiceState('listening');
-          }
-        },
-        onError: (e) => {
-          console.warn('[afaq live] error', e?.message || e);
-          setVoiceDetail(e?.message || 'خطأ غير معروف');
-        },
-        onClose: (info) => {
-          console.warn('[afaq live] closed', info);
-          setVoiceDetail(`كود ${info?.code}${info?.reason ? ' — ' + info.reason : ''}`);
-          if (loopRef.current) return;
-          // الاتصال اتقفل بعد ما كان شغال → منسيبش المستخدم، بنكمّل بالوضع الاحتياطي
-          startLoopMode('الاتصال المباشر اتقفل، بنكمل بالميكروفون العادي.');
-        },
-      });
-      await session.start();
-      liveRef.current = session;
-      setVoiceState('listening');
-    } catch (e) {
-      console.warn('[afaq live] failed', e?.message, e?.closeInfo);
-      setVoiceDetail(e?.closeInfo ? `كود ${e.closeInfo.code}${e.closeInfo.reason ? ' — ' + e.closeInfo.reason : ''}` : (e?.message || ''));
-      liveRef.current?.close?.();
-      liveRef.current = null;
-      startLoopMode(e?.message || 'الصوت المباشر مش متاح');
+    // أي محاولة قديمة تتقفل قبل ما نبدأ (التوكن بيستخدم مرة واحدة)
+    try { liveRef.current?.close?.(); } catch {}
+    liveRef.current = null;
+    if (connectRef.current) { try { connectRef.current.abort(); } catch {} }
+    const ctrl = new AbortController();
+    connectRef.current = ctrl;
+
+    const models = ['gemini-transcribe-live-1', 'gemini-3.8-live'];
+    const tried = [];
+
+    for (const model of models) {
+      try {
+        // توكن جديد لكل محاولة — ممنوع نعيد استخدام واحد
+        const tokRes = await fetch('/api/live/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model }),
+          signal: ctrl.signal,
+        });
+        const tok = await tokRes.json();
+        if (!tokRes.ok || !tok.token) throw new Error(tok.error || 'مقدرتش أفتح الجلسة');
+
+        const session = new TranscribeSession({
+          token: tok.token,
+          model: tok.model || model,
+          onText: (t, isFinal) => {
+            if (isFinal) {
+              liveTextRef.current = `${liveTextRef.current} ${t}`.trim();
+              setLiveText(liveTextRef.current);
+              scheduleFinalize();
+            } else {
+              setLiveText(`${liveTextRef.current} ${t}`.trim());
+            }
+          },
+          onSpeech: () => {
+            if (audioRef.current) {
+              try { audioRef.current.pause(); } catch {}
+              audioRef.current = null;
+              setVoiceState('listening');
+            }
+          },
+          onError: (e) => { console.warn('[afaq live] error', e?.message || e); },
+          onClose: (info) => {
+            console.warn('[afaq live] closed', info);
+            setVoiceDetail(`كود ${info?.code}${info?.reason ? ' — ' + info.reason : ''}`);
+            if (loopRef.current) return;
+            startLoopMode('الاتصال المباشر اتقفل، بنكمل بالميكروفون العادي.');
+          },
+        });
+
+        await session.start();
+        liveRef.current = session;
+        setVoiceState('listening');
+        return;
+      } catch (e) {
+        if (ctrl.signal.aborted) return;
+        const closeInfo = e?.closeInfo;
+        tried.push(`${model}: ${closeInfo ? `كود ${closeInfo.code}${closeInfo.reason ? ' — ' + closeInfo.reason : ''}` : (e?.message || 'فشل')}`);
+        console.warn('[afaq live] attempt failed', model, e?.message, closeInfo);
+      }
     }
+
+    // كل الموديلات فشلت: بنسأل السيرفر يشخّص ويجيب سبب جوجل الحقيقي
+    setVoiceDetail(tried.join(' | '));
+    try {
+      const diag = await fetch('/api/live/diagnose', { method: 'POST' }).then((r) => r.json());
+      const line = (diag?.results || []).map((r) => {
+        if (r.tokenError) return `${r.model}: توكن مرفوض — ${r.tokenError}`;
+        return `${r.model}: ${r.setupComplete ? 'شغال' : `قفل ${r.closeCode ?? '؟'}${r.closeReason ? ' — ' + r.closeReason : ''}`}`;
+      }).join(' | ');
+      if (line) setVoiceDetail(`${line} | ${tried.join(' | ')}`);
+      console.warn('[afaq live] diagnose', diag);
+    } catch (e) {
+      console.warn('[afaq live] diagnose failed', e?.message);
+    }
+
+    startLoopMode('الصوت المباشر مش متاح');
   }
 
   // ===== الوضع الاحتياطي: تسجيل → تفريغ → رد → نطق، وبيرجع يسجّل لوحده =====
@@ -457,6 +484,7 @@ export default function ChatClient({ curricula, conversations, conversation, ini
 
   function stopVoiceMode() {
     loopRef.current = false;
+    try { connectRef.current?.abort(); } catch {}
     setListening(false);
     clearTimeout(finalizeRef.current);
     try { audioRef.current?.pause(); } catch {}

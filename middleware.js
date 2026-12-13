@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
 // بيحدّث كوكيز الجلسة وبيحمي الصفحات الداخلية
-const PROTECTED = ['/home', '/chat', '/lesson', '/exam', '/game', '/worksheet', '/simplify', '/works', '/curricula', '/account', '/admin', '/video', '/print'];
+const PROTECTED = ['/home', '/chat', '/lesson', '/exam', '/game', '/worksheet', '/simplify', '/works', '/curricula', '/account', '/admin', '/video', '/print', '/games'];
 
 export async function middleware(request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

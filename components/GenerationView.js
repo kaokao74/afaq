@@ -1,6 +1,9 @@
 'use client';
 import { useState } from 'react';
-import { ar, KIND_LABEL, KIND_ICON } from '@/lib/format';
+import { ar, KIND_LABEL } from '@/lib/format';
+import Icon from '@/components/Icons';
+
+const ICON_OF = { lesson: 'lesson', exam: 'exam', game: 'game', worksheet: 'worksheet', simplify: 'bulb' };
 
 const DIFF_LABEL = { easy: 'سهل', medium: 'متوسط', hard: 'صعب' };
 const TYPE_LABEL = { mcq: 'اختيار من متعدد', tf: 'صح وخطأ', essay: 'مقالي' };
@@ -13,10 +16,10 @@ export default function GenerationView({ gen }) {
     <div className="stack">
       <div className="card">
         <div className="row" style={{ gap: 8 }}>
-          <span className="tool-ico">{KIND_ICON[gen.kind] || '✨'}</span>
+          <span className="tool-ico"><Icon name={ICON_OF[gen.kind] || 'spark'} size={20} /></span>
           <div>
-            <div className="h" style={{ fontSize: 14 }}>{gen.title}</div>
-            <div className="muted" style={{ fontSize: 10.5 }}>
+            <div className="h" style={{ fontSize: 16 }}>{gen.title}</div>
+            <div className="muted" style={{ fontSize: 12 }}>
               {KIND_LABEL[gen.kind]} · {gen.subject} · {gen.grade}
             </div>
           </div>
@@ -54,8 +57,8 @@ export default function GenerationView({ gen }) {
 function Section({ title, children }) {
   return (
     <div className="card">
-      <div className="h" style={{ fontSize: 12.5, color: '#B93263', marginBottom: 8 }}>{title}</div>
-      <div style={{ fontSize: 12.5, lineHeight: 2, color: '#4A3540' }}>{children}</div>
+      <div className="sec-title">{title}</div>
+      <div className="sec-body">{children}</div>
     </div>
   );
 }
@@ -115,7 +118,7 @@ function ExamView({ out, showAnswers, setShowAnswers }) {
     <>
       <div className="card">
         <div className="between mb8">
-          <div className="h" style={{ fontSize: 12.5, color: '#B93263' }}>جدول المواصفات</div>
+          <div className="sec-title" style={{ margin: 0 }}>جدول المواصفات</div>
           <button className="chip" onClick={() => setShowAnswers(!showAnswers)}>
             {showAnswers ? 'اخفي الإجابات' : 'اعرض الإجابات'}
           </button>
@@ -148,23 +151,27 @@ function ExamView({ out, showAnswers, setShowAnswers }) {
       {qs.map((q, i) => (
         <div key={i} className="card">
           <div className="between" style={{ alignItems: 'flex-start' }}>
-            <div style={{ fontSize: 12.5, lineHeight: 1.9, flex: 1 }}>
+            <div className="q-text" style={{ flex: 1 }}>
               <b>{ar(i + 1)}.</b> {q.text}
             </div>
-            <span className="chip" style={{ fontSize: 9.5 }}>{DIFF_LABEL[q.difficulty] || q.difficulty}</span>
+            <span className="tag">{DIFF_LABEL[q.difficulty] || q.difficulty}</span>
           </div>
           {!!q.options?.length && (
-            <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 5 }}>
-              {q.options.map((o, j) => (
-                <div key={j} style={{
-                  fontSize: 12, padding: '7px 10px', borderRadius: 10, background: '#FFF6F9',
-                  border: showAnswers && o === q.answer ? '1px solid #12B76A' : '1px solid transparent',
-                }}>{o}</div>
-              ))}
+            <div className="q-opts">
+              {q.options.map((o, j) => {
+                const right = showAnswers && o === q.answer;
+                return (
+                  <div key={j} className={'q-opt' + (right ? ' right' : '')}>
+                    <span className="q-opt-n">{['أ', 'ب', 'ج', 'د'][j] || j + 1}</span>
+                    <span>{o}</span>
+                    {right && <span className="q-opt-ok">✓</span>}
+                  </div>
+                );
+              })}
             </div>
           )}
           {showAnswers && (
-            <div style={{ marginTop: 10, background: '#ECFDF3', borderRadius: 10, padding: 10, fontSize: 11.5, lineHeight: 1.9 }}>
+            <div className="q-answer">
               <b>الإجابة:</b> {q.answer}
               {q.explain && <><br /><b>ليه:</b> {q.explain}</>}
             </div>
@@ -216,7 +223,7 @@ function WorksheetView({ out, showAnswers, setShowAnswers }) {
       {out.instructions && <Section title="التعليمات">{out.instructions}</Section>}
       <div className="card">
         <div className="between mb8">
-          <div className="h" style={{ fontSize: 12.5, color: '#B93263' }}>التمارين</div>
+          <div className="sec-title" style={{ margin: 0 }}>التمارين</div>
           <button className="chip" onClick={() => setShowAnswers(!showAnswers)}>
             {showAnswers ? 'اخفي الإجابات' : 'اعرض الإجابات'}
           </button>

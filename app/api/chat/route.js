@@ -4,6 +4,7 @@ import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
 import { runChat } from '@/lib/ai';
 import { chatPrompt } from '@/lib/ai/prompts';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { curriculumVersion, scopeKey, getCached, putCached } from '@/lib/chat-cache';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -22,11 +23,6 @@ export async function POST(request) {
   if (!question) return NextResponse.json({ error: 'اكتب سؤالك الأول' }, { status: 400 });
 
   const supabase = await createClient();
-
-  const quota = await checkRateLimit(supabase, 'chat');
-  if (!quota.allowed) {
-    return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
-  }
 
   const subject = body.subject || null;
   const grade = body.grade || null;
@@ -82,6 +78,52 @@ export async function POST(request) {
   const curriculum = await resolveCurriculum(supabase, {
     subject, grade, curriculumId: conv.curriculum_id || body.curriculumId,
   });
+  // ---------- ٣.٥) الكاش ----------
+  // بنستخدم الكاش بس لما السؤال يبقى أول رسالة في المحادثة (مفيش تاريخ يغيّر المعنى)
+  const realSubject = curriculum?.subject || subject;
+  const realGrade = curriculum?.grade || grade;
+  const version = await curriculumVersion(supabase, curriculum?.id);
+  const cacheable = history.length === 0 && body.noCache !== true;
+  const key = scopeKey({
+    subject: realSubject,
+    grade: realGrade,
+    curriculumId: curriculum?.id,
+    version,
+    pageFrom: conv.page_from,
+    pageTo: conv.page_to,
+    question,
+  });
+
+  if (cacheable) {
+    const hit = await getCached(supabase, key);
+    if (hit) {
+      await supabase.from('chat_messages').insert([
+        { user_id: user.id, conversation_id: conv.id, curriculum_id: curriculum?.id || null, role: 'user', content: question, sources: [] },
+        { user_id: user.id, conversation_id: conv.id, curriculum_id: curriculum?.id || null, role: 'assistant', content: hit.answer, sources: hit.sources },
+      ]);
+      await supabase.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', conv.id);
+
+      return NextResponse.json({
+        conversationId: conv.id,
+        conversationTitle: conv.title,
+        answer: hit.answer,
+        sources: hit.sources,
+        noSource: !hit.sources.length,
+        pageScope: conv.page_from || conv.page_to ? { from: conv.page_from, to: conv.page_to } : null,
+        provider: 'cache',
+        cached: true,
+        warning: null,
+        curriculum: curriculum ? { id: curriculum.id, title: curriculum.title } : null,
+      });
+    }
+  }
+
+  // ---------- ٣.٦) حد الاستخدام (بيتحسب على النداءات الحقيقية بس) ----------
+  const quota = await checkRateLimit(supabase, 'chat');
+  if (!quota.allowed) {
+    return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
+  }
+
   const pages = curriculum
     ? await searchCurriculum(supabase, {
         curriculumId: curriculum.id,
@@ -93,8 +135,6 @@ export async function POST(request) {
     : [];
 
   // ---------- ٤) الرد ----------
-  const realSubject = curriculum?.subject || subject;
-  const realGrade = curriculum?.grade || grade;
   const ctx = { pages: pages.map((p) => ({ ...p, curriculum_title: curriculum?.title })) };
   const prompt = chatPrompt({ question, subject: realSubject, grade: realGrade, ctx, history });
   const result = await runChat({
@@ -127,6 +167,14 @@ export async function POST(request) {
   ]);
   await supabase.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', conv.id);
 
+  // تخزين في الكاش — بس لو السؤال كان مستقل (مفيش تاريخ) وفيه مصادر
+  if (cacheable && !noSource && result.provider !== 'demo') {
+    await putCached(supabase, {
+      key, question, subject: realSubject, grade: realGrade,
+      curriculumId: curriculum?.id, version, answer: result.text, sources, model: result.model,
+    });
+  }
+
   return NextResponse.json({
     conversationId: conv.id,
     conversationTitle: conv.title,
@@ -135,6 +183,7 @@ export async function POST(request) {
     noSource,
     pageScope: conv.page_from || conv.page_to ? { from: conv.page_from, to: conv.page_to } : null,
     provider: result.provider,
+    cached: false,
     warning: result.warning,
     curriculum: curriculum ? { id: curriculum.id, title: curriculum.title } : null,
   });

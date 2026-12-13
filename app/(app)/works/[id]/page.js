@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import GenerationView from '@/components/GenerationView';
+import ShareBox from '@/components/ShareBox';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,6 +27,13 @@ export default async function WorkPage({ params }) {
 
   if (!gen) notFound();
 
+  const { data: shares } = await supabase
+    .from('shares')
+    .select('id, token, created_at, revoked_at, expires_at, allow_submit')
+    .eq('generation_id', gen.id)
+    .order('created_at', { ascending: false })
+    .limit(10);
+
   return (
     <>
       <div className="head">
@@ -37,12 +45,15 @@ export default async function WorkPage({ params }) {
         <div className="form-narrow" style={{ width: '100%' }}>
         <GenerationView gen={gen} />
         <div style={{ flex: 1, minHeight: 16 }} />
-        <div style={{ display: 'flex', gap: 10, paddingBottom: 16 }}>
-          <Link href={`/print/${gen.id}`} target="_blank" className="btn ghost" style={{ flex: 1 }}>تصدير PDF</Link>
-          <a href={`/api/export/docx?id=${gen.id}`} className="btn" style={{ flex: 1 }}>تصدير Word</a>
+        <ShareBox genId={gen.id} kind={gen.kind} shares={shares || []} />
+        <div style={{ display: 'flex', gap: 10, paddingBottom: 8 }}>
+          <a href={`/api/export/docx?id=${gen.id}`} className="btn" style={{ flex: 1 }}>تحميل Word</a>
+          <Link href={`/print/${gen.id}`} target="_blank" className="btn ghost" style={{ flex: 1 }}>طباعة / PDF</Link>
+          <a href={`/api/export/pptx?id=${gen.id}`} className="btn ghost" style={{ flex: 1 }}>PowerPoint</a>
         </div>
         <div className="help" style={{ textAlign: 'center', paddingBottom: 12 }}>
-          PDF: بيفتح صفحة طباعة، اختار «حفظ كـPDF». Word: بينزل ملف .doc بيفتح في Word.
+          Word بينزل .docx، وPowerPoint بينزل عرض .pptx جاهز للتعديل.
+          PDF بيفتح صفحة طباعة، اختار من نافذة الطباعة «حفظ كـPDF».
         </div>
         </div>
       </div>

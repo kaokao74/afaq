@@ -465,7 +465,7 @@ create table if not exists public.lesson_videos (
   subject text,
   grade text,
   curriculum_id uuid references public.curricula(id) on delete set null,
-  provider text not null default 'youtube' check (provider in ('youtube', 'file')),
+  provider text not null default 'youtube' check (provider in ('youtube', 'file', 'generated')),
   video_key text not null,
   created_at timestamptz not null default now()
 );
@@ -655,3 +655,350 @@ update public.curriculum_pages set content = content where content is not null;
 --   update public.profiles set role = 'admin'
 --   where id = (select id from auth.users where email = 'you@example.com');
 -- ============================================================
+
+-- ============================================================
+-- 10) مشاركة الطلاب: لينك عام + تسليم إجابات
+--    (المرحلة 2) — آمن لإعادة التشغيل
+-- ============================================================
+
+create table if not exists public.shares (
+  id uuid primary key default gen_random_uuid(),
+  token text not null unique,
+  generation_id uuid not null references public.generations(id) on delete cascade,
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  allow_submit boolean not null default true,
+  expires_at timestamptz,
+  revoked_at timestamptz,
+  created_at timestamptz not null default now()
+);
+-- لو الجدول موجود من نسخة قديمة ناقصة أعمدة، بنضيفها بدل ما نفشل
+alter table public.shares add column if not exists allow_submit boolean not null default true;
+alter table public.shares add column if not exists expires_at timestamptz;
+alter table public.shares add column if not exists revoked_at timestamptz;
+alter table public.shares add column if not exists created_at timestamptz not null default now();
+
+create index if not exists shares_owner_idx on public.shares (owner_id, created_at desc);
+create index if not exists shares_generation_idx on public.shares (generation_id);
+
+create table if not exists public.share_submissions (
+  id uuid primary key default gen_random_uuid(),
+  share_id uuid not null references public.shares(id) on delete cascade,
+  owner_id uuid not null references public.profiles(id) on delete cascade,
+  student_name text not null,
+  answers jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now()
+);
+alter table public.share_submissions add column if not exists student_name text;
+alter table public.share_submissions add column if not exists answers jsonb not null default '[]'::jsonb;
+alter table public.share_submissions add column if not exists created_at timestamptz not null default now();
+
+create index if not exists share_submissions_share_idx on public.share_submissions (share_id, created_at desc);
+create index if not exists share_submissions_owner_idx on public.share_submissions (owner_id, created_at desc);
+
+alter table public.shares enable row level security;
+alter table public.share_submissions enable row level security;
+
+drop policy if exists shares_select_own on public.shares;
+create policy shares_select_own on public.shares
+  for select to authenticated
+  using (owner_id = auth.uid() or public.is_admin());
+
+drop policy if exists shares_insert_own on public.shares;
+create policy shares_insert_own on public.shares
+  for insert to authenticated
+  with check (owner_id = auth.uid());
+
+drop policy if exists shares_update_own on public.shares;
+create policy shares_update_own on public.shares
+  for update to authenticated
+  using (owner_id = auth.uid() or public.is_admin())
+  with check (owner_id = auth.uid() or public.is_admin());
+
+drop policy if exists shares_delete_own on public.shares;
+create policy shares_delete_own on public.shares
+  for delete to authenticated
+  using (owner_id = auth.uid() or public.is_admin());
+
+-- التسليمات: المعلم بس اللي بيقراها. مفيش policy للإدخال،
+-- الإدخال بيمشي من الدالة share_submit بس (security definer)
+drop policy if exists share_submissions_select_own on public.share_submissions;
+create policy share_submissions_select_own on public.share_submissions
+  for select to authenticated
+  using (owner_id = auth.uid() or public.is_admin());
+
+-- بترجّع محتوى اللينك لو سليم (مش ملغي ومش منتهي)
+create or replace function public.share_get(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  s record;
+  g record;
+begin
+  select * into s from public.shares where token = p_token;
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
+  end if;
+  if s.revoked_at is not null then
+    return jsonb_build_object('ok', false, 'reason', 'revoked');
+  end if;
+  if s.expires_at is not null and s.expires_at < now() then
+    return jsonb_build_object('ok', false, 'reason', 'expired');
+  end if;
+
+  select kind, title, subject, grade, output, sources, created_at
+    into g
+    from public.generations where id = s.generation_id;
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'kind', g.kind,
+    'title', g.title,
+    'subject', g.subject,
+    'grade', g.grade,
+    'output', g.output,
+    'sources', g.sources,
+    'allow_submit', s.allow_submit,
+    'expires_at', s.expires_at
+  );
+end;
+$$;
+
+-- بتسجّل إجابة طالب (من غير حساب)
+create or replace function public.share_submit(p_token text, p_name text, p_answers jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  s record;
+  n text;
+  new_id uuid;
+  cnt int;
+begin
+  select * into s from public.shares where token = p_token;
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
+  end if;
+  if s.revoked_at is not null then
+    return jsonb_build_object('ok', false, 'reason', 'revoked');
+  end if;
+  if s.expires_at is not null and s.expires_at < now() then
+    return jsonb_build_object('ok', false, 'reason', 'expired');
+  end if;
+  if not s.allow_submit then
+    return jsonb_build_object('ok', false, 'reason', 'closed');
+  end if;
+
+  n := btrim(coalesce(p_name, ''));
+  if char_length(n) < 2 or char_length(n) > 80 then
+    return jsonb_build_object('ok', false, 'reason', 'name');
+  end if;
+  if p_answers is null or jsonb_typeof(p_answers) <> 'array' then
+    return jsonb_build_object('ok', false, 'reason', 'answers');
+  end if;
+  if jsonb_array_length(p_answers) > 100 then
+    return jsonb_build_object('ok', false, 'reason', 'answers');
+  end if;
+  if octet_length(p_answers::text) > 20000 then
+    return jsonb_build_object('ok', false, 'reason', 'answers');
+  end if;
+
+  select count(*) into cnt from public.share_submissions where share_id = s.id;
+  if cnt >= 300 then
+    return jsonb_build_object('ok', false, 'reason', 'full');
+  end if;
+
+  insert into public.share_submissions (share_id, owner_id, student_name, answers)
+  values (s.id, s.owner_id, n, p_answers)
+  returning id into new_id;
+
+  return jsonb_build_object('ok', true, 'submission_id', new_id);
+end;
+$$;
+
+grant select, insert, update, delete on public.shares to authenticated;
+grant select on public.share_submissions to authenticated;
+grant execute on function public.share_get(text) to anon, authenticated;
+grant execute on function public.share_submit(text, text, jsonb) to anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+notify pgrst, 'reload schema';
+
+-- ============================================================
+-- 11) فيديو الدرس: الفيديو بيتولّد جوّه التطبيق (المرحلة 5)
+--     آمن لإعادة التشغيل
+-- ============================================================
+alter table public.lesson_videos add column if not exists duration_seconds int;
+alter table public.lesson_videos add column if not exists note text;
+
+alter table public.lesson_videos drop constraint if exists lesson_videos_provider_check;
+alter table public.lesson_videos
+  add constraint lesson_videos_provider_check
+  check (provider in ('youtube', 'file', 'generated'));
+
+grant select, insert, update, delete on public.lesson_videos to authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ============================================================
+-- 12) نص شرح الدرس — بيتولد مرة واحدة وبيخدم الفيديو والـPowerPoint
+--     آمن لإعادة التشغيل
+-- ============================================================
+create table if not exists public.lesson_scripts (
+  id uuid primary key default gen_random_uuid(),
+  generation_id uuid not null unique references public.generations(id) on delete cascade,
+  owner_id uuid references public.profiles(id) on delete cascade,
+  slides jsonb not null default '[]'::jsonb,
+  model text,
+  created_at timestamptz not null default now()
+);
+alter table public.lesson_scripts add column if not exists slides jsonb not null default '[]'::jsonb;
+alter table public.lesson_scripts add column if not exists model text;
+alter table public.lesson_scripts add column if not exists created_at timestamptz not null default now();
+
+create index if not exists lesson_scripts_owner_idx on public.lesson_scripts (owner_id, created_at desc);
+
+alter table public.lesson_scripts enable row level security;
+
+drop policy if exists lesson_scripts_read on public.lesson_scripts;
+create policy lesson_scripts_read on public.lesson_scripts
+  for select to authenticated
+  using (owner_id = auth.uid() or public.is_admin());
+
+drop policy if exists lesson_scripts_write on public.lesson_scripts;
+create policy lesson_scripts_write on public.lesson_scripts
+  for insert to authenticated
+  with check (owner_id = auth.uid());
+
+drop policy if exists lesson_scripts_update on public.lesson_scripts;
+create policy lesson_scripts_update on public.lesson_scripts
+  for update to authenticated
+  using (owner_id = auth.uid())
+  with check (owner_id = auth.uid());
+
+grant select, insert, update, delete on public.lesson_scripts to authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ============================================================
+-- 13) كاش إجابات المساعد — نفس السؤال مايكلّفش نداء موديل تاني
+--     المفتاح: مادة + صف + منهج + نسخة المحتوى + نطاق الصفحات + السؤال
+--     آمن لإعادة التشغيل
+-- ============================================================
+create table if not exists public.chat_answer_cache (
+  id uuid primary key default gen_random_uuid(),
+  scope_key text not null unique,
+  question text not null,
+  subject text,
+  grade text,
+  curriculum_id uuid references public.curricula(id) on delete cascade,
+  version text,
+  answer text not null,
+  sources jsonb not null default '[]'::jsonb,
+  model text,
+  hits int not null default 0,
+  created_at timestamptz not null default now(),
+  last_hit_at timestamptz
+);
+alter table public.chat_answer_cache add column if not exists hits int not null default 0;
+alter table public.chat_answer_cache add column if not exists last_hit_at timestamptz;
+alter table public.chat_answer_cache add column if not exists version text;
+
+create index if not exists chat_cache_scope_idx on public.chat_answer_cache (subject, grade);
+create index if not exists chat_cache_curriculum_idx on public.chat_answer_cache (curriculum_id);
+
+alter table public.chat_answer_cache enable row level security;
+
+-- مفيش سياسات قراءة مباشرة: القراءة والكتابة بيمشوا من الدوال تحت بس،
+-- عشان محدش يقدر يقرا أسئلة حد تاني
+drop policy if exists chat_cache_admin_read on public.chat_answer_cache;
+create policy chat_cache_admin_read on public.chat_answer_cache
+  for select to authenticated
+  using (public.is_admin());
+
+create or replace function public.chat_cache_get(p_scope_key text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  r record;
+begin
+  select answer, sources into r
+    from public.chat_answer_cache
+   where scope_key = p_scope_key;
+
+  if not found then
+    return jsonb_build_object('found', false);
+  end if;
+
+  update public.chat_answer_cache
+     set hits = hits + 1,
+         last_hit_at = now()
+   where scope_key = p_scope_key;
+
+  return jsonb_build_object('found', true, 'answer', r.answer, 'sources', r.sources);
+end;
+$$;
+
+create or replace function public.chat_cache_put(
+  p_scope_key text,
+  p_question text,
+  p_subject text,
+  p_grade text,
+  p_curriculum_id uuid,
+  p_version text,
+  p_answer text,
+  p_sources jsonb,
+  p_model text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.chat_answer_cache (scope_key, question, subject, grade, curriculum_id, version, answer, sources, model)
+  values (p_scope_key, left(coalesce(p_question, ''), 500), p_subject, p_grade, p_curriculum_id, p_version, p_answer, coalesce(p_sources, '[]'::jsonb), p_model)
+  on conflict (scope_key) do update
+    set answer = excluded.answer,
+        sources = excluded.sources,
+        model = excluded.model,
+        version = excluded.version,
+        created_at = now();
+end;
+$$;
+
+create or replace function public.chat_cache_clear(p_subject text default null, p_grade text default null, p_curriculum_id uuid default null)
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  n int;
+begin
+  delete from public.chat_answer_cache
+   where (p_subject is null or subject = p_subject)
+     and (p_grade is null or grade = p_grade)
+     and (p_curriculum_id is null or curriculum_id = p_curriculum_id);
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+
+grant select on public.chat_answer_cache to authenticated;
+grant execute on function public.chat_cache_get(text) to authenticated;
+grant execute on function public.chat_cache_put(text, text, text, text, uuid, text, text, jsonb, text) to authenticated;
+grant execute on function public.chat_cache_clear(text, text, uuid) to authenticated;
+
+notify pgrst, 'reload schema';

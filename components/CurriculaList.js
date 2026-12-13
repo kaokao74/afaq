@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import PageHead from '@/components/PageHead';
 import { ar } from '@/lib/format';
 import Icon from '@/components/Icons';
 import UploadCurriculum from '@/components/UploadCurriculum';
@@ -20,6 +21,7 @@ export default function CurriculaList({ rows = [], isAdmin = false, userId = nul
         {isAdmin && <Link href="/admin" className="chip">لوحة الأدمن</Link>}
       </div>
       <div className="body">
+        <PageHead title="المناهج" sub="ارفع كتاب المادة مرة واحدة، وكل الأدوات هتشتغل منه." />
         <div className="muted fs12 mb12">
           دي المناهج المتاحة للمساعد. أي معلم يقدر يرفع كتابه، والكل بيقرأ من كل المناهج.
         </div>

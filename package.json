@@ -11,10 +11,13 @@
     "@napi-rs/canvas": "1.2.1",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",
+    "docx": "^9.16.2",
     "mammoth": "1.13.1",
     "next": "15.5.29",
     "pdf-parse": "1.1.1",
     "pdfjs-dist": "6.5.438",
+    "pptxgenjs": "^4.0.1",
+    "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   }

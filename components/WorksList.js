@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { KIND_LABEL, relTime } from '@/lib/format';
 import Icon from '@/components/Icons';
+import PageHead from '@/components/PageHead';
 
 const KIND_ICON = { lesson: 'lesson', exam: 'exam', game: 'game', worksheet: 'worksheet', simplify: 'bulb' };
 
@@ -9,8 +10,7 @@ export default function WorksList({ rows = [] }) {
     <>
       <div className="head"><span className="dot">أ</span><span className="brand">أعمالي</span></div>
       <div className="body">
-        <div className="h" style={{ fontSize: 19 }}>كل اللي عملته</div>
-        <div className="muted fs12 mb16">محفوظ وجاهز للتصدير في أي وقت</div>
+        <PageHead title="أعمالي" sub="كل اللي عملته محفوظ هنا، وجاهز للتصدير في أي وقت." />
 
         {!rows.length && (
           <div className="empty">

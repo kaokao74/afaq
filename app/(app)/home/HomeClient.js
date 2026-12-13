@@ -5,56 +5,58 @@ import Icon from '@/components/Icons';
 import { GRADES, SUBJECTS } from '@/lib/format';
 
 const TOOLS = [
-  { href: '/lesson', icon: 'lesson', title: 'تحضير درس', sub: 'خطة كاملة' },
-  { href: '/game', icon: 'game', title: 'لعبة للدرس', sub: 'تفاعلية' },
-  { href: '/exam', icon: 'exam', title: 'أسئلة واختبار', sub: 'مع الإجابات' },
+  { href: '/lesson', icon: 'lesson', title: 'تحضير درس', sub: 'خطة كاملة بالدقايق' },
+  { href: '/game', icon: 'game', title: 'لعبة للدرس', sub: 'تفاعلية على السبورة' },
+  { href: '/exam', icon: 'exam', title: 'أسئلة واختبار', sub: 'مع الإجابات النموذجية' },
   { href: '/worksheet', icon: 'worksheet', title: 'ورقة عمل', sub: 'جاهزة للطبع' },
   { href: '/simplify', icon: 'bulb', title: 'تبسيط مفهوم', sub: 'بمستوى الصف' },
-  { href: '/video', icon: 'video', title: 'فيديو شرح', sub: 'قريبًا' },
+  { href: '/video', icon: 'video', title: 'فيديو شرح', sub: 'من يوتيوب' },
 ];
 
 export default function HomeClient({ name, isAdmin }) {
   const [prefs, save] = usePrefs();
-  const first = (name || '').split(' ')[0];
+  const first = (name || '').trim().split(' ')[0];
 
   return (
     <>
       <div className="head">
         <span className="dot">أ</span>
         <span className="brand">أُفُق</span>
-        {isAdmin ? (
-          <Link href="/admin" className="chip">لوحة الأدمن</Link>
-        ) : (
-          <span />
-        )}
+        {isAdmin && <Link href="/admin" className="chip">لوحة الأدمن</Link>}
       </div>
+
       <div className="body">
-        <div className="card mb16" style={{ background: 'linear-gradient(135deg, #B93263, #E24E7F)', border: 'none', color: '#fff' }}>
-          <div className="h" style={{ fontSize: 20 }}>{first ? `أهلاً يا ${first}` : 'أهلاً بيك'}</div>
-          <div style={{ fontSize: 12.5, opacity: .9, marginTop: 4 }}>عايز تحضّر إيه النهاردة؟</div>
+        <div className="hero">
+          <div className="hero-title">{first ? `أهلاً يا ${first}` : 'أهلاً بيك'}</div>
+          <div className="hero-sub">اختار المادة والصف، وبعدها اختار الأداة اللي تحضّر بيها.</div>
 
-          <div style={{ marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {SUBJECTS.slice(0, 4).map((s) => (
-              <button key={s}
-                className="chip"
-                style={prefs.subject === s
-                  ? { background: '#fff', color: '#B93263', borderColor: '#fff' }
-                  : { background: 'rgba(255,255,255,.16)', color: '#fff', borderColor: 'rgba(255,255,255,.35)' }}
-                onClick={() => save({ subject: s })}>{s}</button>
-            ))}
+          <div className="hero-controls">
+            <select
+              className="select"
+              aria-label="الصف"
+              value={prefs.grade}
+              onChange={(e) => save({ grade: e.target.value })}
+            >
+              {GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
+            </select>
+            <div className="chips" style={{ flex: 1, minWidth: 220 }}>
+              {SUBJECTS.map((s) => (
+                <button
+                  key={s}
+                  className={`chip ${prefs.subject === s ? 'on' : ''}`}
+                  onClick={() => save({ subject: s })}
+                  type="button"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
           </div>
-
-          <select
-            className="select"
-            style={{ marginTop: 10, background: 'rgba(255,255,255,.16)', color: '#fff', borderColor: 'rgba(255,255,255,.35)' }}
-            value={prefs.grade} onChange={(e) => save({ grade: e.target.value })}>
-            {GRADES.map((g) => <option key={g} value={g} style={{ color: '#1F1720' }}>{g}</option>)}
-          </select>
         </div>
 
-        <div className="between mb8">
-          <div className="h" style={{ fontSize: 15 }}>أدوات التحضير</div>
-          <span className="muted fs11">٦ أدوات</span>
+        <div className="between" style={{ margin: '24px 0 10px' }}>
+          <h2 className="h" style={{ fontSize: 16 }}>أدوات التحضير</h2>
+          <span className="muted fs12">{TOOLS.length} أدوات</span>
         </div>
 
         <div className="tool-grid">
@@ -67,9 +69,14 @@ export default function HomeClient({ name, isAdmin }) {
           ))}
         </div>
 
-        <div style={{ flex: 1, minHeight: 24 }} />
-        <div style={{ paddingBottom: 16 }}>
-          <Link href="/chat" className="btn ghost">اسأل المساعد أي حاجة</Link>
+        <div className="card between" style={{ marginTop: 24, padding: 18, gap: 14, flexWrap: 'wrap' }}>
+          <div style={{ minWidth: 220 }}>
+            <div className="h" style={{ fontSize: 15 }}>عندك سؤال في المنهج؟</div>
+            <div className="help" style={{ marginTop: 2 }}>
+              اسأل المساعد، وهو يجاوب من كتابك وبيرجعلك رقم الصفحة.
+            </div>
+          </div>
+          <Link href="/chat" className="btn sm">افتح المساعد</Link>
         </div>
       </div>
     </>

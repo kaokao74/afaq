@@ -8,6 +8,7 @@ export const NAV_ITEMS = [
   { href: '/home', label: 'الرئيسية', icon: 'home' },
   { href: '/chat', label: 'المساعد', icon: 'chat' },
   { href: '/works', label: 'أعمالي', icon: 'works' },
+  { href: '/games', label: 'ألعاب الدرس', icon: 'game' },
   { href: '/curricula', label: 'المناهج', icon: 'book' },
   { href: '/account', label: 'حسابي', icon: 'user' },
 ];

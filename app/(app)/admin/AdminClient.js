@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { ar } from '@/lib/format';
 import UploadCurriculum from '@/components/UploadCurriculum';
+import PageHead from '@/components/PageHead';
 
 const STATUS = {
   indexed: { label: 'مفهرس', cls: 'badge idx' },
