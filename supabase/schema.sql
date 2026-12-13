@@ -1421,3 +1421,546 @@ $$;
 grant execute on function public.game_state(uuid) to authenticated;
 
 notify pgrst, 'reload schema';
+
+-- ============================================================
+-- 18) التجهيز المسبق: المنهج بيتجهز مرة واحدة، والمخرج الجاهز
+--     بيتخدم على طول من غير نداء موديل.
+--     - prebuild_lessons: فهرس دروس المنهج (بيتبني مرة واحدة)
+--     - prebuild_items:   المخزون، صف لكل (منهج، درس، نوع، بصمة محتوى، بصمة طلب)
+--     - الحالات: pending (اتبدأ ومش خلص) / ready / failed
+--     آمن لإعادة التشغيل.
+-- ============================================================
+
+-- مفتاح التجهيز للمنهج: لو مقفول، الطلبات بتتولد زي الأول ومابتتخزنش
+alter table public.curricula add column if not exists prebuild_enabled boolean not null default false;
+
+-- فهرس دروس المنهج
+create table if not exists public.prebuild_lessons (
+  id uuid primary key default gen_random_uuid(),
+  curriculum_id uuid not null references public.curricula(id) on delete cascade,
+  lesson_key text not null,
+  title text not null,
+  page_from int,
+  page_to int,
+  ord int not null default 0,
+  created_at timestamptz not null default now(),
+  unique (curriculum_id, lesson_key)
+);
+
+create index if not exists prebuild_lessons_curriculum_idx
+  on public.prebuild_lessons (curriculum_id, ord);
+
+-- المخزون
+create table if not exists public.prebuild_items (
+  id uuid primary key default gen_random_uuid(),
+  curriculum_id uuid not null references public.curricula(id) on delete cascade,
+  lesson_key text not null,
+  lesson_title text,
+  kind text not null,
+  content_hash text not null,
+  spec_hash text not null default 'default',
+  status text not null default 'pending' check (status in ('pending', 'ready', 'failed')),
+  payload jsonb not null default '{}'::jsonb,
+  sources jsonb not null default '[]'::jsonb,
+  title text,
+  model text,
+  ms int,
+  error_message text,
+  created_by uuid references public.profiles(id) on delete set null,
+  started_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (curriculum_id, lesson_key, kind, content_hash, spec_hash)
+);
+
+create index if not exists prebuild_items_lookup_idx
+  on public.prebuild_items (curriculum_id, lesson_key, kind, content_hash, spec_hash);
+create index if not exists prebuild_items_kind_idx
+  on public.prebuild_items (curriculum_id, kind, status);
+
+alter table public.prebuild_lessons enable row level security;
+alter table public.prebuild_items enable row level security;
+
+drop policy if exists prebuild_lessons_select on public.prebuild_lessons;
+create policy prebuild_lessons_select on public.prebuild_lessons
+  for select to authenticated using (true);
+
+drop policy if exists prebuild_items_select on public.prebuild_items;
+create policy prebuild_items_select on public.prebuild_items
+  for select to authenticated using (true);
+
+revoke insert, update, delete on public.prebuild_lessons from authenticated;
+revoke insert, update, delete on public.prebuild_items from authenticated;
+grant select on public.prebuild_lessons, public.prebuild_items to authenticated;
+
+-- ملكية المنهج (أو أدمن)
+create or replace function public.prebuild_owns(p_curriculum uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.curricula c
+    where c.id = p_curriculum
+      and (c.uploaded_by = auth.uid() or public.is_admin())
+  );
+$$;
+
+grant execute on function public.prebuild_owns(uuid) to authenticated;
+
+-- قراءة مخرج جاهز: لازم البصمة والمفتاح يطابقوا، والحالة ready
+create or replace function public.prebuild_get(
+  p_curriculum uuid,
+  p_lesson_key text,
+  p_kind text,
+  p_hash text,
+  p_spec text default 'default'
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  r record;
+begin
+  if not public.prebuild_owns(p_curriculum) then
+    return jsonb_build_object('ok', false, 'reason', 'forbidden');
+  end if;
+
+  select * into r
+  from public.prebuild_items i
+  where i.curriculum_id = p_curriculum
+    and i.lesson_key = p_lesson_key
+    and i.kind = p_kind
+    and i.content_hash = p_hash
+    and i.spec_hash = coalesce(nullif(p_spec, ''), 'default')
+    and i.status = 'ready'
+  limit 1;
+
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'miss');
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'id', r.id,
+    'payload', r.payload,
+    'sources', r.sources,
+    'title', r.title,
+    'model', r.model,
+    'created_at', r.created_at
+  );
+end;
+$$;
+
+grant execute on function public.prebuild_get(uuid, text, text, text, text) to authenticated;
+
+-- تعليم عنصر إنه بدأ: بيتكتب قبل نداء الموديل، فأي نداء بيتقطع بيسيب أثر
+create or replace function public.prebuild_begin(
+  p_curriculum uuid,
+  p_lesson_key text,
+  p_lesson_title text,
+  p_kind text,
+  p_hash text,
+  p_spec text default 'default'
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id uuid;
+begin
+  if not public.prebuild_owns(p_curriculum) then
+    return jsonb_build_object('ok', false, 'reason', 'forbidden');
+  end if;
+
+  insert into public.prebuild_items as i (
+    curriculum_id, lesson_key, lesson_title, kind, content_hash, spec_hash,
+    status, started_at, created_by
+  ) values (
+    p_curriculum, p_lesson_key, p_lesson_title, p_kind, p_hash,
+    coalesce(nullif(p_spec, ''), 'default'), 'pending', now(), auth.uid()
+  )
+  on conflict (curriculum_id, lesson_key, kind, content_hash, spec_hash) do update
+    set status = 'pending',
+        started_at = now(),
+        error_message = null,
+        lesson_title = coalesce(excluded.lesson_title, i.lesson_title),
+        updated_at = now()
+  returning id into v_id;
+
+  return jsonb_build_object('ok', true, 'id', v_id);
+end;
+$$;
+
+grant execute on function public.prebuild_begin(uuid, text, text, text, text, text) to authenticated;
+
+-- تخزين المخرج الجاهز (وبيحوّل الحالة من pending لـ ready)
+create or replace function public.prebuild_put(
+  p_curriculum uuid,
+  p_lesson_key text,
+  p_lesson_title text,
+  p_kind text,
+  p_hash text,
+  p_payload jsonb,
+  p_sources jsonb default '[]'::jsonb,
+  p_title text default null,
+  p_model text default null,
+  p_ms int default null,
+  p_spec text default 'default'
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id uuid;
+begin
+  if not public.prebuild_owns(p_curriculum) then
+    return jsonb_build_object('ok', false, 'reason', 'forbidden');
+  end if;
+  if p_payload is null or p_payload = '{}'::jsonb then
+    return jsonb_build_object('ok', false, 'reason', 'empty');
+  end if;
+
+  insert into public.prebuild_items as i (
+    curriculum_id, lesson_key, lesson_title, kind, content_hash, spec_hash,
+    status, payload, sources, title, model, ms, created_by
+  ) values (
+    p_curriculum, p_lesson_key, p_lesson_title, p_kind, p_hash,
+    coalesce(nullif(p_spec, ''), 'default'),
+    'ready', p_payload, coalesce(p_sources, '[]'::jsonb), p_title, p_model, p_ms, auth.uid()
+  )
+  on conflict (curriculum_id, lesson_key, kind, content_hash, spec_hash) do update
+    set payload = excluded.payload,
+        sources = excluded.sources,
+        title = coalesce(excluded.title, i.title),
+        model = coalesce(excluded.model, i.model),
+        ms = coalesce(excluded.ms, i.ms),
+        status = 'ready',
+        error_message = null,
+        lesson_title = coalesce(excluded.lesson_title, i.lesson_title),
+        updated_at = now()
+  returning id into v_id;
+
+  return jsonb_build_object('ok', true, 'id', v_id);
+end;
+$$;
+
+grant execute on function public.prebuild_put(uuid, text, text, text, text, jsonb, jsonb, text, text, int, text) to authenticated;
+
+-- تسجيل فشل
+create or replace function public.prebuild_fail(
+  p_curriculum uuid,
+  p_lesson_key text,
+  p_kind text,
+  p_hash text,
+  p_message text,
+  p_spec text default 'default'
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.prebuild_owns(p_curriculum) then
+    return jsonb_build_object('ok', false, 'reason', 'forbidden');
+  end if;
+
+  insert into public.prebuild_items as i (
+    curriculum_id, lesson_key, kind, content_hash, spec_hash, status, error_message, created_by
+  ) values (
+    p_curriculum, p_lesson_key, p_kind, p_hash,
+    coalesce(nullif(p_spec, ''), 'default'), 'failed', left(coalesce(p_message, ''), 500), auth.uid()
+  )
+  on conflict (curriculum_id, lesson_key, kind, content_hash, spec_hash) do update
+    set status = 'failed',
+        error_message = left(coalesce(p_message, ''), 500),
+        updated_at = now();
+
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+grant execute on function public.prebuild_fail(uuid, text, text, text, text, text) to authenticated;
+
+-- فهرس الدروس
+create or replace function public.prebuild_set_lessons(
+  p_curriculum uuid,
+  p_lessons jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  n int := 0;
+  it record;
+  v_ord int := 0;
+begin
+  if not public.prebuild_owns(p_curriculum) then
+    return jsonb_build_object('ok', false, 'reason', 'forbidden');
+  end if;
+  if p_lessons is null or jsonb_typeof(p_lessons) <> 'array' then
+    return jsonb_build_object('ok', false, 'reason', 'bad_input');
+  end if;
+
+  delete from public.prebuild_lessons where curriculum_id = p_curriculum;
+
+  for it in
+    select * from jsonb_to_recordset(p_lessons)
+      as x(title text, lesson_key text, page_from int, page_to int)
+  loop
+    continue when it.title is null or btrim(it.title) = '';
+    v_ord := v_ord + 1;
+    insert into public.prebuild_lessons (curriculum_id, lesson_key, title, page_from, page_to, ord)
+    values (
+      p_curriculum,
+      coalesce(nullif(btrim(it.lesson_key), ''), public.afaq_strip(it.title)),
+      btrim(it.title),
+      it.page_from, it.page_to, v_ord
+    )
+    on conflict (curriculum_id, lesson_key) do nothing;
+    n := n + 1;
+  end loop;
+
+  return jsonb_build_object('ok', true, 'count', n);
+end;
+$$;
+
+grant execute on function public.prebuild_set_lessons(uuid, jsonb) to authenticated;
+
+-- تشغيل/إيقاف التجهيز للمنهج
+create or replace function public.prebuild_enable(p_curriculum uuid, p_on boolean)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.prebuild_owns(p_curriculum) then
+    return jsonb_build_object('ok', false, 'reason', 'forbidden');
+  end if;
+  update public.curricula set prebuild_enabled = coalesce(p_on, true) where id = p_curriculum;
+  return jsonb_build_object('ok', true, 'enabled', coalesce(p_on, true));
+end;
+$$;
+
+grant execute on function public.prebuild_enable(uuid, boolean) to authenticated;
+
+-- الخطة والتغطية: كل درس وكل نوع، وإيه اللي اتقطع في النص (pending قديم)
+create or replace function public.prebuild_plan(p_curriculum uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_lessons jsonb;
+  v_items jsonb;
+  v_enabled boolean;
+begin
+  if not public.prebuild_owns(p_curriculum) then
+    return jsonb_build_object('ok', false, 'reason', 'forbidden');
+  end if;
+
+  select coalesce(c.prebuild_enabled, false) into v_enabled
+  from public.curricula c where c.id = p_curriculum;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'lesson_key', l.lesson_key,
+           'title', l.title,
+           'page_from', l.page_from,
+           'page_to', l.page_to,
+           'ord', l.ord
+         ) order by l.ord), '[]'::jsonb)
+    into v_lessons
+  from public.prebuild_lessons l
+  where l.curriculum_id = p_curriculum;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'lesson_key', i.lesson_key,
+           'kind', i.kind,
+           'status', i.status,
+           'spec_hash', i.spec_hash,
+           'content_hash', i.content_hash,
+           'started_at', i.started_at,
+           'created_at', i.created_at,
+           'error', i.error_message,
+           'stale', (i.status = 'pending' and i.started_at is not null
+                     and i.started_at < now() - interval '5 minutes')
+         ) order by i.created_at desc), '[]'::jsonb)
+    into v_items
+  from public.prebuild_items i
+  where i.curriculum_id = p_curriculum;
+
+  return jsonb_build_object(
+    'ok', true,
+    'enabled', coalesce(v_enabled, false),
+    'lessons', v_lessons,
+    'items', v_items
+  );
+end;
+$$;
+
+grant execute on function public.prebuild_plan(uuid) to authenticated;
+
+
+-- ------------------------------------------------------------
+-- استيراد حزمة جاهزة: كل اللي في الحزمة بيتكتب في معاملة واحدة.
+-- لو أي حاجة فشلت، مفيش أي كتابة — مفيش استيراد نص-نص.
+-- p_lessons: [{title, lesson_key, page_from, page_to}]
+-- p_items:   [{lesson_key, lesson_title, kind, spec_hash, content_hash, payload, title}]
+-- ------------------------------------------------------------
+create or replace function public.prebuild_import(
+  p_curriculum uuid,
+  p_lessons jsonb,
+  p_items jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_overwritten int := 0;
+  v_written int := 0;
+  v_lessons int := 0;
+  it record;
+  v_ord int := 0;
+begin
+  if not public.prebuild_owns(p_curriculum) then
+    return jsonb_build_object('ok', false, 'reason', 'forbidden');
+  end if;
+  if p_lessons is null or jsonb_typeof(p_lessons) <> 'array' then
+    return jsonb_build_object('ok', false, 'reason', 'bad_lessons');
+  end if;
+  if p_items is null or jsonb_typeof(p_items) <> 'array' then
+    return jsonb_build_object('ok', false, 'reason', 'bad_items');
+  end if;
+
+  -- فهرس الدروس: بنستبدله بالكامل بفهرس الحزمة
+  delete from public.prebuild_lessons where curriculum_id = p_curriculum;
+  for it in
+    select * from jsonb_to_recordset(p_lessons)
+      as x(title text, lesson_key text, page_from int, page_to int)
+  loop
+    continue when it.title is null or btrim(it.title) = '';
+    v_ord := v_ord + 1;
+    insert into public.prebuild_lessons (curriculum_id, lesson_key, title, page_from, page_to, ord)
+    values (p_curriculum, it.lesson_key, btrim(it.title), it.page_from, it.page_to, v_ord)
+    on conflict (curriculum_id, lesson_key) do update
+      set title = excluded.title,
+          page_from = excluded.page_from,
+          page_to = excluded.page_to,
+          ord = excluded.ord;
+    v_lessons := v_lessons + 1;
+  end loop;
+
+  -- المخرجات: اللي موجود وبيتكتب فوقه بيتحسب عشان نقوله هايستبدل إيه
+  for it in
+    select * from jsonb_to_recordset(p_items)
+      as x(lesson_key text, lesson_title text, kind text, spec_hash text, content_hash text, payload jsonb, title text)
+  loop
+    if exists (
+      select 1 from public.prebuild_items i
+      where i.curriculum_id = p_curriculum
+        and i.lesson_key = it.lesson_key
+        and i.kind = it.kind
+        and i.content_hash = it.content_hash
+        and i.spec_hash = coalesce(it.spec_hash, 'default')
+        and i.status = 'ready'
+    ) then
+      v_overwritten := v_overwritten + 1;
+    end if;
+
+    insert into public.prebuild_items as i (
+      curriculum_id, lesson_key, lesson_title, kind, content_hash, spec_hash,
+      status, payload, sources, title, model, created_by
+    ) values (
+      p_curriculum, it.lesson_key, it.lesson_title, it.kind, it.content_hash,
+      coalesce(it.spec_hash, 'default'), 'ready', it.payload, '[]'::jsonb,
+      coalesce(it.title, it.lesson_title), 'imported', auth.uid()
+    )
+    on conflict (curriculum_id, lesson_key, kind, content_hash, spec_hash) do update
+      set payload = excluded.payload,
+          title = coalesce(excluded.title, i.title),
+          lesson_title = coalesce(excluded.lesson_title, i.lesson_title),
+          status = 'ready',
+          error_message = null,
+          model = 'imported',
+          updated_at = now();
+
+    v_written := v_written + 1;
+  end loop;
+
+  update public.curricula set prebuild_enabled = true where id = p_curriculum;
+
+  return jsonb_build_object(
+    'ok', true,
+    'lessons', v_lessons,
+    'items', v_written,
+    'overwritten', v_overwritten
+  );
+end;
+$$;
+
+grant execute on function public.prebuild_import(uuid, jsonb, jsonb) to authenticated;
+
+-- مسح مخرج واحد
+create or replace function public.prebuild_delete_item(p_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_curriculum uuid;
+begin
+  select curriculum_id into v_curriculum from public.prebuild_items where id = p_id;
+  if v_curriculum is null then
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
+  end if;
+  if not public.prebuild_owns(v_curriculum) then
+    return jsonb_build_object('ok', false, 'reason', 'forbidden');
+  end if;
+  delete from public.prebuild_items where id = p_id;
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+grant execute on function public.prebuild_delete_item(uuid) to authenticated;
+
+-- مسح كل مخرجات درس واحد (عشان يصلح درس بايظ من غير ما يمس الباقي)
+create or replace function public.prebuild_delete_lesson(p_curriculum uuid, p_lesson_key text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_deleted int := 0;
+begin
+  if not public.prebuild_owns(p_curriculum) then
+    return jsonb_build_object('ok', false, 'reason', 'forbidden');
+  end if;
+  delete from public.prebuild_items
+   where curriculum_id = p_curriculum and lesson_key = p_lesson_key;
+  get diagnostics v_deleted = row_count;
+  return jsonb_build_object('ok', true, 'deleted', v_deleted);
+end;
+$$;
+
+grant execute on function public.prebuild_delete_lesson(uuid, text) to authenticated;
+
+notify pgrst, 'reload schema';

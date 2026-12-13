@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { ar } from '@/lib/format';
 import UploadCurriculum from '@/components/UploadCurriculum';
+import ImportBundle from '@/components/ImportBundle';
 import PageHead from '@/components/PageHead';
 
 const STATUS = {
@@ -92,6 +93,8 @@ export default function AdminClient({ stats, curricula }) {
         </div>
 
         <UploadCurriculum defaultOpen title="ارفع منهج جديد" />
+
+        <ImportBundle curricula={curricula} />
 
         <div className="card" style={{ padding: '8px 16px' }}>
           <div className="h" style={{ fontSize: 11.5, color: '#B93263', padding: '8px 0 2px' }}>المناهج المرفوعة</div>

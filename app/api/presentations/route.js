@@ -8,6 +8,7 @@ import { deckFromScript } from '@/lib/export/pptx';
 import { buildDeck } from '@/lib/deck';
 import { contentOf } from '@/lib/deck-content';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { lessonKey, contentHash, getPrepared, savePrepared } from '@/lib/prebuild';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -31,10 +32,38 @@ export async function POST(request) {
   if (body.generationId) {
     const { data: gen } = await supabase
       .from('generations')
-      .select('id, kind, title, subject, grade, output, user_id, curriculum_id')
+      .select('id, kind, title, subject, grade, output, user_id, curriculum_id, inputs')
       .eq('id', body.generationId)
       .maybeSingle();
     if (!gen) return NextResponse.json({ error: 'العمل ده مش موجود في أعمالك.' }, { status: 404 });
+
+    // ---------- الأول: عرض جاهز من التجهيز المسبق ----------
+    // بنخزن السلايدات نفسها مش الملف، لأن اسم المعلم والمدرسة بيتطبعوا
+    // وقت التحميل — معلم تاني بياخد نفس المحتوى باسمه
+    let deckKey = null;
+    let deckHash = null;
+    const lessonName = gen.inputs?.lesson || gen.title;
+    if (gen.curriculum_id && lessonName) {
+      deckKey = lessonKey(lessonName);
+      const srcPages = await searchCurriculum(supabase, { curriculumId: gen.curriculum_id, query: lessonName, limit: 5 });
+      deckHash = contentHash(srcPages);
+      const prepared = await getPrepared(supabase, {
+        curriculumId: gen.curriculum_id, lessonKey: deckKey, kind: 'deck', hash: deckHash,
+      });
+      const saved = prepared?.payload;
+      if (saved?.slides?.length) {
+        const cachedDeck = buildDeck({
+          title: saved.title || gen.title,
+          subject: gen.subject, grade: gen.grade,
+          teacher: meta.teacher, school: meta.school, date: meta.date,
+          sections: saved.slides,
+        });
+        return NextResponse.json({
+          deck: cachedDeck, meta, cached: true, prebuilt: true,
+          preparedAt: prepared.createdAt, source: 'prebuilt',
+        });
+      }
+    }
 
     const quota = await checkRateLimit(supabase, 'generate');
     let deck = null;
@@ -70,14 +99,28 @@ export async function POST(request) {
       return NextResponse.json({ error: 'ماحصلش تجهيز السلايدات، جرّب تاني.' }, { status: 502 });
     }
 
+    const sections = (deck.slides || []).map((sl) => ({ title: sl.title, bullets: sl.bullets, notes: sl.notes }));
+
     deck = buildDeck({
       title: deck.title || gen.title,
       subject: gen.subject, grade: gen.grade,
       teacher: meta.teacher, school: meta.school, date: meta.date,
-      sections: (deck.slides || []).map((sl) => ({ title: sl.title, bullets: sl.bullets, notes: sl.notes })),
+      sections,
     });
 
-    return NextResponse.json({ deck, meta, cached, source: 'saved' });
+    // بنخزن السلايدات للجميع — كل معلم بيطبع اسمه وقت التحميل
+    let prebuilt = false;
+    if (deckKey && deckHash) {
+      const put = await savePrepared(supabase, {
+        curriculumId: gen.curriculum_id, lessonKey: deckKey, lessonTitle: lessonName,
+        kind: 'deck', hash: deckHash,
+        payload: { title: deck.title || lessonName, slides: sections },
+        title: lessonName, model: 'deck',
+      });
+      prebuilt = Boolean(put?.ok);
+    }
+
+    return NextResponse.json({ deck, meta, cached, prebuilt, source: 'saved' });
   }
 
   // ---------- (٢) من موضوع جديد ----------

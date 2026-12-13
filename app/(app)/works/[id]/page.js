@@ -40,6 +40,11 @@ export default async function WorkPage({ params }) {
       </div>
       <div className="body">
         <div className="form-narrow" style={{ width: '100%' }}>
+        {gen.model === 'prebuilt' && (
+          <div className="badge idx" style={{ marginBottom: 8 }} title="المخرج ده كان متجهز قبل كده، فاتخدم على طول من غير نداء للموديل">
+            جاهز
+          </div>
+        )}
         <GenerationView gen={viewGen} />
         {gen.kind === 'lesson' && <PrepPanel generationId={gen.id} initialPrep={gen.prep || null} />}
         <div style={{ flex: 1, minHeight: 16 }} />

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getOrCreatePrep, normalizePrep } from '@/lib/prep';
+import { searchCurriculum } from '@/lib/retrieval';
+import { lessonKey, contentHash, getPrepared, savePrepared } from '@/lib/prebuild';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -9,7 +11,7 @@ export const maxDuration = 60;
 async function loadGen(supabase, id) {
   const { data } = await supabase
     .from('generations')
-    .select('id, kind, title, subject, grade, output')
+    .select('id, kind, title, subject, grade, output, curriculum_id, inputs')
     .eq('id', id)
     .maybeSingle();
   return data || null;
@@ -28,6 +30,24 @@ export async function POST(request) {
   const gen = await loadGen(supabase, body.generationId);
   if (!gen) return NextResponse.json({ error: 'الدرس مش موجود في أعمالك.' }, { status: 404 });
 
+  // ---------- الأول: التحضير الجاهز من التجهيز المسبق ----------
+  let key = null;
+  let hash = null;
+  const lessonName = gen.inputs?.lesson || gen.title;
+  if (gen.curriculum_id && lessonName) {
+    key = lessonKey(lessonName);
+    const pages = await searchCurriculum(supabase, { curriculumId: gen.curriculum_id, query: lessonName, limit: 5 });
+    hash = contentHash(pages);
+    const prepared = await getPrepared(supabase, {
+      curriculumId: gen.curriculum_id, lessonKey: key, kind: 'prep', hash,
+    });
+    if (prepared) {
+      return NextResponse.json({
+        prep: prepared.payload, cached: true, prebuilt: true, preparedAt: prepared.createdAt,
+      });
+    }
+  }
+
   const quota = await checkRateLimit(supabase, 'generate');
   const { prep, cached, warning } = await getOrCreatePrep(supabase, gen, { allowCache: quota.allowed });
 
@@ -36,7 +56,17 @@ export async function POST(request) {
       error: warning || 'ماحصلش تجهيز الملاحظات. جرّب تاني.',
     }, { status: 502 });
   }
-  return NextResponse.json({ prep, cached: Boolean(cached) });
+  // بنخزن التحضير عشان الجاي ياخده على طول
+  let prebuilt = false;
+  if (key && hash) {
+    const put = await savePrepared(supabase, {
+      curriculumId: gen.curriculum_id, lessonKey: key, lessonTitle: lessonName,
+      kind: 'prep', hash, payload: prep, title: lessonName, model: 'prep',
+    });
+    prebuilt = Boolean(put?.ok);
+  }
+
+  return NextResponse.json({ prep, cached: Boolean(cached), prebuilt });
 }
 
 // حفظ التعديلات اللي المعلم عملها

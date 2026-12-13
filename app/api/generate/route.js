@@ -9,6 +9,7 @@ import { buildGameHtml } from '@/lib/game-html';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { ar } from '@/lib/format';
 import { normalizeTf } from '@/lib/questions';
+import { lessonKey, contentHash, specHash, getPrepared, savePrepared } from '@/lib/prebuild';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -103,11 +104,7 @@ export async function POST(request) {
   }
 
   const supabase = await createClient();
-
-  const quota = await checkRateLimit(supabase, 'generate');
-  if (!quota.allowed) {
-    return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
-  }
+  const startedAt = Date.now();
 
   // ندوّر في المنهج على الدرس نفسه، عشان المخرج يبقى من الكتاب مش من فراغ
   const curriculum = await resolveCurriculum(supabase, { subject, grade, curriculumId: inputs.curriculumId });
@@ -122,6 +119,54 @@ export async function POST(request) {
       error: `مالقيتش منهج مفهرس لـ${subject || 'المادة'} — ${grade || 'الصف'} ده. ارفع كتاب المادة من «المناهج» الأول، وبعدها الأداة هتشتغل من الكتاب بمصادر وأرقام صفحات.`,
       reason: 'no_curriculum',
     }, { status: 409 });
+  }
+
+  // ---------- الأول: المخزون الجاهز ----------
+  // نفس المفتاح اللي التجهيز المسبق بيكتب بيه، فلو الدرس متجهز بيرجع فورًا
+  // من غير أي نداء للموديل ومن غير ما ياخد من الحصة اليومية
+  const key = lessonKey(topic || inputs.title || '');
+  const hash = contentHash(pages);
+  // المواصفات (عدد الأسئلة، نوع اللعبة…) جزء من المفتاح:
+  // امتحان متجهز على ٦ أسئلة مابيتخدمش طلب ٢٠ سؤال
+  const { lesson: _l, concept: _c, subject: _s, grade: _g, curriculumId: _ci, title: _t, ...specInputs } = inputs;
+  const spec = specHash(specInputs);
+  const prepared = await getPrepared(supabase, { curriculumId: curriculum.id, lessonKey: key, kind, hash, spec });
+  if (prepared) {
+    const cachedOutput = { ...prepared.payload, _srcv: SRC_V };
+    const cachedTitle = prepared.title || cachedOutput.title || `${topic} — ${subject || ''}`;
+    let cachedHtml = null;
+    if (kind === 'game') cachedHtml = buildGameHtml(cachedOutput, { subject, grade });
+    const { data: saved, error } = await supabase.from('generations').insert({
+      user_id: user.id,
+      kind,
+      title: cachedTitle,
+      subject,
+      grade,
+      curriculum_id: curriculum.id,
+      inputs,
+      output: cachedOutput,
+      html: cachedHtml,
+      sources: prepared.sources || [],
+      model: 'prebuilt',
+      warning: null,
+    }).select('id').single();
+    if (error) console.error('[afaq] cached insert:', error.message);
+    return NextResponse.json({
+      id: saved?.id || null,
+      title: cachedTitle,
+      provider: 'prebuilt',
+      prebuilt: true,
+      preparedAt: prepared.createdAt,
+      warning: null,
+      sources: prepared.sources || [],
+      output: cachedOutput,
+    });
+  }
+
+  // الكاش ملقاش؟ هنا بس بنحسب الحصة اليومية وننادي الموديل
+  const quota = await checkRateLimit(supabase, 'generate');
+  if (!quota.allowed) {
+    return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
   }
 
   let prompt;
@@ -196,10 +241,28 @@ export async function POST(request) {
     return NextResponse.json({ error: 'المخرج اتولد بس ماقدرتش أحفظه: ' + error.message }, { status: 500 });
   }
 
+  // المخرج الجديد بيتخزن للمخزون كمان، فأول طلب بيدفع والباقي بياخده جاهز
+  let stored = false;
+  const put = await savePrepared(supabase, {
+    curriculumId: curriculum.id,
+    lessonKey: key,
+    lessonTitle: topic,
+    kind,
+    hash,
+    spec,
+    payload: output,
+    sources,
+    title,
+    model: result.model,
+    ms: Date.now() - startedAt,
+  });
+  stored = Boolean(put?.ok);
+
   return NextResponse.json({
     id: saved?.id,
     title,
     provider: result.provider,
+    prebuilt: stored,
     warning: result.warning,
     sources,
     output,
