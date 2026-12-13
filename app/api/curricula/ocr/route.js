@@ -2,17 +2,18 @@ import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { extractPages } from '@/lib/extract';
 import { ocrAvailable, ocrBatch, OCR_BATCH } from '@/lib/ocr';
+import { fail, classifyError, withJsonErrors, REASON } from '@/lib/api-error';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 // بيعالج دفعة صفحات من كتاب ممسوح ضوئيًا ويرجّع الباقي
-export async function POST(request) {
+async function handler(request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
 
   if (!ocrAvailable()) {
-    return NextResponse.json({ error: 'مفيش مفتاح Gemini، فمش ممكن نقرا الكتب المصوّرة.' }, { status: 400 });
+    return fail(REASON.KEY_MISSING, 'مفيش مفتاح Gemini على السيرفر، فمش ممكن نقرا الكتب المصوّرة. ضيف GEMINI_API_KEY في إعدادات Vercel وأعد النشر.', { status: 400 });
   }
 
   let body;
@@ -26,13 +27,16 @@ export async function POST(request) {
     .select('id, file_path, file_name, status, page_count, uploaded_by')
     .eq('id', id)
     .maybeSingle();
-  if (!row?.file_path) return NextResponse.json({ error: 'المنهج مش موجود' }, { status: 404 });
+  if (!row?.file_path) return fail(REASON.NOT_FOUND, 'المنهج مش موجود أو مفيش ملف مرفوع معاه.', { status: 404 });
   if (user.role !== 'admin' && row.uploaded_by !== user.id) {
     return NextResponse.json({ error: 'المنهج ده مش من رفعك' }, { status: 403 });
   }
 
   const { data: blob, error: dlErr } = await supabase.storage.from('curricula').download(row.file_path);
-  if (dlErr || !blob) return NextResponse.json({ error: 'ماحصلش تنزيل الملف' }, { status: 500 });
+  if (dlErr || !blob) {
+    return fail(REASON.INTERNAL, 'ماحصلش تنزيل الملف من التخزين: ' + (dlErr?.message || 'الملف مش موجود'),
+      { status: 500, detail: dlErr?.message || '' });
+  }
   const buffer = Buffer.from(await blob.arrayBuffer());
 
   try {
@@ -67,7 +71,9 @@ export async function POST(request) {
       if (error) throw new Error('حفظ صفحات الـOCR فشل: ' + error.message);
     }
 
-    const remaining = Math.max(missing.length - batch.length, 0);
+    // الباقي = الصفحات الناقصة اللي لسه بعد آخر صفحة اتعملت
+    const lastDone = result.lastPage || batch[0];
+    const remaining = missing.filter((n) => n > lastDone).length;
     const done = remaining === 0;
     await supabase.from('curricula').update({
       status: done ? 'indexed' : 'indexing',
@@ -86,7 +92,13 @@ export async function POST(request) {
       ms: result.ms,
     });
   } catch (e) {
-    await supabase.from('curricula').update({ error_message: e.message }).eq('id', id);
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    const c = classifyError(e);
+    console.error('[afaq] OCR failed:', c.reason, c.upstreamStatus, c.detail);
+    await supabase.from('curricula').update({
+      error_message: `${c.message} [${c.reason}${c.upstreamStatus ? ' ' + c.upstreamStatus : ''}]`,
+    }).eq('id', id);
+    return fail(c.reason, c.message, { status: c.status, upstreamStatus: c.upstreamStatus, detail: c.detail });
   }
 }
+
+export const POST = withJsonErrors(handler);

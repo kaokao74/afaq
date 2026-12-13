@@ -2,12 +2,12 @@ import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { extractPages } from '@/lib/extract';
 import { ocrAvailable, OCR_BATCH } from '@/lib/ocr';
+import { fail, classifyError, withJsonErrors, REASON } from '@/lib/api-error';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-// رفع منهج وفهرسته صفحة بصفحة
-export async function POST(request) {
+async function postHandler(request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
 
@@ -111,16 +111,22 @@ export async function POST(request) {
 
     return NextResponse.json({ id, status: 'indexed', page_count: pages.length, note: extracted.note || null });
   } catch (e) {
+    const c = classifyError(e);
     await supabase.from('curricula').update({
       status: 'failed',
       error_message: e.message,
     }).eq('id', id);
-    return NextResponse.json({ error: e.message, id }, { status: 500 });
+    return NextResponse.json({
+      ok: false, id, error: c.message, reason: c.reason,
+      upstream_status: c.upstreamStatus, detail: c.detail,
+    }, { status: c.status });
   }
 }
 
 // حذف منهج (والصفحات بتتمسح معاه بالـcascade)
-export async function DELETE(request) {
+export const POST = withJsonErrors(postHandler);
+
+async function deleteHandler(request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
 
@@ -148,3 +154,5 @@ export async function DELETE(request) {
   }
   return NextResponse.json({ deleted: true });
 }
+
+export const DELETE = withJsonErrors(deleteHandler);
