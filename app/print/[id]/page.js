@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { normalizeGeneration } from '@/lib/questions';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import PrintButton from '@/components/PrintButton';
 import { KIND_LABEL } from '@/lib/format';
@@ -13,13 +14,14 @@ export default async function PrintPage({ params }) {
   const { id } = await params;
   const supabase = await createClient();
   const user = await getCurrentUser();
-  const { data: gen } = await supabase
+  const { data: genRow } = await supabase
     .from('generations')
     .select('id, kind, title, subject, grade, output, sources, created_at')
     .eq('id', id)
     .maybeSingle();
 
-  if (!gen) notFound();
+  if (!genRow) notFound();
+  const gen = normalizeGeneration(genRow);
   const o = gen.output || {};
   const date = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
 

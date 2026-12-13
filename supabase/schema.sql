@@ -1312,3 +1312,57 @@ grant execute on function public.game_close(uuid) to authenticated;
 alter table public.generations add column if not exists prep jsonb;
 
 notify pgrst, 'reload schema';
+
+-- ============================================================
+-- 16) صفحة الطالب: اسم المعلم مع اللينك
+--     آمن لإعادة التشغيل
+-- ============================================================
+create or replace function public.share_get(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  s record;
+  g record;
+  tname text;
+begin
+  select * into s from public.shares where token = p_token;
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
+  end if;
+  if s.revoked_at is not null then
+    return jsonb_build_object('ok', false, 'reason', 'revoked');
+  end if;
+  if s.expires_at is not null and s.expires_at < now() then
+    return jsonb_build_object('ok', false, 'reason', 'expired');
+  end if;
+
+  select kind, title, subject, grade, output, sources, created_at
+    into g
+    from public.generations where id = s.generation_id;
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
+  end if;
+
+  select full_name into tname from public.profiles where id = s.owner_id;
+
+  return jsonb_build_object(
+    'ok', true,
+    'kind', g.kind,
+    'title', g.title,
+    'subject', g.subject,
+    'grade', g.grade,
+    'output', g.output,
+    'sources', g.sources,
+    'allow_submit', s.allow_submit,
+    'expires_at', s.expires_at,
+    'teacher_name', tname
+  );
+end;
+$$;
+
+grant execute on function public.share_get(text) to anon, authenticated;
+
+notify pgrst, 'reload schema';

@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import ShareAnswer from '@/components/ShareAnswer';
+import { normalizeQuestions } from '@/lib/questions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'مشاركة — أُفُق', robots: { index: false, follow: false } };
@@ -12,9 +13,9 @@ const REASON = {
 
 function KindBody({ kind, o, allowSubmit, token }) {
   if (kind === 'exam') {
-    const qs = o.questions || [];
+    const qs = normalizeQuestions(o.questions || []);
     if (allowSubmit && qs.length) {
-      return <ShareAnswer token={token} mode="exam" questions={qs.map((q) => ({ text: q.text, options: q.options || [] }))} />;
+      return <ShareAnswer token={token} mode="exam" questions={qs.map((q) => ({ text: q.text, options: q.options || [], type: q.type || '' }))} />;
     }
     return (
       <div>
@@ -131,7 +132,8 @@ export default async function PublicSharePage({ params }) {
   }
 
   const meta = [data.subject, data.grade].filter(Boolean).join(' · ');
-  const canSubmit = data.allow_submit && (data.kind === 'exam' || data.kind === 'game');
+  // لو النسخة القديمة من الدالة مش راجعة allow_submit خالص، بنعتبر التسليم مسموح
+  const canSubmit = data.allow_submit !== false && (data.kind === 'exam' || data.kind === 'game');
 
   return (
     <div className="pub-wrap">
@@ -141,7 +143,8 @@ export default async function PublicSharePage({ params }) {
       </header>
       <main className="pub-card">
         <h1 className="pub-title">{data.title}</h1>
-        {canSubmit && <p className="help">اقرا السؤال واختار إجابتك، وفي الآخر اكتب اسمك وسلّم.</p>}
+        {data.teacher_name && <p className="pub-teacher">من: {data.teacher_name}</p>}
+        {canSubmit && <p className="help">اقرا كل سؤال واختار إجابتك، واكتب اسمك في الآخر واضغط «سلّم الإجابات». لو مش متأكد من سؤال سيبه فاضي.</p>}
         <KindBody kind={data.kind} o={data.output || {}} allowSubmit={canSubmit} token={token} />
       </main>
       <footer className="pub-foot-note">اتعمل بـأُفُق — مساعد المعلم</footer>

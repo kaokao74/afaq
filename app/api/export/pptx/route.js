@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { buildPptx, slidesFromLesson, deckFromScript } from '@/lib/export/pptx';
+import { normalizeGeneration } from '@/lib/questions';
 import { getOrCreateScript } from '@/lib/lesson-script';
 import { runJSON } from '@/lib/ai';
 import { slidesPrompt } from '@/lib/ai/prompts';
@@ -24,8 +25,9 @@ export async function GET(request) {
     .eq('id', id)
     .maybeSingle();
   if (!gen) return new Response('المخرج مش موجود', { status: 404 });
+  const norm = normalizeGeneration(gen);
 
-  const o = gen.output || {};
+  const o = norm.output || {};
   const date = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
   const meta = { teacher: user.fullName, school: user.school, date };
 

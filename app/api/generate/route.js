@@ -8,6 +8,7 @@ import {
 import { buildGameHtml } from '@/lib/game-html';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { ar } from '@/lib/format';
+import { normalizeTf } from '@/lib/questions';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -21,6 +22,7 @@ const EXAM_TYPES = {
   essay: 'essay', short_answer: 'essay', shortanswer: 'essay', short: 'essay', long: 'essay', مقالي: 'essay', مقال: 'essay',
 };
 const TYPE_AR = { mcq: 'اختيار من متعدد', tf: 'صح وخطأ', essay: 'مقالي' };
+const SRC_V = 2; // علامة إن المصادر بقت من الصفحات اللي اتشاور عليها بس
 
 function examTypeOf(q) {
   const raw = String(q?.type ?? '').trim().toLowerCase();
@@ -43,7 +45,7 @@ function normalizeExam(output, inputs) {
     if (have < want[t]) short.push({ t, want: want[t], have });
     picked.push(...buckets[t].slice(0, want[t]));
   }
-  const out = { ...output, questions: picked };
+  const out = { ...output, questions: picked.map(normalizeTf) };
   delete out.notes;
   delete out.self_assessment;
   const warning = short.length
@@ -70,7 +72,8 @@ function citedPageNumbers(output) {
 function pickSources(output, pages, curriculum, subject, grade) {
   const cited = citedPageNumbers(output);
   const citedPages = cited.size ? pages.filter((p) => cited.has(Number(p.page_number))) : [];
-  const chosen = citedPages.length ? citedPages : pages;
+  // مفيش صفحات مذكورة؟ منعرضش شرايح مصادر وهمية — الأفضل مانقولش حاجة
+  const chosen = citedPages;
   return chosen.slice(0, 3).map((p) => ({
     page: p.page_number,
     title: curriculum?.title || '',
@@ -173,7 +176,7 @@ export async function POST(request) {
     grade,
     curriculum_id: curriculum?.id || null,
     inputs,
-    output,
+    output: { ...output, _srcv: SRC_V },
     html,
     sources,
     model: result.model,

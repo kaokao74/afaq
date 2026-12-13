@@ -1085,3 +1085,16 @@ button { cursor: pointer; }
 [data-theme="dark"] .card { background: var(--surface); border-color: var(--line); }
 [data-theme="dark"] .tool-card { background: var(--surface); border-color: var(--line); }
 [data-theme="dark"] .list-item { background: var(--surface); border-color: var(--line); }
+
+/* حقول الملفات في الوضع الليلي */
+[data-theme="dark"] input[type="file"] { color: var(--ink-2); background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 8px; width: 100%; }
+[data-theme="dark"] input[type="file"]::file-selector-button { background: var(--pink-50); color: var(--pink-600); border: 0; border-radius: 8px; padding: 6px 10px; font: inherit; margin-inline-end: 8px; cursor: pointer; }
+input[type="file"]::file-selector-button { background: var(--pink-50); color: var(--pink-600); border: 0; border-radius: 8px; padding: 6px 10px; font: inherit; margin-inline-end: 8px; cursor: pointer; }
+
+/* شريط الموبايل: كل الشاشات، وبيتزحلق لو مفيش مساحة */
+.nav { overflow-x: auto; scrollbar-width: none; }
+.nav::-webkit-scrollbar { display: none; }
+.nav a { flex: 0 0 auto; min-width: 56px; }
+
+/* صفحة الطالب */
+.pub-teacher { margin: 0 0 6px; font-size: 12px; color: var(--pink-600); font-weight: 700; }

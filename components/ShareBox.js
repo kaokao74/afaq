@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
 const DAYS = [
@@ -25,8 +25,10 @@ export default function ShareBox({ genId, kind, shares: initial }) {
   const [copied, setCopied] = useState('');
   const [qrFor, setQrFor] = useState('');
 
-  const origin = typeof window === 'undefined' ? '' : window.location.origin;
-  const linkOf = (s) => `${origin}/s/${s.token}`;
+  // الرابط بيتبني بعد أول رسم — عشان السيرفر والعميل يطلعوا نفس الحاجة
+  const [origin, setOrigin] = useState('');
+  useEffect(() => { setOrigin(window.location.origin); }, []);
+  const linkOf = (s) => (origin ? `${origin}/s/${s.token}` : `/s/${s.token}`);
 
   async function create() {
     if (busy) return;

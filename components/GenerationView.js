@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { ar, KIND_LABEL } from '@/lib/format';
+import { normalizeQuestions } from '@/lib/questions';
 import Icon from '@/components/Icons';
 import { bidi, bidiDeep } from '@/lib/bidi';
 
@@ -108,7 +109,7 @@ function LessonView({ out }) {
 }
 
 function ExamView({ out, showAnswers, setShowAnswers }) {
-  const qs = out.questions || [];
+  const qs = normalizeQuestions(out.questions || []);
   const counts = qs.reduce((acc, q) => { acc[q.type] = (acc[q.type] || 0) + 1; return acc; }, {});
   return (
     <>

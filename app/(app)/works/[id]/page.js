@@ -28,6 +28,9 @@ export default async function WorkPage({ params }) {
     .order('created_at', { ascending: false })
     .limit(10);
 
+  // الشرايب بتظهر بس للأعمال اللي اتولدت بعد ما المصادر بقت من الصفحات المذكورة فعلًا
+  const viewGen = gen.output && gen.output._srcv === 2 ? gen : { ...gen, sources: [] };
+
   return (
     <>
       <div className="head">
@@ -37,7 +40,7 @@ export default async function WorkPage({ params }) {
       </div>
       <div className="body">
         <div className="form-narrow" style={{ width: '100%' }}>
-        <GenerationView gen={gen} />
+        <GenerationView gen={viewGen} />
         {gen.kind === 'lesson' && <PrepPanel generationId={gen.id} initialPrep={gen.prep || null} />}
         <div style={{ flex: 1, minHeight: 16 }} />
         <ShareBox genId={gen.id} kind={gen.kind} shares={shares || []} />
