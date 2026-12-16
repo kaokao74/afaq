@@ -3,6 +3,7 @@ import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { extractPages } from '@/lib/extract';
 import { ocrAvailable, OCR_BATCH } from '@/lib/ocr';
 import { fail, classifyError, withJsonErrors, REASON } from '@/lib/api-error';
+import { hashBuffer, canReuse, isOwnPath, chunk } from '@/lib/dedupe';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -49,6 +50,58 @@ async function postHandler(request) {
 
     const buffer = Buffer.from(await blob.arrayBuffer());
 
+    // 2.5) بصمة الملف: لو مدرس تاني رفع نفس الكتاب واتفهرس، بنستخدم صفه
+    //      بدل ما نرفع نسخة تانية ونعيد الفهرسة (توفير مساحة ووقت وOCR).
+    const fileHash = hashBuffer(buffer);
+    const { data: twin } = await supabase
+      .from('curricula')
+      .select('id, file_path, file_name, file_type, page_count, status, note')
+      .eq('file_hash', fileHash)
+      .eq('status', 'indexed')
+      .neq('id', id)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (canReuse(twin, id)) {
+      // بننسخ صفحات الكتاب لصفنا (النص رخيص، والملف نفسه مش هيتكرر)
+      const { data: twinPages, error: pagesErr } = await supabase
+        .from('curriculum_pages')
+        .select('page_number, content')
+        .eq('curriculum_id', twin.id)
+        .order('page_number', { ascending: true });
+      if (pagesErr) throw new Error('قراءة صفحات النسخة الموجودة فشلت: ' + pagesErr.message);
+
+      if (twinPages && twinPages.length) {
+        for (const part of chunk(twinPages.map((p) => ({
+          curriculum_id: id, page_number: p.page_number, content: p.content,
+        })), 100)) {
+          const { error: insPagesErr } = await supabase.from('curriculum_pages').insert(part);
+          if (insPagesErr) throw new Error('نسخ الصفحات فشل: ' + insPagesErr.message);
+        }
+
+        await supabase.from('curricula').update({
+          status: 'indexed',
+          page_count: twinPages.length,
+          file_hash: fileHash,
+          file_path: twin.file_path,
+          note: 'نفس الكتاب كان مرفوع ومفهرس قبل كده، فاستخدمنا النسخة الموجودة بدل ما نرفع تاني.',
+          error_message: null,
+        }).eq('id', id);
+
+        // نشيل النسخة المرفوعة دلوقتي لأن بقى فيه ملف واحد مشترك
+        if (isOwnPath(path, user.id) && path !== twin.file_path) {
+          await supabase.storage.from('curricula').remove([path]);
+        }
+
+        return NextResponse.json({
+          id, status: 'indexed', page_count: twinPages.length, deduped: true,
+          note: 'اتقرا قبل كده — استخدمنا نفس الملف الموجود.',
+        });
+      }
+      // مفيش صفحات؟ نكمل الفهرسة العادية
+    }
+
     // 3) استخراج النص صفحة بصفحة
     const extracted = await extractPages(buffer, fileName);
     const total = extracted.pageCount || extracted.pages.length;
@@ -58,6 +111,7 @@ async function postHandler(request) {
       if (!ocrAvailable()) {
         await supabase.from('curricula').update({
           status: 'no_text',
+          file_hash: fileHash,
           page_count: total,
           note: 'الملف صور مسح ضوئي من غير طبقة نص، ومفيش مفتاح Gemini في السيرفر عشان نقراه بالـOCR. '
             + 'الحل: ضيف GEMINI_API_KEY في .env.local وأعد الرفع، أو ارفع نسخة فيها نص (PDF من Word أو من موقع الوزارة).',
@@ -76,6 +130,7 @@ async function postHandler(request) {
 
       await supabase.from('curricula').update({
         status: 'indexing',
+        file_hash: fileHash,
         page_count: total,
         note: `OCR شغال: فاضل ${total - textPages.length} صفحة من ${total}.`,
       }).eq('id', id);
@@ -104,6 +159,7 @@ async function postHandler(request) {
     // 6) الحالة النهائية
     await supabase.from('curricula').update({
       status: 'indexed',
+      file_hash: fileHash,
       page_count: pages.length,
       note: extracted.note || null,
       error_message: null,
@@ -149,7 +205,9 @@ async function deleteHandler(request) {
   const { error } = await supabase.from('curricula').delete().eq('id', id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  if (row?.file_path) {
+  // الملف ممكن يكون مشترك مع مدرس تاني (نسخة واحدة بنفس البصمة)،
+  // فبنمسح الملف من التخزين بس لو هو في فولدر اللي بيمسح.
+  if (row?.file_path && isOwnPath(row.file_path, user.id)) {
     await supabase.storage.from('curricula').remove([row.file_path]);
   }
   return NextResponse.json({ deleted: true });

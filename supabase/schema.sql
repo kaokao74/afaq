@@ -1963,4 +1963,79 @@ $$;
 
 grant execute on function public.prebuild_delete_lesson(uuid, text) to authenticated;
 
+
+-- ------------------------------------------------------------
+-- البحث عن مخرج جاهز بمفتاح الدرس في كل المناهج، مش منهج واحد بس.
+-- ليه؟ لأن طلب زي «حكاية» ممكن يتبعت من غير مادة/صف مضبوطين،
+-- أو بمادة تانية، والمخرج الجاهز موجود فعلًا تحت منهج الدرس.
+-- بيرجّع الأحدث بس، والحالة لازم تكون ready.
+-- ------------------------------------------------------------
+create or replace function public.prebuild_find(
+  p_lesson_key text,
+  p_kind text,
+  p_subject text default null,
+  p_grade text default null
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  r record;
+begin
+  if auth.uid() is null then
+    return jsonb_build_object('ok', false, 'reason', 'noauth');
+  end if;
+  if p_lesson_key is null or btrim(p_lesson_key) = '' or p_kind is null then
+    return jsonb_build_object('ok', false, 'reason', 'bad_input');
+  end if;
+
+  select i.*, c.subject as c_subject, c.grade as c_grade
+    into r
+  from public.prebuild_items i
+  join public.curricula c on c.id = i.curriculum_id
+  where i.lesson_key = p_lesson_key
+    and i.kind = p_kind
+    and i.status = 'ready'
+    and (p_subject is null or btrim(p_subject) = '' or c.subject = p_subject)
+    and (p_grade is null or btrim(p_grade) = '' or c.grade = p_grade)
+  order by (p_subject is not null and c.subject = p_subject) desc,
+           (p_grade is not null and c.grade = p_grade) desc,
+           i.updated_at desc
+  limit 1;
+
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'miss');
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'curriculum_id', r.curriculum_id,
+    'payload', r.payload,
+    'title', r.title,
+    'model', r.model,
+    'created_at', r.created_at
+  );
+end;
+$$;
+
+grant execute on function public.prebuild_find(text, text, text, text) to authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ===========================================================
+-- v40: منع تكرار نفس الكتاب
+-- عمود بصمة الملف (sha256). مش unique عن قصد: كل مدرس ليه صفه
+-- بحاله (عشان الملكية والحذف)، والبصمة بتخلينا نعرف إن نفس الملف
+-- مرفوع ومفهرس قبل كده، فنستخدم صفحاته بدل ما نرفع ونفهرس تاني.
+-- آمن يتنفذ أكتر من مرة.
+-- ===========================================================
+alter table public.curricula add column if not exists file_hash text;
+
+create index if not exists curricula_file_hash_idx
+  on public.curricula (file_hash)
+  where file_hash is not null;
+
 notify pgrst, 'reload schema';
