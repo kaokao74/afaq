@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
-import { runJSON } from '@/lib/ai';
+import { requireJSON, unavailableBody, looksLikeDemoPayload } from '@/lib/ai/guard';
 import { slidesPrompt, teachingScriptPrompt } from '@/lib/ai/prompts';
 import { getOrCreateScript, normalizeScript } from '@/lib/lesson-script';
 import { deckFromScript } from '@/lib/export/pptx';
@@ -77,17 +77,24 @@ export async function POST(request) {
 
     if (!deck?.slides?.length) {
       if (!quota.allowed) return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
-      const { data } = await runJSON({
-        kind: 'slides',
-        prompt: slidesPrompt({
-          kind: gen.kind,
-          title: gen.title,
-          subject: gen.subject,
-          grade: gen.grade,
-          content: contentOf(gen.kind, gen.output || {}),
-        }),
-        params: { title: gen.title, subject: gen.subject, grade: gen.grade },
-      });
+      let data;
+      try {
+        ({ data } = await requireJSON({
+          kind: 'slides',
+          prompt: slidesPrompt({
+            kind: gen.kind,
+            title: gen.title,
+            subject: gen.subject,
+            grade: gen.grade,
+            content: contentOf(gen.kind, gen.output || {}),
+          }),
+          params: { title: gen.title, subject: gen.subject, grade: gen.grade },
+        }));
+      } catch (e) {
+        // مفيش سلايدات حقيقية: بنقولها، ومش بنبني قالب ونقدمه كأنه الدرس
+        if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
+        throw e;
+      }
       deck = {
         title: data?.title || gen.title,
         subtitle: [gen.subject, gen.grade].filter(Boolean).join(' · '),
@@ -110,11 +117,13 @@ export async function POST(request) {
 
     // بنخزن السلايدات للجميع — كل معلم بيطبع اسمه وقت التحميل
     let prebuilt = false;
-    if (deckKey && deckHash) {
+    const deckPayload = { title: deck.title || lessonName, slides: sections };
+    // قالب تجريبي ميتخزنش في المخزن المشترك — كان بيتبعت لكل مدرس لنفس الدرس
+    if (deckKey && deckHash && !looksLikeDemoPayload(deckPayload)) {
       const put = await savePrepared(supabase, {
         curriculumId: gen.curriculum_id, lessonKey: deckKey, lessonTitle: lessonName,
         kind: 'deck', hash: deckHash,
-        payload: { title: deck.title || lessonName, slides: sections },
+        payload: deckPayload,
         title: lessonName, model: 'deck',
       });
       prebuilt = Boolean(put?.ok);

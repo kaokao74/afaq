@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
-import { runChat } from '@/lib/ai';
+import { requireChat, unavailableBody } from '@/lib/ai/guard';
 import { fileChatPrompt } from '@/lib/ai/prompts';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { extractPages } from '@/lib/extract';
@@ -118,7 +118,13 @@ export async function POST(request) {
     grade,
   });
 
-  const result = await runChat({ prompt, params: { question, subject, grade, file: file.name } });
+  let result;
+  try {
+    result = await requireChat({ prompt, params: { question, subject, grade, file: file.name } });
+  } catch (e) {
+    if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
+    throw e;
+  }
 
   // ---------- المحادثة والحفظ ----------
   let convId = convIdIn;

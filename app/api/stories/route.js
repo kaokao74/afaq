@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
-import { runJSON } from '@/lib/ai';
+import { requireJSON, unavailableBody, looksLikeDemoPayload } from '@/lib/ai/guard';
 import { storyPrompt } from '@/lib/ai/prompts';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
-import { lessonKey, contentHash, getPrepared, savePrepared } from '@/lib/prebuild';
+import { lessonKey, contentHash, getPrepared, savePrepared, resolveStory } from '@/lib/prebuild';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -23,33 +23,42 @@ export async function POST(request) {
   const supabase = await createClient();
 
   // ---------- الأول: حكاية جاهزة ----------
-  // للحكاية مفتاحها الخاص (موضوع حر مش درس بالضرورة)، بس بتتخزن تحت
-  // المنهج اللي الموضوع بتاعه عشان التغطية تبان في مكان واحد
-  const curriculum = await resolveCurriculum(supabase, { subject: body.subject || null, grade: body.grade || null });
-  let storyKey = null;
-  let storyHash = null;
-  if (curriculum) {
-    storyKey = lessonKey(topic);
-    const pages = await searchCurriculum(supabase, { curriculumId: curriculum.id, query: topic, limit: 5 });
-    storyHash = contentHash(pages);
-    const prepared = await getPrepared(supabase, {
-      curriculumId: curriculum.id, lessonKey: storyKey, kind: 'story', hash: storyHash,
+  // ١) منهج الطلب نفسه بنفس بصمة المحتوى
+  // ٢) لو مالقيناش: نفس مفتاح الدرس في أي منهج (الحكاية بتتطلب بمادة
+  //    وصف من إعدادات المعلم، والدرس ممكن يكون متجهز تحت منهج تاني)
+  const found = await resolveStory(supabase, {
+    topic,
+    subject: body.subject || null,
+    grade: body.grade || null,
+    resolveCurriculum,
+    searchCurriculum,
+  });
+  const curriculum = found.curriculum;
+  const storyKey = found.key;
+  const storyHash = found.hash;
+  if (found.story) {
+    return NextResponse.json({
+      story: found.story, cached: true, prebuilt: true, source: found.source,
     });
-    if (prepared?.payload?.scenes?.length) {
-      return NextResponse.json({
-        story: prepared.payload, cached: true, prebuilt: true, preparedAt: prepared.createdAt,
-      });
-    }
   }
 
   const quota = await checkRateLimit(supabase, 'generate');
   if (!quota.allowed) return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
 
-  const { data, warning } = await runJSON({
-    kind: 'story',
-    prompt: storyPrompt({ topic, subject: body.subject || null, grade: body.grade || null }),
-    params: { topic, subject: body.subject, grade: body.grade },
-  });
+  let data;
+  let warning = null;
+  try {
+    const r = await requireJSON({
+      kind: 'story',
+      prompt: storyPrompt({ topic, subject: body.subject || null, grade: body.grade || null }),
+      params: { topic, subject: body.subject, grade: body.grade },
+    });
+    data = r.data;
+    warning = r.warning || null;
+  } catch (e) {
+    if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
+    throw e;
+  }
 
   const raw = Array.isArray(data?.scenes) ? data.scenes : [];
   const scenes = raw

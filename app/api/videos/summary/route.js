@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
-import { runChat } from '@/lib/ai';
+import { requireChat, unavailableBody } from '@/lib/ai/guard';
 import { videoSummaryPrompt } from '@/lib/ai/prompts';
 
 export const runtime = 'nodejs';
@@ -44,10 +44,16 @@ export async function POST(request) {
     curriculum_title: curriculum.title,
   };
 
-  const result = await runChat({
-    prompt: videoSummaryPrompt({ lesson, subject: curriculum.subject, grade: curriculum.grade, ctx }),
-    params: { question: lesson, subject: curriculum.subject, grade: curriculum.grade, ctx },
-  });
+  let result;
+  try {
+    result = await requireChat({
+      prompt: videoSummaryPrompt({ lesson, subject: curriculum.subject, grade: curriculum.grade, ctx }),
+      params: { question: lesson, subject: curriculum.subject, grade: curriculum.grade, ctx },
+    });
+  } catch (e) {
+    if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
+    throw e;
+  }
 
   return NextResponse.json({
     summary: result.text,

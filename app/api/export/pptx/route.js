@@ -4,7 +4,7 @@ import { buildPptx, slidesFromLesson, deckFromScript } from '@/lib/export/pptx';
 import { buildDeck } from '@/lib/deck';
 import { normalizeGeneration } from '@/lib/questions';
 import { getOrCreateScript } from '@/lib/lesson-script';
-import { runJSON } from '@/lib/ai';
+import { requireJSON, unavailableBody } from '@/lib/ai/guard';
 import { slidesPrompt } from '@/lib/ai/prompts';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { contentOf } from '@/lib/deck-content';
@@ -38,7 +38,13 @@ export async function GET(request) {
   // — العرض بيبقى اللي المعلم يشرح منه، والملاحظات فيها كلامه بالحرف.
   if (gen.kind === 'lesson') {
     const quota = await checkRateLimit(supabase, 'generate');
-    const { slides: scriptSlides } = await getOrCreateScript(supabase, gen, { allowCache: quota.allowed });
+    let scriptSlides = null;
+    try {
+      ({ slides: scriptSlides } = await getOrCreateScript(supabase, gen, { allowCache: quota.allowed }));
+    } catch (e) {
+      if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
+      throw e;
+    }
     if (scriptSlides?.length) {
       deck = deckFromScript(scriptSlides, { title: gen.title, subject: gen.subject, grade: gen.grade });
     }
@@ -50,7 +56,9 @@ export async function GET(request) {
     if (!quota.allowed) {
       return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
     }
-    const { data } = await runJSON({
+    let data;
+    try {
+      ({ data } = await requireJSON({
       kind: 'slides',
       prompt: slidesPrompt({
         kind: gen.kind,
@@ -60,7 +68,11 @@ export async function GET(request) {
         content: contentOf(gen.kind, o),
       }),
       params: { title: gen.title, subject: gen.subject, grade: gen.grade },
-    });
+      }));
+    } catch (e) {
+      if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
+      throw e;
+    }
     deck = {
       title: data?.title || gen.title,
       subtitle: [gen.subject, gen.grade].filter(Boolean).join(' · '),

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
-import { runChat } from '@/lib/ai';
+import { requireChat, unavailableBody } from '@/lib/ai/guard';
 import { chatPrompt } from '@/lib/ai/prompts';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { curriculumVersion, scopeKey, getCached, putCached } from '@/lib/chat-cache';
@@ -137,18 +137,25 @@ export async function POST(request) {
   // ---------- ٤) الرد ----------
   const ctx = { pages: pages.map((p) => ({ ...p, curriculum_title: curriculum?.title })) };
   const prompt = chatPrompt({ question, subject: realSubject, grade: realGrade, ctx, history });
-  const result = await runChat({
-    prompt,
-    params: {
-      question,
-      ctx,
-      subject: realSubject,
-      grade: realGrade,
-      curriculum: curriculum
-        ? { subject: curriculum.subject, grade: curriculum.grade, title: curriculum.title }
-        : null,
-    },
-  });
+  let result;
+  try {
+    result = await requireChat({
+      prompt,
+      params: {
+        question,
+        ctx,
+        subject: realSubject,
+        grade: realGrade,
+        curriculum: curriculum
+          ? { subject: curriculum.subject, grade: curriculum.grade, title: curriculum.title }
+          : null,
+      },
+    });
+  } catch (e) {
+    // مفيش رد حقيقي؟ بنقولها صريح بدل ما نبعت قالب تجريبي كأنه إجابة
+    if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
+    throw e;
+  }
 
   const noSource = result.text.includes(NOT_FOUND) || !pages.length;
   const sources = noSource

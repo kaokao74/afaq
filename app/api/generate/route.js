@@ -11,6 +11,7 @@ import { ar } from '@/lib/format';
 import { normalizeTf } from '@/lib/questions';
 import { lessonKey, contentHash, specHash, getPrepared, savePrepared } from '@/lib/prebuild';
 import { findNearby, exhaustedMessage } from '@/lib/nearby';
+import { isFallback } from '@/lib/ai/guard';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -199,7 +200,7 @@ export async function POST(request) {
     (kind === 'worksheet' && !(output.exercises?.length || output.questions?.length)) ||
     (kind === 'simplify' && !(output.simple || output.plain || output.summary));
 
-  if (result.model === 'demo-fallback' || isEmpty) {
+  if (isFallback(result) || isEmpty) {
     console.error('[afaq] المخرج مرفوض ومش هيتحفظ:', result.model, JSON.stringify(output).slice(0, 300));
 
     // الحصة خلصت؟ بندور في المخزون الجاهز قبل ما نقفل الباب في وش المعلم
@@ -253,7 +254,11 @@ export async function POST(request) {
     }, { status: 503 });
   }
 
-  const title = output.title || `${topic} — ${subject || ''}`;
+  // العنوان من اللي المعلم كتبه — عنوان الموديل بيتحفظ كعنوان فرعي بس
+  const typedTitle = String(topic || '').trim();
+  const modelTitle = String(output.title || '').trim();
+  const title = typedTitle || modelTitle || `${subject || ''} — ${grade || ''}`.trim();
+  if (modelTitle && typedTitle && modelTitle !== typedTitle) output.subtitle = modelTitle;
   const sources = pickSources(output, pages, curriculum, subject, grade);
 
   let html = null;

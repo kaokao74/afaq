@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
-import { runJSON } from '@/lib/ai';
+import { requireJSON, unavailableBody } from '@/lib/ai/guard';
 import { gradePrompt } from '@/lib/ai/prompts';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { paperInputs, normalizeGrade, MAX_PAPERS, MAX_BYTES } from '@/lib/grading';
@@ -76,12 +76,25 @@ export async function POST(request) {
         continue;
       }
 
-      const { data, warning } = await runJSON({
-        kind: 'grade',
-        prompt: gradePrompt({ answerKey, studentText: inputs.text, fileName: name }),
-        images: inputs.images,
-        params: { file: name },
-      });
+      let data;
+      let warning = null;
+      try {
+        const r = await requireJSON({
+          kind: 'grade',
+          prompt: gradePrompt({ answerKey, studentText: inputs.text, fileName: name }),
+          images: inputs.images,
+          params: { file: name },
+        });
+        data = r.data;
+        warning = r.warning || null;
+      } catch (e) {
+        if (e.code === 'ai_unavailable') {
+          // مفيش تصحيح حقيقي: الورقة بتتعلّم كفشل، مش درجة صفر
+          papers.push({ fileName: name, error: e.message, reason: 'quota_exhausted' });
+          continue;
+        }
+        throw e;
+      }
 
       if (!data || (data.readable === false && !(data.answers || []).length)) {
         papers.push({
@@ -92,6 +105,10 @@ export async function POST(request) {
       }
 
       const g = normalizeGrade(data, totalQuestions);
+      if (!g.total) {
+        papers.push({ fileName: name, error: 'الورقة اتقرت بس مفيش أسئلة أقدر أصححها. اتأكد إن نموذج الإجابة فيه أسئلة، أو ارفع صورة أوضح.', reason: 'no_questions' });
+        continue;
+      }
       papers.push({
         fileName: name,
         ...g,
@@ -101,6 +118,11 @@ export async function POST(request) {
     } catch (e) {
       papers.push({ fileName: name, error: e.message || 'حصلت مشكلة في قراءة الملف.' });
     }
+  }
+
+  // كل الأوراق وقعت بسبب الحصة؟ ده فشل الخدمة، مش نتيجة تصحيح
+  if (papers.length && papers.every((p) => p.reason === 'quota_exhausted')) {
+    return NextResponse.json(unavailableBody({ message: papers[0].error }), { status: 503 });
   }
 
   const scored = papers.filter((p) => !p.error && p.total > 0);
