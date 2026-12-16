@@ -10,6 +10,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { ar } from '@/lib/format';
 import { normalizeTf } from '@/lib/questions';
 import { lessonKey, contentHash, specHash, getPrepared, savePrepared } from '@/lib/prebuild';
+import { findNearby, exhaustedMessage } from '@/lib/nearby';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -200,11 +201,56 @@ export async function POST(request) {
 
   if (result.model === 'demo-fallback' || isEmpty) {
     console.error('[afaq] المخرج مرفوض ومش هيتحفظ:', result.model, JSON.stringify(output).slice(0, 300));
+
+    // الحصة خلصت؟ بندور في المخزون الجاهز قبل ما نقفل الباب في وش المعلم
+    const near = await findNearby(supabase, { lessonKey: key, kind });
+
+    // نفس النوع جاهز لنفس الدرس (بمواصفات قريبة): بنخدمه بدل ما نرجّع خطأ
+    if (near.exact && near.exact.payload) {
+      const approxOutput = { ...near.exact.payload, _srcv: SRC_V };
+      const approxTitle = near.exact.title || approxOutput.title || `${topic} — ${subject || ''}`;
+      let approxHtml = null;
+      if (kind === 'game') approxHtml = buildGameHtml(approxOutput, { subject, grade });
+      const approxWarning = 'خلصت حصة الذكاء الاصطناعي النهاردة، فده مخرج جاهز لنفس الدرس بمواصفات قريبة، مش توليد جديد. راجع الأرقام والأسئلة قبل ما تستخدمه.';
+      const { data: savedApprox, error: approxErr } = await supabase.from('generations').insert({
+        user_id: user.id,
+        kind,
+        title: approxTitle,
+        subject,
+        grade,
+        curriculum_id: curriculum.id,
+        inputs,
+        output: approxOutput,
+        html: approxHtml,
+        sources: near.exact.sources || [],
+        model: 'prebuilt-approx',
+        warning: approxWarning,
+      }).select('id').single();
+      if (!approxErr && savedApprox?.id) {
+        return NextResponse.json({
+          id: savedApprox.id,
+          title: approxTitle,
+          provider: 'prebuilt',
+          prebuilt: true,
+          approximate: true,
+          quota_exhausted: true,
+          warning: approxWarning,
+          sources: near.exact.sources || [],
+          output: approxOutput,
+        });
+      }
+      console.error('[afaq] approx insert failed:', approxErr?.message || 'no id');
+    }
+
+    // مفيش نفس النوع: بنقول له صريح إن الحصة خلصت، وبندله اللي جاهز فعلًا
+    const message = exhaustedMessage(near.others, result.failover || (result.provider ? [result.provider] : []));
     return NextResponse.json({
-      error: result.warning
-        || 'الموديل مرجّعش مخرج صالح، فمش هنحفظه في أعمالك. جرّب تاني.',
+      error: message,
       warning: result.warning || null,
-    }, { status: 502 });
+      reason: 'quota_exhausted',
+      quota_exhausted: true,
+      nearby: near.others,
+    }, { status: 503 });
   }
 
   const title = output.title || `${topic} — ${subject || ''}`;

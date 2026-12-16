@@ -50,6 +50,12 @@ export default async function WorkPage({ params }) {
             جاهز
           </div>
         )}
+        {gen.model === 'prebuilt-approx' && (
+          <div className="badge idx" style={{ marginBottom: 8 }} title="حصة الذكاء الاصطناعي كانت خلصت، فاستخدمنا مخرج جاهز لنفس الدرس بمواصفات قريبة">
+            جاهز - مواصفات قريبة
+          </div>
+        )}
+        {gen.warning && <div className="err mb12">{gen.warning}</div>}
         <GenerationView gen={viewGen} shareToken={activeShare?.token || null} />
         {gen.kind === 'lesson' && <PrepPanel generationId={gen.id} initialPrep={gen.prep || null} />}
         <div style={{ flex: 1, minHeight: 16 }} />
