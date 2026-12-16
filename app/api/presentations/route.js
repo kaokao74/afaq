@@ -23,6 +23,8 @@ export async function POST(request) {
 
   let body = {};
   try { body = await request.json(); } catch { return NextResponse.json({ error: 'طلب غير صالح' }, { status: 400 }); }
+  // force = تجديد العرض من جديد (من غير ما ياخد النسخة المخزنة)
+  const force = Boolean(body.force);
 
   const supabase = await createClient();
   const date = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -43,7 +45,7 @@ export async function POST(request) {
     let deckKey = null;
     let deckHash = null;
     const lessonName = gen.inputs?.lesson || gen.title;
-    if (gen.curriculum_id && lessonName) {
+    if (!force && gen.curriculum_id && lessonName) {
       deckKey = lessonKey(lessonName);
       const srcPages = await searchCurriculum(supabase, { curriculumId: gen.curriculum_id, query: lessonName, limit: 5 });
       deckHash = contentHash(srcPages);
@@ -70,7 +72,7 @@ export async function POST(request) {
     let cached = false;
 
     if (gen.kind === 'lesson') {
-      const { slides, cached: wasCached } = await getOrCreateScript(supabase, gen, { allowCache: quota.allowed });
+      const { slides, cached: wasCached } = await getOrCreateScript(supabase, gen, { allowCache: quota.allowed && !force });
       cached = Boolean(wasCached);
       if (slides?.length) deck = deckFromScript(slides, { title: gen.title, subject: gen.subject, grade: gen.grade });
     }

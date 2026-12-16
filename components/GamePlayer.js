@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildRound, isCorrect, shuffle, THEMES, MECHANICS } from '@/lib/games/schema';
 import { ar } from '@/lib/format';
 import { bidiDeep } from '@/lib/bidi';
+import SpeakButton from '@/components/SpeakButton';
 
 // ===========================================================
 // مشغّل الألعاب — بيشتغل على نفس سكيما العناصر لكل الميكانيكيات
@@ -25,6 +26,8 @@ const MECH_EN = { tap: 'Pick the right answer', quiz: 'Quiz', match: 'Match', me
 
 export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false, lang: initialLang = 'ar' }) {
   const [lang, setLang] = useState(initialLang);
+  // وضع العرض: شاشة كاملة وخط كبير للمعلم قدام الفصل
+  const [proj, setProj] = useState(false);
   const t = T[lang] || T.ar;
   const num = (v) => (lang === 'en' ? String(v) : ar(v));
   const round = useMemo(() => buildRound(bidiDeep(spec || {})), [spec]);
@@ -94,7 +97,13 @@ export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false
 
   if (phase === 'intro') {
     return (
-      <div className="gp" style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
+      <div className={'gp' + (proj ? ' gp-proj' : '')} style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
+        <div className="gp-tools">
+          <button className="gp-proj-btn" type="button" onClick={() => setProj(!proj)} aria-pressed={proj}>
+            {proj ? 'خروج من وضع العرض' : 'وضع العرض'}
+          </button>
+          <SpeakButton text={round.title || 'لعبة الدرس'} label="اسمع" pill />
+        </div>
         <div className="gp-intro">
           <button className="gp-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label="تغيير لغة اللعبة">{t.lang}</button>
           <div className="gp-kicker">{lang === 'en' ? (MECH_EN[mechanic] || 'Game') : (MECHANICS[mechanic]?.label || 'لعبة')}</div>
@@ -115,7 +124,12 @@ export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false
     const pct = Math.round((score / Math.max(items.length, 1)) * 100);
     const seconds = Math.round((Date.now() - startedAt.current) / 1000);
     return (
-      <div className="gp" style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
+      <div className={'gp' + (proj ? ' gp-proj' : '')} style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
+        <div className="gp-tools">
+          <button className="gp-proj-btn" type="button" onClick={() => setProj(!proj)} aria-pressed={proj}>
+            {proj ? 'خروج من وضع العرض' : 'وضع العرض'}
+          </button>
+        </div>
         <div className="gp-done">
           <div className="gp-score-ring" style={{ '--pct': `${pct}%` }}>
             <div className="gp-score-in">
@@ -149,11 +163,17 @@ export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false
   const timerPct = round.settings.timer ? Math.max(0, (left / round.settings.timer) * 100) : 100;
 
   return (
-    <div className="gp" style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
+    <div className={'gp' + (proj ? ' gp-proj' : '')} style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
+      <div className="gp-tools">
+        <button className="gp-proj-btn" type="button" onClick={() => setProj(!proj)} aria-pressed={proj}>
+          {proj ? 'خروج من وضع العرض' : 'وضع العرض'}
+        </button>
+        <SpeakButton text={current?.prompt || round.title || ''} label="اسمع السؤال" pill />
+      </div>
       <div className="gp-bar">
         <div className="gp-progress"><i style={{ width: `${((idx + (locked ? 1 : 0)) / items.length) * 100}%` }} /></div>
         <div className="gp-stats">
-          <span className="gp-chip">{num(idx + 1)} / {num(items.length)}</span>
+          <span className="gp-chip">{num(idx + 1)} {t.of} {num(items.length)}</span>
           <span className="gp-chip">{t.points}: {num(score)}</span>
           {round.settings.timer ? <span className={'gp-chip' + (left <= 5 ? ' warn' : '')}>{num(left)}{lang === 'en' ? 's' : 'ث'}</span> : null}
         </div>

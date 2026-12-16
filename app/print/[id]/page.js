@@ -118,6 +118,25 @@ export default async function PrintPage({ params }) {
           </>
         )}
 
+        {gen.kind === 'doc' && (
+          <>
+            {o.intro && <p className="dim">{o.intro}</p>}
+            {(o.sections || []).map((sec, i) => (
+              <div key={i}>
+                <h2>{sec.heading}</h2>
+                <ul>{(sec.lines || []).map((l, j) => <li key={j}>{l}</li>)}</ul>
+              </div>
+            ))}
+            {!!(o.answers || []).length && (
+              <>
+                <div className="page-break" />
+                <h2>الإجابات النموذجية</h2>
+                <ol>{o.answers.map((a, i) => <li key={i}>{a}</li>)}</ol>
+              </>
+            )}
+          </>
+        )}
+
         {gen.kind === 'game' && (
           <>
             <h2>محتوى اللعبة</h2>

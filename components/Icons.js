@@ -28,4 +28,6 @@ const PATHS = {
   send: <><path d="M20 12H5" /><path d="m11 6-6 6 6 6" /></>,
   spark: <><path d="M12 4l1.8 4.7L18.5 10l-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.3Z" /></>,
   dot: <circle cx="12" cy="12" r="4" />,
+  clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
+  users: <><circle cx="9" cy="9" r="3" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><path d="M16 6.5a3 3 0 0 1 0 6" /><path d="M17.5 19a5.5 5.5 0 0 0-2-4.2" /></>,
 };

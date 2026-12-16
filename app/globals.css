@@ -1291,3 +1291,116 @@ input[type="file"]::file-selector-button { background: var(--pink-50); color: va
 [data-theme="dark"] .lp-tool, [data-theme="dark"] .lp-step-card, [data-theme="dark"] .lp-mini { background: #1B1219; border-color: #33242D; }
 [data-theme="dark"] .lp-tool-title, [data-theme="dark"] .lp-h2, [data-theme="dark"] .lp-h1 { color: var(--ink); }
 [data-theme="dark"] .lp-section-alt { background: #161016; border-color: #33242D; }
+
+/* ===========================================================
+   وضع الفصل — المؤقّت واختيار الطالب وتقسيم المجموعات
+   كل ده على الجهاز، مفيش أي طلب للسيرفر
+   =========================================================== */
+.cls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--s4); margin-bottom: var(--s4); }
+.cls-card { padding: var(--s4); }
+.cls-row { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s3); }
+.cls-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+/* المؤقّت: أرقام كبيرة تبان من آخر الفصل */
+.cls-clock {
+  font-size: clamp(44px, 9vw, 76px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 1px;
+  color: var(--pink);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  padding: var(--s3) 0 var(--s2);
+  transition: color .2s ease;
+}
+.cls-clock.warn { color: var(--warn); }
+.cls-clock.done { color: var(--err); }
+.cls-bar { height: 8px; background: var(--line-2); border-radius: var(--r-full); overflow: hidden; }
+.cls-bar > i { display: block; height: 100%; background: var(--pink); border-radius: var(--r-full); transition: width .9s linear; }
+
+/* اختيار الطالب */
+.cls-pick {
+  font-size: clamp(22px, 4vw, 34px);
+  font-weight: 800;
+  color: var(--ink);
+  text-align: center;
+  padding: var(--s4) var(--s2);
+  border: 1.5px dashed var(--line);
+  border-radius: var(--r);
+  background: var(--pink-50);
+  min-height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cls-pick-sub { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+
+/* المجموعات */
+.cls-groups { display: grid; gap: var(--s2); margin-top: var(--s3); }
+.cls-group { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; background: var(--bg); }
+.cls-group-h { font-size: 12px; font-weight: 700; color: var(--pink-600); margin-bottom: 4px; }
+.cls-group-names { font-size: 13.5px; color: var(--ink-2); line-height: 1.9; }
+
+/* الأسماء */
+.cls-names { min-height: 132px; resize: vertical; line-height: 1.9; font-size: 13.5px; }
+
+/* ---------- وضع العرض للعبة: شاشة كبيرة للمعلم ---------- */
+.gp-proj { position: fixed; inset: 0; z-index: 60; border-radius: 0; padding: var(--s5); overflow: auto; }
+.gp-proj .gp-stage { width: 100%; max-width: 1240px; margin: 0 auto; }
+.gp-proj .gp-q { width: 100%; max-width: 1200px; margin: 0 auto; }
+.gp-proj .gp-prompt { font-size: clamp(26px, 3.4vw, 54px); line-height: 1.5; }
+.gp-proj .gp-opt { font-size: clamp(17px, 1.8vw, 26px); padding: 18px 20px; }
+.gp-proj .gp-tf-btn { font-size: clamp(22px, 2.6vw, 40px); padding: 26px 40px; }
+.gp-proj .gp-tile { font-size: clamp(15px, 1.5vw, 22px); padding: 16px 18px; }
+.gp-proj .gp-chip { font-size: 14px; padding: 6px 12px; }
+.gp-proj .gp-title { font-size: clamp(30px, 3.6vw, 56px); }
+.gp-proj .gp-hint, .gp-proj .gp-kicker { font-size: 13px; }
+.speak-btn.pill {
+  width: auto; height: 34px; padding: 0 12px;
+  display: inline-flex; align-items: center; gap: 6px;
+  font: inherit; font-size: 12.5px; font-weight: 700; white-space: nowrap;
+}
+.speak-btn.pill span { line-height: 1; }
+.cls-wide { grid-column: 1 / -1; }
+.gp-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.gp-proj-btn {
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+  padding: 7px 12px; border-radius: var(--r-full);
+  border: 1px solid rgba(0,0,0,.12); background: rgba(255,255,255,.92); color: var(--pink-600);
+}
+.gp-proj-btn[aria-pressed="true"] { background: var(--pink); color: #fff; border-color: var(--pink); }
+
+@media (max-width: 520px) {
+  .cls-clock { font-size: 56px; }
+  .gp-proj { padding: var(--s3); }
+  .gp-tools { position: static; justify-content: flex-start; margin-bottom: 6px; }
+}
+
+/* ===========================================================
+   مكتبة الأوامر — كروت جمل جاهزة تتنسخ
+   =========================================================== */
+.pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s3); }
+.pl-card { padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.pl-body {
+  margin: 0; font-size: 13px; line-height: 2; color: var(--ink-2);
+  background: var(--pink-50); border: 1px solid var(--line-2); border-radius: var(--r-sm);
+  padding: 10px 12px; white-space: pre-wrap; word-break: break-word;
+}
+
+/* ===========================================================
+   خطة المنهج — جدول الأسابيع وهيكل الحصة
+   =========================================================== */
+.plan-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13.5px; }
+.plan-table th, .plan-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: start; vertical-align: top; }
+.plan-table th { background: var(--pink-50); color: var(--pink-600); font-size: 12.5px; font-weight: 700; }
+.plan-table td:first-child { width: 84px; color: var(--muted); }
+.plan-table tr.empty td { color: var(--muted-2); background: var(--bg); }
+
+@media print {
+  .no-print, .sidebar, .tabbar { display: none !important; }
+  .app-frame { display: block !important; }
+  .body { max-width: none !important; padding: 0 !important; }
+  .card { border: none !important; box-shadow: none !important; padding: 0 !important; }
+  .plan-table th { background: #fff !important; color: #000 !important; }
+  .plan-table th, .plan-table td { border-color: #999 !important; }
+}

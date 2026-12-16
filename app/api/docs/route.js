@@ -1,0 +1,103 @@
+import { NextResponse } from 'next/server';
+import { createClient, getCurrentUser } from '@/lib/supabase/server';
+import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
+import { runJSON } from '@/lib/ai';
+import { isFallback, unavailableBody } from '@/lib/ai/guard';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { DOC_IDS, docPrompt, normalizeDoc, docsNote } from '@/lib/docs';
+
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+
+// مستند صفّي واحد: تذكرة خروج، رسالة لولي أمر، روبرك، أو ورقة عمل سريعة.
+// كل مستند بياخد توليد واحد بس، وبيتحفظ في «أعمالي» عشان يتصدّر ويتعتمد.
+export async function POST(request) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
+
+  let body = {};
+  try { body = await request.json(); } catch { return NextResponse.json({ error: 'طلب غير صالح' }, { status: 400 }); }
+
+  const type = String(body.docType || '').trim();
+  if (!DOC_IDS.includes(type)) return NextResponse.json({ error: 'نوع المستند غير معروف' }, { status: 400 });
+
+  const lesson = String(body.lesson || '').trim();
+  const subject = body.subject || null;
+  const grade = body.grade || null;
+  if (!lesson) return NextResponse.json({ error: 'اكتب الدرس أو الموضوع الأول' }, { status: 400 });
+
+  const supabase = await createClient();
+
+  let ctx = null;
+  try {
+    const curriculum = await resolveCurriculum(supabase, { subject, grade, curriculumId: body.curriculumId || null });
+    if (curriculum) {
+      const pages = await searchCurriculum(supabase, { curriculumId: curriculum.id, query: lesson, limit: 4 });
+      if (pages.length) ctx = { pages: pages.map((p) => ({ ...p, curriculum_title: curriculum.title })), curriculumId: curriculum.id };
+    }
+  } catch { ctx = null; }
+
+  const quota = await checkRateLimit(supabase, 'generate');
+  if (!quota.allowed) {
+    return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
+  }
+
+  const prompt = docPrompt(type, { lesson, subject, grade, ctx, notes: body.notes });
+  let result;
+  try {
+    result = await runJSON({ kind: 'doc', prompt, params: { lesson, subject, grade } });
+  } catch (e) {
+    if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
+    throw e;
+  }
+
+  const output = normalizeDoc(result.data, type, { lesson, subject, grade });
+  if (isFallback(result) || !output) {
+    console.error('[afaq] مستند مرفوض:', result.model, JSON.stringify(result.data || {}).slice(0, 200));
+    return NextResponse.json({
+      error: 'المستند مطلعش صالح، فمش هتحفظه في أعمالك. جرّب تاني، أو زوّد سطر في الملاحظات.',
+      warning: result.warning || null,
+    }, { status: 503 });
+  }
+
+  const grounded = Boolean(ctx);
+  const warning = docsNote(grounded) || result.warning || null;
+
+  const row = {
+    user_id: user.id,
+    kind: 'doc',
+    title: output.title,
+    subject,
+    grade,
+    curriculum_id: ctx?.curriculumId || null,
+    inputs: { docType: type, lesson, subject, grade },
+    output,
+    sources: [],
+    model: result.model,
+    warning,
+  };
+
+  let { data: saved, error } = await supabase.from('generations').insert(row).select('id').single();
+  if (error && /warning/i.test(error.message)) {
+    const { warning: _w, ...legacy } = row;
+    ({ data: saved, error } = await supabase.from('generations').insert(legacy).select('id').single());
+  }
+  if (error) {
+    console.error('[afaq] doc insert:', error.message);
+    const needsSql = /check constraint|violates check|kind/i.test(error.message);
+    return NextResponse.json({
+      error: needsSql
+        ? 'التخزين لسه مش عارف نوع «مستند صفّي». شغّل خطوة الـSQL اللي في آخر باتش v54 في محرر SQL في Supabase، وبعدها جرّب تاني.'
+        : 'المستند اتولد بس ماقدرتش أحفظه: ' + error.message,
+    }, { status: 500 });
+  }
+
+  return NextResponse.json({
+    id: saved?.id || null,
+    title: output.title,
+    output,
+    warning,
+    grounded,
+    provider: result.provider,
+  });
+}

@@ -46,7 +46,39 @@ export default function GenerationView({ gen, shareToken = null }) {
       {gen.kind === 'game' && <GameView out={out} id={gen.id} shareToken={shareToken} />}
       {gen.kind === 'worksheet' && <WorksheetView out={out} showAnswers={showAnswers} setShowAnswers={setShowAnswers} />}
       {gen.kind === 'simplify' && <SimplifyView out={out} />}
+      {gen.kind === 'doc' && <DocView out={out} showAnswers={showAnswers} setShowAnswers={setShowAnswers} />}
 
+    </div>
+  );
+}
+
+// مستند صفّي: أقسام وسطور، والإجابات تظهر وتختفي بزرار
+function DocView({ out, showAnswers, setShowAnswers }) {
+  const sections = out.sections || [];
+  const answers = out.answers || [];
+  return (
+    <div className="card">
+      {out.intro && <p className="help" style={{ marginTop: 0 }}>{out.intro}</p>}
+      {sections.map((s, i) => (
+        <div key={i} style={{ marginTop: i ? 14 : 0 }}>
+          <div className="sec-title">{s.heading}</div>
+          <ul style={{ margin: '6px 0 0', paddingInlineStart: 18, lineHeight: 2 }}>
+            {(s.lines || []).map((l, j) => <li key={j}>{l}</li>)}
+          </ul>
+        </div>
+      ))}
+      {answers.length > 0 && (
+        <div style={{ marginTop: 14 }}>
+          <button type="button" className="chip" onClick={() => setShowAnswers && setShowAnswers(!showAnswers)}>
+            {showAnswers ? 'اخفي الإجابات' : 'وريني الإجابات'}
+          </button>
+          {showAnswers && (
+            <ol style={{ margin: '8px 0 0', paddingInlineStart: 18, lineHeight: 2 }}>
+              {answers.map((a, i) => <li key={i}>{a}</li>)}
+            </ol>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -193,7 +193,7 @@ create unique index if not exists curriculum_pages_unique_idx
 create table if not exists public.generations (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
-  kind text not null check (kind in ('lesson', 'exam', 'game', 'worksheet', 'simplify')),
+  kind text not null check (kind in ('lesson', 'exam', 'game', 'worksheet', 'simplify', 'doc')),
   title text not null,
   subject text,
   grade text,
@@ -2037,5 +2037,14 @@ alter table public.curricula add column if not exists file_hash text;
 create index if not exists curricula_file_hash_idx
   on public.curricula (file_hash)
   where file_hash is not null;
+
+notify pgrst, 'reload schema';
+
+-- ===========================================================
+-- v49: حالة الاعتماد لكل مخرج
+-- عمود واحد بس على جدول موجود. من غير جدول جديد ومن غير أي صف بيتغير.
+-- آمن يتنفذ أكتر من مرة.
+-- ===========================================================
+alter table public.generations add column if not exists approved_at timestamptz;
 
 notify pgrst, 'reload schema';

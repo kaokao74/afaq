@@ -4,14 +4,16 @@ import { createClient } from '@/lib/supabase/server';
 import GenerationView from '@/components/GenerationView';
 import ShareBox from '@/components/ShareBox';
 import PrepPanel from '@/components/PrepPanel';
+import ExportBar from '@/components/ExportBar';
+import ApproveButton from '@/components/ApproveButton';
 
 export const dynamic = 'force-dynamic';
 
 export default async function WorkPage({ params }) {
   const { id } = await params;
   const supabase = await createClient();
-  const base = 'id, kind, title, subject, grade, output, sources, model, created_at';
-  const withPrep = `${base}, prep`;
+  const base = 'id, kind, title, subject, grade, output, sources, model, created_at, curriculum_id, inputs';
+  const withPrep = `${base}, prep, approved_at`;
 
   // بنجرّب بالأعمدة الجديدة الأول، ولو السكيما قديمة بنرجع للأساسي
   let { data: gen } = await supabase.from('generations').select(`${withPrep}, warning`).eq('id', id).maybeSingle();
@@ -56,15 +58,23 @@ export default async function WorkPage({ params }) {
           </div>
         )}
         {gen.warning && <div className="err mb12">{gen.warning}</div>}
+        {gen.kind === 'lesson' && (
+          <Link
+            className="btn"
+            style={{ display: 'block', textAlign: 'center', marginBottom: 10 }}
+            href={`/pack?lesson=${encodeURIComponent((gen.inputs && gen.inputs.lesson) || gen.title || '')}&subject=${encodeURIComponent(gen.subject || '')}&grade=${encodeURIComponent(gen.grade || '')}&curriculumId=${encodeURIComponent(gen.curriculum_id || '')}&auto=1`}
+          >
+            حزمة الدرس كاملة: عرض + امتحان + لعبة + ورقة عمل
+          </Link>
+        )}
         <GenerationView gen={viewGen} shareToken={activeShare?.token || null} />
         {gen.kind === 'lesson' && <PrepPanel generationId={gen.id} initialPrep={gen.prep || null} />}
         <div style={{ flex: 1, minHeight: 16 }} />
         <ShareBox genId={gen.id} kind={gen.kind} shares={shares || []} />
-        <div style={{ display: 'flex', gap: 10, paddingBottom: 8 }}>
-          <a href={`/api/export/docx?id=${gen.id}`} className="btn" style={{ flex: 1 }}>تحميل Word</a>
-          <Link href={`/print/${gen.id}`} target="_blank" className="btn ghost" style={{ flex: 1 }}>طباعة / PDF</Link>
-          <a href={`/api/export/pptx?id=${gen.id}`} className="btn ghost" style={{ flex: 1 }}>PowerPoint</a>
+        <div style={{ marginBottom: 10 }}>
+          <ApproveButton id={gen.id} approvedAt={gen.approved_at || null} />
         </div>
+        <ExportBar id={gen.id} kind={gen.kind} />
         <div className="help" style={{ textAlign: 'center', paddingBottom: 12 }}>
           Word بينزل .docx، وPowerPoint بينزل عرض .pptx جاهز للتعديل.
           PDF بيفتح صفحة طباعة، اختار من نافذة الطباعة «حفظ كـPDF».

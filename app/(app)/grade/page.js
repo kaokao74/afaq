@@ -1,4 +1,5 @@
 'use client';
+import { toCsv, gradesTable } from '@/lib/export/csv';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ar } from '@/lib/format';
@@ -63,6 +64,24 @@ export default function GradePage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  // CSV للفصل كله: بيتبني على الجهاز، مفيش أي طلب للسيرفر
+  function downloadCsv() {
+    const table = gradesTable(result);
+    if (!table) return;
+    try {
+      const csv = toCsv(table.header, table.rows);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `grading-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch { /* لو المتصفح منع التنزيل، الجدول لسه على الشاشة */ }
   }
 
   return (
@@ -147,7 +166,10 @@ export default function GradePage() {
           <div className="card">
             <div className="row-between mb8">
               <div className="h">نتيجة الدفعة</div>
-              {result.average != null && <span className="pill">متوسط الفصل {ar(result.average)}٪</span>}
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                {result.average != null && <span className="pill">متوسط الفصل {ar(result.average)}٪</span>}
+                <button type="button" className="btn sm ghost" onClick={downloadCsv}>نزّل CSV للفصل</button>
+              </div>
             </div>
 
             <div className="grade-table">
@@ -175,7 +197,10 @@ export default function GradePage() {
                               <span className={'grade-verdict ' + v.cls}>{v.label}</span>
                               <span className="grade-q">س{ar(a.q)}</span>
                               <span className="grade-given">{a.given || '—'}</span>
-                              {a.note && <span className="grade-note">{a.note}</span>}
+                              {typeof a.points === 'number' && a.points !== 1 && (
+                                <span className="grade-note">درجة السؤال {ar(a.points)}</span>
+                              )}
+                              {(a.why || a.note) && <span className="grade-note">{a.why || a.note}</span>}
                             </div>
                           );
                         })}

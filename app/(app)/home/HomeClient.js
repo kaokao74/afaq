@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { usePrefs } from '@/lib/usePrefs';
 import Icon from '@/components/Icons';
 import { GRADES, SUBJECTS } from '@/lib/format';
+import { resumeCards, packResume } from '@/lib/home';
+import UsageBar from '@/components/UsageBar';
 
 const TOOLS = [
   { href: '/lesson', icon: 'lesson', title: 'تحضير درس', sub: 'خطة كاملة بالدقايق' },
@@ -14,9 +16,15 @@ const TOOLS = [
   { href: '/grade', icon: 'exam', title: 'تصحيح أوراق', sub: 'درجة لكل طالب' },
   { href: '/stories', icon: 'bulb', title: 'حكاية متحركة', sub: 'مشاهد متحركة للحصة' },
   { href: '/video', icon: 'video', title: 'فيديو شرح', sub: 'شرح بالصوت والصورة' },
+  { href: '/classroom', icon: 'clock', title: 'وضع الفصل', sub: 'مؤقّت واختيار طالب ومجموعات' },
+  { href: '/prompts', icon: 'spark', title: 'مكتبة الأوامر', sub: 'جمل جاهزة تنسخها للمساعد' },
+  { href: '/docs', icon: 'worksheet', title: 'مستندات صفّية', sub: 'تذكرة خروج، رسالة، روبرك' },
+  { href: '/plan', icon: 'book', title: 'خطة المنهج', sub: 'توزيع الترم وهيكل الحصة' },
 ];
 
-export default function HomeClient({ name, isAdmin }) {
+export default function HomeClient({ name, isAdmin, recent = [], packSource = null }) {
+  const cards = resumeCards(recent, 3);
+  const resume = packResume(packSource);
   const [prefs, save] = usePrefs();
   // بنعرض الاسم كامل (أول كلمتين كتير) بدل ما نقصّه عند أول مسافة
   const first = (name || '').trim().split(/\s+/).slice(0, 2).join(' ');
@@ -57,6 +65,40 @@ export default function HomeClient({ name, isAdmin }) {
             </div>
           </div>
         </div>
+
+        <UsageBar />
+
+        {(cards.length > 0 || resume) && (
+          <div style={{ margin: '22px 0 4px' }}>
+            <div className="between" style={{ marginBottom: 10 }}>
+              <h2 className="h" style={{ fontSize: 16 }}>فين وصلت</h2>
+              <Link href="/works" className="muted fs12">كل أعمالي</Link>
+            </div>
+            {resume && (
+              <Link href={resume.href} className="card between" style={{ padding: 14, marginBottom: 10, textDecoration: 'none', gap: 10, flexWrap: 'wrap' }}>
+                <div style={{ minWidth: 200 }}>
+                  <div className="h" style={{ fontSize: 14.5 }}>كمّل حزمة: {resume.lesson}</div>
+                  <div className="help" style={{ marginTop: 2 }}>الجاهز بيتخدم من المخزن، والناقص بس اللي بيتولّد.</div>
+                </div>
+                <span className="btn sm">افتح الحزمة</span>
+              </Link>
+            )}
+            {cards.length > 0 && (
+              <div className="grid-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
+                {cards.map((c) => (
+                  <Link key={c.id} href={c.href} className="card" style={{ padding: 12, textDecoration: 'none' }}>
+                    <div className="between" style={{ gap: 8 }}>
+                      <span className="muted fs12">{c.kindAr}</span>
+                      <span className={c.approved ? 'chip sm on' : 'chip sm'}>{c.approved ? 'معتمد' : 'مسودة'}</span>
+                    </div>
+                    <div style={{ fontWeight: 700, fontSize: 13.5, marginTop: 6 }}>{c.title}</div>
+                    <div className="help" style={{ margin: '2px 0 0' }}>{[c.subject, c.grade].filter(Boolean).join(' · ')}</div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="between" style={{ margin: '24px 0 10px' }}>
           <h2 className="h" style={{ fontSize: 16 }}>أدوات التحضير</h2>

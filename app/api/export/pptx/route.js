@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { buildPptx, slidesFromLesson, deckFromScript } from '@/lib/export/pptx';
+import { localSections } from '@/lib/export/slides-local';
+import { lessonKey, contentHash, getPrepared } from '@/lib/prebuild';
+import { searchCurriculum } from '@/lib/retrieval';
+import { looksLikeDemoPayload } from '@/lib/ai/demo-detect';
 import { buildDeck } from '@/lib/deck';
 import { normalizeGeneration } from '@/lib/questions';
-import { getOrCreateScript } from '@/lib/lesson-script';
-import { requireJSON, unavailableBody } from '@/lib/ai/guard';
-import { slidesPrompt } from '@/lib/ai/prompts';
-import { checkRateLimit } from '@/lib/rate-limit';
-import { contentOf } from '@/lib/deck-content';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -22,7 +21,7 @@ export async function GET(request) {
   const supabase = await createClient();
   const { data: gen } = await supabase
     .from('generations')
-    .select('id, kind, title, subject, grade, output, user_id, curriculum_id')
+    .select('id, kind, title, subject, grade, output, user_id, curriculum_id, inputs')
     .eq('id', id)
     .maybeSingle();
   if (!gen) return new Response('المخرج مش موجود', { status: 404 });
@@ -32,57 +31,50 @@ export async function GET(request) {
   const date = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
   const meta = { teacher: user.fullName, school: user.school, date };
 
-  let deck = null;
+  // ===========================================================
+  // التصدير مش توليد: مفيش أي نداء للموديل هنا خالص.
+  // ١) عرض متجهز في المخزن لنفس الدرس (لو موجود)
+  // ٢) نص شرح متخزن من قبل (كاش فقط، مش بنولّد)
+  // ٣) شرائح مبنية من نص المخرج نفسه — مجانية وفورية
+  // ===========================================================
+  let sections = null;
 
-  // خطة الدرس: بنستخدم نفس نص الشرح اللي الفيديو بيستخدمه (نداء واحد للاتنين)
-  // — العرض بيبقى اللي المعلم يشرح منه، والملاحظات فيها كلامه بالحرف.
-  if (gen.kind === 'lesson') {
-    const quota = await checkRateLimit(supabase, 'generate');
-    let scriptSlides = null;
+  if (gen.curriculum_id) {
     try {
-      ({ slides: scriptSlides } = await getOrCreateScript(supabase, gen, { allowCache: quota.allowed }));
+      const key = lessonKey(gen.inputs?.lesson || gen.title || '');
+      const srcPages = await searchCurriculum(supabase, { curriculumId: gen.curriculum_id, query: gen.inputs?.lesson || gen.title || '', limit: 5 });
+      const prepared = await getPrepared(supabase, {
+        curriculumId: gen.curriculum_id, lessonKey: key, kind: 'deck', hash: contentHash(srcPages),
+      });
+      if (prepared?.payload?.slides?.length) {
+        sections = prepared.payload.slides.map((sl) => ({ title: sl.title, bullets: sl.bullets, notes: sl.notes }));
+      }
     } catch (e) {
-      if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
-      throw e;
-    }
-    if (scriptSlides?.length) {
-      deck = deckFromScript(scriptSlides, { title: gen.title, subject: gen.subject, grade: gen.grade });
+      console.error('[afaq] pptx prepared lookup:', e.message);
     }
   }
 
-  if (!deck || !deck.slides.length) {
-    // باقي الأنواع: نداء موديل واحد لكل نص السلايدات
-    const quota = await checkRateLimit(supabase, 'generate');
-    if (!quota.allowed) {
-      return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
+  if (!sections && gen.kind === 'lesson') {
+    // كاش نص الشرح بس — لو مش موجود، مبنولّدش
+    const { data: cachedScript } = await supabase
+      .from('lesson_scripts')
+      .select('slides')
+      .eq('generation_id', gen.id)
+      .maybeSingle();
+    const slides = cachedScript?.slides;
+    if (Array.isArray(slides) && slides.length && !looksLikeDemoPayload(slides)) {
+      const fromScript = deckFromScript(slides, { title: gen.title, subject: gen.subject, grade: gen.grade });
+      if (fromScript?.slides?.length) {
+        sections = fromScript.slides.map((sl) => ({ title: sl.title, bullets: sl.bullets, notes: sl.notes }));
+      }
     }
-    let data;
-    try {
-      ({ data } = await requireJSON({
-      kind: 'slides',
-      prompt: slidesPrompt({
-        kind: gen.kind,
-        title: gen.title,
-        subject: gen.subject,
-        grade: gen.grade,
-        content: contentOf(gen.kind, o),
-      }),
-      params: { title: gen.title, subject: gen.subject, grade: gen.grade },
-      }));
-    } catch (e) {
-      if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
-      throw e;
-    }
-    deck = {
-      title: data?.title || gen.title,
-      subtitle: [gen.subject, gen.grade].filter(Boolean).join(' · '),
-      slides: Array.isArray(data?.slides) ? data.slides : [],
-    };
   }
 
-  if (!deck.slides.length) {
-    return NextResponse.json({ error: 'ماحصلش تجهيز سلايدات، جرّب تاني' }, { status: 500 });
+  if (!sections || !sections.length) {
+    sections = localSections({ kind: gen.kind, output: o, title: gen.title, subject: gen.subject, grade: gen.grade });
   }
+
+  const deck = { title: gen.title, slides: sections };
 
   const full = buildDeck({
     title: deck.title || gen.title,

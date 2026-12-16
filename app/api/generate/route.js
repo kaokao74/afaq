@@ -111,6 +111,8 @@ export async function POST(request) {
   if (!KINDS.includes(kind)) return NextResponse.json({ error: 'نوع المخرج غير معروف' }, { status: 400 });
 
   const inputs = body.inputs || {};
+  // force = المعلم طلب يعيد المخرج ده من جديد (تجديد مخرج واحد في الحزمة)
+  const force = Boolean(body.force || inputs.force);
   const subject = inputs.subject || null;
   const grade = inputs.grade || null;
   const topic = inputs.lesson || inputs.concept || '';
@@ -144,9 +146,10 @@ export async function POST(request) {
   const hash = contentHash(pages);
   // المواصفات (عدد الأسئلة، نوع اللعبة…) جزء من المفتاح:
   // امتحان متجهز على ٦ أسئلة مابيتخدمش طلب ٢٠ سؤال
-  const { lesson: _l, concept: _c, subject: _s, grade: _g, curriculumId: _ci, title: _t, ...specInputs } = inputs;
+  const { lesson: _l, concept: _c, subject: _s, grade: _g, curriculumId: _ci, title: _t, pack: _p, packKind: _pk, force: _f, ...specInputs } = inputs;
   const spec = specHash(specInputs);
-  const prepared = await getPrepared(supabase, { curriculumId: curriculum.id, lessonKey: key, kind, hash, spec });
+  // في التجديد بنتخطى المخزون عمدًا: المعلم عايز نسخة تانية، مش نفس اللي مش عاجبه
+  const prepared = force ? null : await getPrepared(supabase, { curriculumId: curriculum.id, lessonKey: key, kind, hash, spec });
   if (prepared) {
     const cachedOutput = { ...prepared.payload, _srcv: SRC_V };
     const cachedTitle = prepared.title || cachedOutput.title || `${topic} — ${subject || ''}`;

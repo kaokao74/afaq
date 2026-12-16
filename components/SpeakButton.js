@@ -4,7 +4,7 @@ import { speakText, speechSupport } from '@/lib/speech';
 
 // زرار «اسمع الرد»
 // mode = 'gemini' → الصوت من السيرفر (صوت طبيعي)، وإلا أصوات الجهاز
-export default function SpeakButton({ text, mode = 'browser', label = 'اسمع' }) {
+export default function SpeakButton({ text, mode = 'browser', label = 'اسمع', pill = false }) {
   const [speaking, setSpeaking] = useState(false);
   const [supported, setSupported] = useState(true);
   const audioRef = useRef(null);
@@ -61,7 +61,7 @@ export default function SpeakButton({ text, mode = 'browser', label = 'اسمع'
   return (
     <button
       type="button"
-      className={`speak-btn ${speaking ? 'on' : ''}`}
+      className={`speak-btn${pill ? ' pill' : ''}${speaking ? ' on' : ''}`}
       onClick={play}
       aria-label={speaking ? 'وقّف القراءة' : 'اسمع الرد'}
       title={speaking ? 'وقّف القراءة' : 'اسمع الرد'}
