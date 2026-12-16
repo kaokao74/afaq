@@ -6,7 +6,7 @@ import {
   lessonPrompt, examPrompt, gamePrompt, worksheetPrompt, simplifyPrompt, examTopUpPrompt, rewriteNumbersPrompt,
 } from '@/lib/ai/prompts';
 import { buildGameHtml } from '@/lib/game-html';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, refundRateLimit } from '@/lib/rate-limit';
 import { ar } from '@/lib/format';
 import { normalizeTf } from '@/lib/questions';
 import { cleanExam, droppedMessage, missingCounts, shortExamMessage, topUpExam, dedupeIdeas } from '@/lib/exam-quality';
@@ -221,6 +221,8 @@ export async function POST(request) {
   if (!quota.allowed) {
     return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
   }
+  // المحاولة اتخصمت من الحصة وقت الفحص؛ لو الموديل ماردّش بترجع للمعلم
+  const refund = () => refundRateLimit(supabase, 'generate');
 
   let prompt;
   switch (kind) {
@@ -364,6 +366,7 @@ export async function POST(request) {
         warning: approxWarning,
       }).select('id').single();
       if (!approxErr && savedApprox?.id) {
+        await refund();
         return NextResponse.json({
           id: savedApprox.id,
           title: approxTitle,
@@ -385,6 +388,7 @@ export async function POST(request) {
     const message = others.length
       ? `الخدمة مشغولة دلوقتي، وحصتك اليومية لسه فيها. عندنا مخرجات جاهزة لنفس الدرس: ${others.map((o) => o.kind_ar).join('، ')}.`
       : 'الخدمة مشغولة دلوقتي، وحصتك اليومية لسه فيها. جرّب تاني بعد شوية.';
+    await refund();
     return NextResponse.json({
       error: message,
       warning: result.warning || null,
@@ -429,6 +433,7 @@ export async function POST(request) {
 
   if (error) {
     console.error('generations insert failed:', error.message);
+    await refund();
     return NextResponse.json({ error: 'المخرج اتولد بس ماقدرتش أحفظه: ' + error.message }, { status: 500 });
   }
 

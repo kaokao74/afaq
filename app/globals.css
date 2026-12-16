@@ -888,6 +888,13 @@ button { cursor: pointer; }
 .story-dots { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }
 .story-dot { width: 9px; height: 9px; border-radius: 50%; border: 0; background: #EAD6DF; cursor: pointer; padding: 0; }
 .story-dot.on { background: var(--pink); width: 22px; border-radius: 999px; }
+.story-line { margin-top: 10px; font-size: 13px; line-height: 1.9; color: var(--ink-2); background: #FFF7FA; border-right: 3px solid var(--pink-200, #F6C6D8); border-radius: 10px; padding: 8px 12px; }
+.story-ask { margin-top: 10px; background: var(--pink-50); border-radius: 12px; padding: 10px 14px; }
+.story-q { font-size: 14px; font-weight: 700; color: var(--pink-600); line-height: 1.9; }
+.story-ask .chip { margin-top: 8px; }
+.story-a { margin-top: 8px; font-size: 13px; line-height: 1.9; color: var(--ink); }
+.story-word { margin-top: 10px; font-size: 13px; color: var(--pink-600); font-weight: 700; }
+[data-theme="dark"] .story-line, [data-theme="dark"] .story-ask, [data-theme="dark"] .story-word { background: var(--pink-50); color: var(--ink-2); }
 .story-moral { margin-top: 12px; background: var(--pink-50); border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 700; color: var(--pink-600); }
 .ss-sun { animation: ssPulse 3s ease-in-out infinite; transform-origin: center; }
 .ss-tree { animation: ssSway 4s ease-in-out infinite; transform-origin: bottom center; }

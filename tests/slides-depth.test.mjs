@@ -27,14 +27,27 @@ test('عدّ كلام المعلم الكامل والصورة', () => {
   assert.equal(d.complete, false, 'سلايد واحد بس فيه كلام كامل');
 });
 
+test('سلايد غلاف من غير كلام معلم = مش مكتمل', () => {
+  const part = { slides: [
+    { layout: 'cover', title: 'x' },
+    { layout: 'bullets', title: 'أ', bullets: ['1'], notes: long },
+    { layout: 'bullets', title: 'ب', bullets: ['2'], notes: long },
+  ] };
+  const d = normalizeSlides(part);
+  assert.equal(d.withNotes, 2);
+  assert.equal(d.withNotesAll, 2, 'الغلاف بيتحسب في عدّ كل السلايدات');
+  assert.equal(d.complete, false, 'الغلاف من غير كلام معلم');
+});
+
 test('عرض كل سلايداته فيها كلام معلم = مكتمل', () => {
   const full = { slides: [
-    { layout: 'cover', title: 'x' },
+    { layout: 'cover', title: 'x', notes: long },
     { layout: 'bullets', title: 'أ', bullets: ['1'], notes: long },
     { layout: 'bullets', title: 'ب', bullets: ['2'], notes: long },
   ] };
   const d = normalizeSlides(full);
   assert.equal(d.withNotes, 2);
+  assert.equal(d.withNotesAll, 3);
   assert.equal(d.complete, true);
 });
 

@@ -2,9 +2,10 @@ import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { requireJSON, unavailableBody, looksLikeDemoPayload } from '@/lib/ai/guard';
 import { storyPrompt } from '@/lib/ai/prompts';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, refundRateLimit } from '@/lib/rate-limit';
 import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
 import { lessonKey, contentHash, getPrepared, savePrepared, resolveStory } from '@/lib/prebuild';
+import { normalizeStory } from '@/lib/story-depth';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -56,26 +57,27 @@ export async function POST(request) {
     data = r.data;
     warning = r.warning || null;
   } catch (e) {
+    await refundRateLimit(supabase, 'generate');
     if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
     throw e;
   }
 
-  const raw = Array.isArray(data?.scenes) ? data.scenes : [];
-  const scenes = raw
-    .map((s) => ({
-      text: String(s?.text || '').trim(),
-      scene: SCENES.includes(String(s?.scene || '')) ? String(s.scene) : 'sun',
-    }))
-    .filter((s) => s.text)
-    .slice(0, 8);
+  const depth = normalizeStory({ ...data, title: data?.title || topic });
+  const scenes = depth.scenes.slice(0, 8);
 
   if (!scenes.length) {
+    await refundRateLimit(supabase, 'generate');
     return NextResponse.json({
       error: warning || 'ماحصلش تجهيز الحكاية. جرّب تاني أو غيّر الموضوع.',
     }, { status: 502 });
   }
 
-  const story = { title: String(data?.title || topic).trim(), moral: String(data?.moral || '').trim(), scenes };
+  const story = { title: depth.title || topic, moral: depth.moral, scenes };
+  if (!depth.complete) {
+    const missing = scenes.filter((s) => !s.ask || !s.answer).length;
+    const line = `فيه ${missing} مشهد من غير سؤال تقييم. الحكاية اتحفظت، وتقدر تولّدها تاني عشان تكتمل.`;
+    warning = warning ? `${warning} ${line}` : line;
+  }
 
   let prebuilt = false;
   if (storyKey && storyHash) {

@@ -174,7 +174,7 @@ export default function PresentationsClient({ lessons = [] }) {
             {deck.subtitle && <div className="fs12 muted mb8">{deck.subtitle}</div>}
             {depth.contentCount > 0 && (
               <div className="fs11 muted mb8" style={{ lineHeight: 1.9 }}>
-                كلام المعلم موجود في {ar(depth.withNotes)} من {ar(depth.contentCount)} سلايد
+                كلام المعلم موجود في {ar(depth.withNotesAll)} من {ar(depth.total)} سلايد
                 {depth.avgNotesChars ? ` (متوسط ${ar(depth.avgNotesChars)} حرف للسلايد)` : ''}
                 {depth.withImages ? ` · فكرة صورة لـ${ar(depth.withImages)} سلايد` : ''}
                 {depth.complete ? '' : ' — فيه سلايد من غير كلام معلم كامل، جرّب تولّد تاني.'}

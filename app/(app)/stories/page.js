@@ -5,6 +5,7 @@ import { usePrefs } from '@/lib/usePrefs';
 import { GRADES, SUBJECTS, ar } from '@/lib/format';
 import StoryScene from '@/components/StoryScene';
 import { bidiDeep } from '@/lib/bidi';
+import { normalizeStory } from '@/lib/story-depth';
 
 // ===========================================================
 // حكاية متحركة من موضوع الدرس — نداء موديل واحد، والمشاهد بترسم بـSVG
@@ -17,6 +18,7 @@ export default function StoriesPage() {
   const [story, setStory] = useState(null);
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [showAns, setShowAns] = useState(false);
   const timer = useRef(null);
 
   useEffect(() => () => clearInterval(timer.current), []);
@@ -53,6 +55,7 @@ export default function StoriesPage() {
   }
 
   const scene = story?.scenes?.[idx];
+  const depth = story ? normalizeStory(story) : null;
 
   return (
     <>
@@ -97,23 +100,54 @@ export default function StoriesPage() {
               <div className="h">{story.title}</div>
               <span className="fs11 muted">مشهد {ar(idx + 1)} من {ar(story.scenes.length)}</span>
             </div>
+            {depth && (
+              depth.total > 0 && depth.withAsk === 0 ? (
+                <div className="fs11 mb8" style={{ color: '#B93263', lineHeight: 1.9 }}>
+                  الحكاية دي محفوظة بالشكل القديم: مشاهد من غير سؤال تقييم. اعملها تاني عشان كل مشهد يبقى معاه سؤال وإجابة.
+                </div>
+              ) : (
+                <div className="fs11 muted mb8">
+                  {ar(depth.withAsk)} من {ar(depth.total)} مشهد معاه سؤال تقييم
+                  {depth.words ? ` · ${ar(depth.words)} كلمة جديدة` : ''}
+                  {depth.complete ? '' : ' — فيه مشهد من غير سؤال، جرّب تولّد الحكاية تاني.'}
+                </div>
+              )
+            )}
 
             <div className="story-stage">
               {scene && <StoryScene scene={scene.scene} playing={playing || true} />}
             </div>
             <div className="story-text">{scene?.text}</div>
 
+            {scene?.teacherLine && (
+              <div className="story-line">قبل ما تقرا: {scene.teacherLine}</div>
+            )}
+
+            {scene?.ask && (
+              <div className="story-ask">
+                <div className="story-q">اسأل الطلبة: {scene.ask}</div>
+                <button className="chip" onClick={() => setShowAns((v) => !v)}>
+                  {showAns ? 'اخفي الإجابة' : 'اعرض الإجابة'}
+                </button>
+                {showAns && <div className="story-a">الإجابة: {scene.answer || 'مفيش إجابة محفوظة للمشهد ده.'}</div>}
+              </div>
+            )}
+
+            {scene?.word && (
+              <div className="story-word">كلمة جديدة: {scene.word} — {scene.wordMeaning}</div>
+            )}
+
             <div className="story-dots">
               {story.scenes.map((s, i) => (
-                <button key={i} className={'story-dot' + (i === idx ? ' on' : '')} onClick={() => { setIdx(i); setPlaying(false); }}
+                <button key={i} className={'story-dot' + (i === idx ? ' on' : '')} onClick={() => { setIdx(i); setPlaying(false); setShowAns(false); }}
                   aria-label={`مشهد ${ar(i + 1)}`} />
               ))}
             </div>
 
             <div className="deck-nav">
-              <button className="chip" onClick={() => { setIdx((i) => Math.max(0, i - 1)); setPlaying(false); }} disabled={idx === 0}>السابق</button>
+              <button className="chip" onClick={() => { setIdx((i) => Math.max(0, i - 1)); setPlaying(false); setShowAns(false); }} disabled={idx === 0}>السابق</button>
               <button className="chip" onClick={() => setPlaying((v) => !v)}>{playing ? 'وقّف' : 'شغّل تلقائي'}</button>
-              <button className="chip" onClick={() => { setIdx((i) => Math.min(story.scenes.length - 1, i + 1)); setPlaying(false); }} disabled={idx >= story.scenes.length - 1}>التالي</button>
+              <button className="chip" onClick={() => { setIdx((i) => Math.min(story.scenes.length - 1, i + 1)); setPlaying(false); setShowAns(false); }} disabled={idx >= story.scenes.length - 1}>التالي</button>
             </div>
 
             {story.moral && <div className="story-moral">الدرس المستفاد: {story.moral}</div>}

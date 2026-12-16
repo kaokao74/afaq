@@ -6,6 +6,7 @@ import { normalizeQuestions } from '@/lib/questions';
 import { isShortfallWarning } from '@/lib/exam-quality';
 import { normalizeLesson } from '@/lib/lesson-depth';
 import { normalizeExamDepth, examSummary, SKILL_AR } from '@/lib/exam-depth';
+import { normalizeGame } from '@/lib/game-depth';
 import { normalizeWorksheet, LEVEL_AR } from '@/lib/worksheet-depth';
 import Icon from '@/components/Icons';
 import { bidi, bidiDeep } from '@/lib/bidi';
@@ -280,7 +281,7 @@ function ExamView({ out, gen, showAnswers, setShowAnswers }) {
   const sum = examSummary(qs, gen?.inputs || {});
   const rows = sum.rows;
   const of = (have, need) => (need ? `${ar(have)} من ${ar(need)}` : ar(have));
-  const depth = normalizeExamDepth(out);
+  const depth = normalizeExamDepth({ ...out, questions: qs });
   return (
     <>
       <div className="card">
@@ -408,6 +409,7 @@ function GameView({ out, id, shareToken }) {
   // ٢) لعبة المعلم (من /api/games): output.spec بميكانيكية وأسئلة،
   //    وملهاش html — دي بتتفتح من لينك المشاركة /play/{token}
   const teacherGame = Boolean(out?.spec?.items?.length);
+  const g = normalizeGame(out || {});
   const openHref = teacherGame
     ? (shareToken ? `/play/${shareToken}` : null)
     : `/api/game/${id}`;
@@ -436,6 +438,33 @@ function GameView({ out, id, shareToken }) {
         )}
         <div className="help mt8">افتحها في تاب لوحده واعرضها على البروجيكتور.</div>
       </div>
+
+      {!teacherGame && g.howToPlay.length > 0 && (
+        <Section title="إزاي تلعبها">
+          <ol style={{ margin: 0, paddingInlineStart: 18, lineHeight: 2, fontSize: 13 }}>
+            {g.howToPlay.map((step, i) => <li key={i}>{step}</li>)}
+          </ol>
+          <div className="fs11 muted mt8" style={{ lineHeight: 1.9 }}>
+            فرق: {ar(g.teams)} · الوقت: {ar(g.minutes)} دقيقة · النقط الكلية: {ar(g.totalPoints)}
+            {g.materials.length ? ` · الأدوات: ${g.materials.join('، ')}` : ''}
+          </div>
+        </Section>
+      )}
+
+      {!teacherGame && !g.isMatch && g.questions.length > 0 && (
+        <Section title="مفتاح الإجابة">
+          {g.questions.map((q) => (
+            <div key={q.n} style={{ padding: '7px 0', borderBottom: '1px solid #F7E7EE' }}>
+              <div style={{ fontSize: 13, lineHeight: 1.9 }}><b>{ar(q.n)}.</b> {q.q}</div>
+              <div className="fs12" style={{ marginTop: 3 }}>
+                الإجابة: <b>{q.options[q.answer] || '—'}</b> · {ar(q.points)} نقطة
+                {q.page ? ` · صفحة ${ar(q.page)}` : ''}
+              </div>
+              {q.why && <div className="fs11 muted" style={{ marginTop: 2 }}>ليه: {q.why}</div>}
+            </div>
+          ))}
+        </Section>
+      )}
 
       {teacherGame ? (
         <Section title="الأسئلة">

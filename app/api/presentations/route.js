@@ -7,7 +7,7 @@ import { getOrCreateScript, normalizeScript } from '@/lib/lesson-script';
 import { deckFromScript } from '@/lib/export/pptx';
 import { buildDeck } from '@/lib/deck';
 import { contentOf } from '@/lib/deck-content';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, refundRateLimit } from '@/lib/rate-limit';
 import { lessonKey, contentHash, getPrepared, savePrepared } from '@/lib/prebuild';
 import { localSections } from '@/lib/export/slides-local';
 
@@ -122,7 +122,10 @@ async function handle(request) {
         }), SLIDES_MS, 'slides_timeout'));
       } catch (e) {
         // مفيش سلايدات حقيقية: بنقولها، ومش بنبني قالب ونقدمه كأنه الدرس
-        if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
+        if (e.code === 'ai_unavailable') {
+          await refundRateLimit(supabase, 'generate');
+          return NextResponse.json(unavailableBody(e), { status: 503 });
+        }
         throw e;
       }
       deck = {
@@ -147,6 +150,7 @@ async function handle(request) {
     }
 
     if (!deck?.slides?.length) {
+      await refundRateLimit(supabase, 'generate');
       return NextResponse.json({ error: 'ماحصلش تجهيز السلايدات، جرّب تاني.' }, { status: 502 });
     }
 
@@ -209,6 +213,7 @@ async function handle(request) {
       params: { lesson, subject, grade },
     }), SCRIPT_MS, 'script_timeout'));
   } catch (e) {
+    await refundRateLimit(supabase, 'generate');
     if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
     return NextResponse.json({
       error: 'الخدمة مشغولة دلوقتي، فالعرض ماجهزش. جرّب تاني بعد شوية.',
@@ -217,7 +222,10 @@ async function handle(request) {
   }
 
   const slides = normalizeScript(data, { title: lesson, subject, grade });
-  if (!slides) return NextResponse.json({ error: 'ماحصلش تجهيز السلايدات، جرّب تاني.' }, { status: 502 });
+  if (!slides) {
+    await refundRateLimit(supabase, 'generate');
+    return NextResponse.json({ error: 'ماحصلش تجهيز السلايدات، جرّب تاني.' }, { status: 502 });
+  }
 
   const raw = deckFromScript(slides, { title: lesson, subject, grade });
   const deck = buildDeck({

@@ -644,6 +644,33 @@ grant usage, select on all sequences in schema public to authenticated;
 grant execute on all functions in schema public to anon, authenticated;
 
 -- بعد إنشاء الجداول لازم PostgREST يعيد تحميل الـschema cache
+-- استرداد محاولة فاشلة: لو التوليد فشل، الحصة اليومية بترجع للمعلم.
+-- نفس عدّادين bump_rate_limit، بس بالطرح، ومش بتنزل تحت الصفر.
+drop function if exists public.refund_rate_limit(text);
+
+create or replace function public.refund_rate_limit(p_kind text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_day date := (now() at time zone 'utc')::date;
+begin
+  if auth.uid() is null then
+    return;
+  end if;
+
+  update public.rate_limits
+  set count = greatest(count - 1, 0)
+  where user_id = auth.uid() and day = v_day and kind = p_kind;
+
+  update public.rate_limits_global
+  set count = greatest(count - 1, 0)
+  where day = v_day and kind = p_kind;
+end;
+$$;
+
 notify pgrst, 'reload schema';
 
 -- لو كنت شغّلت نسخة قديمة من الملف ده قبل كده، السطر ده بيعيد
