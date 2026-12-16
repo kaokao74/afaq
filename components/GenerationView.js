@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ar, KIND_LABEL } from '@/lib/format';
 import { normalizeQuestions } from '@/lib/questions';
 import Icon from '@/components/Icons';
@@ -34,6 +35,10 @@ export default function GenerationView({ gen, shareToken = null }) {
           </div>
         )}
       </div>
+
+      {(gen.model === 'prebuilt-approx' || gen.model === 'library') && (
+        <RegenButton gen={gen} />
+      )}
 
       {gen.warning && (
         <div className="err" style={{ lineHeight: 1.9 }}>
@@ -79,6 +84,46 @@ function DocView({ out, showAnswers, setShowAnswers }) {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+// المخرج جه من المخزون؟ بنوري زرار واضح: جرّب تولّد نسخة جديدة (بياخد حصة زي أي توليد)
+function RegenButton({ gen }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const missing = /كمّل الناقص|فاضل .*سؤال/.test(String(gen.warning || ''));
+
+  async function go() {
+    setBusy(true); setErr('');
+    try {
+      const res = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: gen.kind, inputs: gen.inputs || {}, force: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'التوليد ماحصلش.');
+      if (data.id) router.push(`/works/${data.id}`);
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="card" style={{ padding: 12, marginBottom: 10 }}>
+      <div className="between" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <span className="help" style={{ margin: 0 }}>
+          {missing ? 'فيه جزء ناقص في المخرج ده. تقدر تطلبه لوحده.' : 'ده مخرج محفوظ من المخزون، مش توليد جديد.'}
+        </span>
+        <button type="button" className="btn sm" onClick={go} disabled={busy}>
+          {busy ? 'بيتولّد…' : missing ? 'كمّل الناقص' : 'ولّد نسخة جديدة'}
+        </button>
+      </div>
+      {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
     </div>
   );
 }

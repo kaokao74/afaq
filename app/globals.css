@@ -1497,3 +1497,22 @@ input[type="file"]::file-selector-button { background: var(--pink-50); color: va
 }
 .school-head-line { font-size: 18px; font-weight: 800; color: var(--ink); }
 .school-head-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+/* ===========================================================
+   الشات على الموبايل: الكومپوزر يقف فوق الشريط السفلي
+   =========================================================== */
+@media (max-width: 899px) {
+  .chat-layout { min-height: 0; }
+  .chat-main {
+    min-height: 0;
+    height: calc(100dvh - 160px);
+    max-height: calc(100dvh - 160px);
+  }
+  .chat-input-row {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+  }
+  .chat-send { width: 44px; height: 44px; }
+}

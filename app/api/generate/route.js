@@ -3,17 +3,17 @@ import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
 import { runJSON } from '@/lib/ai';
 import {
-  lessonPrompt, examPrompt, gamePrompt, worksheetPrompt, simplifyPrompt,
+  lessonPrompt, examPrompt, gamePrompt, worksheetPrompt, simplifyPrompt, examTopUpPrompt, rewriteNumbersPrompt,
 } from '@/lib/ai/prompts';
 import { buildGameHtml } from '@/lib/game-html';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { ar } from '@/lib/format';
 import { normalizeTf } from '@/lib/questions';
-import { cleanExam, droppedMessage } from '@/lib/exam-quality';
+import { cleanExam, droppedMessage, missingCounts, appendQuestions, shortExamMessage } from '@/lib/exam-quality';
 import { fixExamText } from '@/lib/typos';
-import { checkNumbers, numbersNote } from '@/lib/number-check';
+import { checkNumbers, numbersNote, applyRewrites } from '@/lib/number-check';
 import { lessonKey, contentHash, specHash, getPrepared, savePrepared } from '@/lib/prebuild';
-import { findNearby, exhaustedMessage } from '@/lib/nearby';
+import { findNearby } from '@/lib/nearby';
 import { isFallback } from '@/lib/ai/guard';
 
 export const runtime = 'nodejs';
@@ -90,6 +90,26 @@ function pickSources(output, pages, curriculum, subject, grade) {
 
 
 // كل رقم لازم صفحة من الكتاب؛ واللي من غير صفحة بيتشال (الجملة اللي فيه)
+// جمل فيها أرقام مش مربوطة بصفحة: بنحاول نعيد صياغتها من غير رقم الأول (نداء واحد)
+async function rewriteUnsourced(output, { subject, grade, quota }) {
+  const probe = checkNumbers(output);
+  const sentences = [...new Set((probe.droppedSentences || []).map((d) => d.sentence))].slice(0, 12);
+  if (!sentences.length || !quota?.allowed) return { output, rewrote: 0, skipped: sentences.length };
+  try {
+    const got = await runJSON({
+      kind: 'simplify',
+      prompt: rewriteNumbersPrompt({ sentences, subject, grade }),
+      params: { sentences: sentences.length },
+    });
+    const list = Array.isArray(got.data?.rewrites) ? got.data.rewrites : [];
+    const { output: fixed, applied } = applyRewrites(output, list);
+    return { output: fixed, rewrote: applied, skipped: Math.max(0, sentences.length - applied) };
+  } catch (e) {
+    console.error('[afaq] rewrite numbers failed:', e.message);
+    return { output, rewrote: 0, skipped: sentences.length };
+  }
+}
+
 function applyNumbers(output, currentWarning) {
   const res = checkNumbers(output);
   const note = numbersNote(res);
@@ -206,22 +226,65 @@ export async function POST(request) {
     const normalized = normalizeExam(output, inputs);
     output = fixExamText(normalized.output);
     mixWarning = normalized.warning;
-    // أرقام: اللي من غير صفحة بيتشال قبل الفحص البنيوي
+    // أرقام: الأول نحاول نعيد صياغة الجمل اللي فيها رقم من غير صفحة
+    const rw = await rewriteUnsourced(output, { subject, grade, quota });
+    output = rw.output;
+    if (rw.rewrote) {
+      const line = `أعدت صياغة ${ar(rw.rewrote)} جملة من غير أرقام لأنها مش مربوطة بصفحة من الكتاب.`;
+      mixWarning = mixWarning ? `${mixWarning} ${line}` : line;
+    }
     const numbered = applyNumbers(output, mixWarning);
     output = numbered.output;
     mixWarning = numbered.warning;
-    // فحص بنيوي: السؤال الناقص أو اللي اختياراته مابتكمّلوش نصه بيتشال
+    // فحص بنيوي: السؤال الناقص أو اللي اختياراته مابتكمّلوش نصه
     const checked = cleanExam(output);
     output = checked.output;
-    const dropMsg = droppedMessage(checked.dropped);
-    if (dropMsg) {
-      console.error('[afaq] أسئلة اتشالت:', JSON.stringify(checked.dropped).slice(0, 300));
-      mixWarning = mixWarning ? `${mixWarning} ${dropMsg}` : dropMsg;
+    const want = { mcq: Number(inputs.mcq) || 0, tf: Number(inputs.tf) || 0, essay: Number(inputs.essay) || 0 };
+    let topUpNote = null;
+    let stillMissing = missingCounts(output.questions || [], want);
+
+    // بدل ما نرمي، بنطلب الأسئلة الناقصة بس في نداء تاني (مرة واحدة)
+    if (checked.dropped.length && Object.keys(stillMissing).length) {
+      try {
+        const top = await runJSON({
+          kind: 'exam',
+          prompt: examTopUpPrompt({
+            lesson: topic, subject, grade, want: stillMissing,
+            avoid: (output.questions || []).map((q) => q.text), ctx,
+          }),
+          params: inputs,
+        });
+        const extraQs = Array.isArray(top.data?.questions) ? top.data.questions : [];
+        const merged = appendQuestions(output, extraQs.map((q) => ({ ...q, type: examTypeOf(q) || q?.type })), want);
+        output = fixExamText(merged.output);
+        const again = cleanExam(output);
+        output = again.output;
+        stillMissing = missingCounts(output.questions || [], want);
+        if (merged.added.length) {
+          topUpNote = `كان ناقص ${ar(checked.dropped.length)} سؤال، فطلبتهم في نداء إضافي وكمّلت ${ar(merged.added.length)}.`;
+        }
+      } catch (e) {
+        console.error('[afaq] top-up failed:', e.message);
+      }
     }
+
+    if (checked.dropped.length) {
+      console.error('[afaq] أسئلة اتشالت:', JSON.stringify(checked.dropped).slice(0, 300));
+    }
+    const dropMsg = Object.keys(stillMissing).length ? shortExamMessage(stillMissing) : null;
+    const notes = [mixWarning, topUpNote, dropMsg].filter(Boolean);
+    mixWarning = notes.length ? notes.join(' ') : null;
   }
 
   // أنواع تانية: نفس قاعدة الأرقام (الامتحان اتعمل فوق)
   if (kind !== 'exam') {
+    // الأول: نعيد صياغة الجمل اللي فيها أرقام من غير صفحة، وبعدها نفحص
+    const rw = await rewriteUnsourced(output, { subject, grade, quota });
+    output = rw.output;
+    if (rw.rewrote) {
+      const line = `أعدت صياغة ${ar(rw.rewrote)} جملة من غير أرقام لأنها مش مربوطة بصفحة من الكتاب.`;
+      mixWarning = mixWarning ? `${mixWarning} ${line}` : line;
+    }
     const numbered = applyNumbers(output, mixWarning);
     output = numbered.output;
     mixWarning = numbered.warning;
@@ -248,7 +311,9 @@ export async function POST(request) {
       const approxTitle = near.exact.title || approxOutput.title || `${topic} — ${subject || ''}`;
       let approxHtml = null;
       if (kind === 'game') approxHtml = buildGameHtml(approxOutput, { subject, grade });
-      const approxWarning = 'خلصت حصة الذكاء الاصطناعي النهاردة، فده مخرج جاهز لنفس الدرس بمواصفات قريبة، مش توليد جديد. راجع الأرقام والأسئلة قبل ما تستخدمه.';
+      // الحصة مش خالصة هنا أصلًا (لو كانت خالصة كنا رجّعنا 429 قبل التوليد)،
+      // فالكلام لازم يقول الحقيقة: الموديل ماردّش، والمخرج ده من المخزون.
+      const approxWarning = 'الموديل ماردّش دلوقتي، فده مخرج محفوظ لنفس الدرس من المخزون، من غير توليد جديد. تقدر تدوس «ولّد نسخة جديدة» وتجرّب تاني.';
       const { data: savedApprox, error: approxErr } = await supabase.from('generations').insert({
         user_id: user.id,
         kind,
@@ -270,7 +335,8 @@ export async function POST(request) {
           provider: 'prebuilt',
           prebuilt: true,
           approximate: true,
-          quota_exhausted: true,
+          served_from_store: true,
+          quota_exhausted: false,
           warning: approxWarning,
           sources: near.exact.sources || [],
           output: approxOutput,
@@ -279,14 +345,19 @@ export async function POST(request) {
       console.error('[afaq] approx insert failed:', approxErr?.message || 'no id');
     }
 
-    // مفيش نفس النوع: بنقول له صريح إن الحصة خلصت، وبندله اللي جاهز فعلًا
-    const message = exhaustedMessage(near.others, result.failover || (result.provider ? [result.provider] : []));
+    // مفيش مخرج مخزّن: بنقول الحقيقة — الموديل ماردّش، والحصة لسه فيها
+    const tried = result.failover || (result.provider ? [result.provider] : []);
+    const names = tried.length ? tried.join(' و ') : 'المزوّدين';
+    const others = near.others || [];
+    const message = others.length
+      ? `الموديل ماردّش دلوقتي (${names})، وحصتك اليومية لسه فيها. عندنا مخرجات جاهزة لنفس الدرس: ${others.map((o) => o.kind_ar).join('، ')}.`
+      : `الموديل ماردّش دلوقتي (${names})، وحصتك اليومية لسه فيها. جرّب تاني بعد شوية.`;
     return NextResponse.json({
       error: message,
       warning: result.warning || null,
-      reason: 'quota_exhausted',
-      quota_exhausted: true,
-      nearby: near.others,
+      reason: 'model_unavailable',
+      quota_exhausted: false,
+      nearby: others,
     }, { status: 503 });
   }
 

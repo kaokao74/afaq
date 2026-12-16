@@ -23,7 +23,6 @@ export default async function PrintPage({ params }) {
   if (!genRow) notFound();
   const gen = normalizeGeneration(genRow);
   const o = gen.output || {};
-  const date = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
 
   const Head = () => (
     <div className="doc-head">
@@ -32,7 +31,7 @@ export default async function PrintPage({ params }) {
         <tbody>
           <tr><th>المادة</th><td>{gen.subject || '—'}</td><th>الصف</th><td>{gen.grade || '—'}</td></tr>
           <tr><th>المعلم</th><td>{user?.fullName || '—'}</td><th>المدرسة</th><td>{user?.school || '—'}</td></tr>
-          <tr><th>التاريخ</th><td>{date}</td><th>النوع</th><td>{KIND_LABEL[gen.kind] || '—'}</td></tr>
+          <tr><th>النوع</th><td colSpan={3}>{KIND_LABEL[gen.kind] || '—'}</td></tr>
         </tbody>
       </table>
     </div>
