@@ -3,11 +3,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/usePrefs';
 import { useGenerate } from '@/lib/useGenerate';
+import GenError from '@/components/GenError';
 import { GRADES, SUBJECTS } from '@/lib/format';
 
 export default function SimplifyPage() {
   const [prefs, save] = usePrefs();
-  const { busy, error, generate } = useGenerate();
+  const { busy, error, errorNext, generate } = useGenerate();
   const [concept, setConcept] = useState('');
 
   return (
@@ -38,7 +39,7 @@ export default function SimplifyPage() {
             {GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
         </div>
-        {error && <div className="err mb12">{error}</div>}
+        <GenError error={error} next={errorNext} />
         <div style={{ flex: 1 }} />
         <div style={{ paddingBottom: 16 }}>
           <button className="btn" disabled={busy || !concept.trim()}

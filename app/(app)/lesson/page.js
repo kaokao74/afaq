@@ -3,11 +3,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/usePrefs';
 import { useGenerate } from '@/lib/useGenerate';
+import GenError from '@/components/GenError';
 import { GRADES, SUBJECTS } from '@/lib/format';
 
 export default function LessonPage() {
   const [prefs, save] = usePrefs();
-  const { busy, error, generate } = useGenerate();
+  const { busy, error, errorNext, generate } = useGenerate();
   const [lesson, setLesson] = useState('');
   const [duration, setDuration] = useState('45');
   const [notes, setNotes] = useState('');
@@ -59,7 +60,7 @@ export default function LessonPage() {
             placeholder="مثال: الفصل فيه ٤٠ طالب، ومفيش إنترنت." />
         </div>
 
-        {error && <div className="err mb12">{error}</div>}
+        <GenError error={error} next={errorNext} />
 
         <div style={{ flex: 1 }} />
         <div style={{ paddingBottom: 16 }}>

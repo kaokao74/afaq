@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/usePrefs';
 import { useGenerate } from '@/lib/useGenerate';
+import GenError from '@/components/GenError';
 import { GRADES, SUBJECTS } from '@/lib/format';
 
 const TYPES = [
@@ -12,7 +13,7 @@ const TYPES = [
 
 export default function GamePage() {
   const [prefs, save] = usePrefs();
-  const { busy, error, generate } = useGenerate();
+  const { busy, error, errorNext, generate } = useGenerate();
   const [lesson, setLesson] = useState('');
   const [gameType, setGameType] = useState('mcq');
   const [count, setCount] = useState(8);
@@ -64,7 +65,7 @@ export default function GamePage() {
             onChange={(e) => setCount(e.target.value)} />
         </div>
 
-        {error && <div className="err mb12">{error}</div>}
+        <GenError error={error} next={errorNext} />
 
         <div style={{ flex: 1 }} />
         <div style={{ paddingBottom: 16 }}>

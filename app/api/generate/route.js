@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
-import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
+import { resolveCurriculum, searchCurriculum, listIndexedCurricula, availableLine } from '@/lib/retrieval';
 import { runJSON } from '@/lib/ai';
 import {
   lessonPrompt, examPrompt, gamePrompt, worksheetPrompt, simplifyPrompt, examTopUpPrompt, rewriteNumbersPrompt,
@@ -151,11 +151,24 @@ export async function POST(request) {
     : [];
   const ctx = { pages: pages.map((p) => ({ ...p, curriculum_title: curriculum?.title })) };
 
-  // مفيش منهج مفهرس للمادة والصف دول: بنقولها صريح بدل ما نطلع مخرج من غير مصادر
-  if (!curriculum || !pages.length) {
+  // مفيش منهج مفهرس للمادة والصف دول: بنقول المتاح بالاسم، من قراءة واحدة للمصدر
+  if (!curriculum) {
+    const available = await listIndexedCurricula(supabase);
+    const line = availableLine(available);
+    const msg = available.length
+      ? `مفيش منهج مفهرس لـ${subject || 'المادة'} — ${grade || 'الصف'} ده. ${line} اختار واحد منهم، أو ارفع كتاب المادة من «المناهج».`
+      : `مفيش أي منهج مفهرس لـ${subject || 'المادة'} — ${grade || 'الصف'} ده. ارفع كتاب المادة من «المناهج» الأول.`;
+    return NextResponse.json({ error: msg, reason: 'no_curriculum', available, next: '/curricula' }, { status: 409 });
+  }
+
+  // المنهج موجود بس الدرس نفسه مش في الكتاب: كلام مختلف، مش «مفيش منهج»
+  if (!pages.length) {
+    const available = await listIndexedCurricula(supabase);
     return NextResponse.json({
-      error: `مالقيتش منهج مفهرس لـ${subject || 'المادة'} — ${grade || 'الصف'} ده. ارفع كتاب المادة من «المناهج» الأول، وبعدها الأداة هتشتغل من الكتاب بمصادر وأرقام صفحات.`,
-      reason: 'no_curriculum',
+      error: `مالقيتش الدرس «${topic}» في منهج ${subject || curriculum.subject} — ${grade || curriculum.grade}. جرّب اسم الدرس زي ما هو مكتوب في الكتاب. ${availableLine(available)}`,
+      reason: 'no_pages',
+      available,
+      next: '/curricula',
     }, { status: 409 });
   }
 

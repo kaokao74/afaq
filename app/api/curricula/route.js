@@ -4,6 +4,7 @@ import { extractPages } from '@/lib/extract';
 import { ocrAvailable, OCR_BATCH } from '@/lib/ocr';
 import { fail, classifyError, withJsonErrors, REASON } from '@/lib/api-error';
 import { hashBuffer, canReuse, isOwnPath, chunk } from '@/lib/dedupe';
+import { listIndexedCurricula } from '@/lib/retrieval';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -212,5 +213,15 @@ async function deleteHandler(request) {
   }
   return NextResponse.json({ deleted: true });
 }
+
+// GET: المتاح فعلًا من المناهج المفهرسة — الافتراضي في الفورم ورسالة الخطأ بيقروا منه
+async function getHandler() {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
+  const supabase = await createClient();
+  return NextResponse.json({ available: await listIndexedCurricula(supabase) });
+}
+
+export const GET = withJsonErrors(getHandler);
 
 export const DELETE = withJsonErrors(deleteHandler);

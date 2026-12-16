@@ -3,11 +3,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/usePrefs';
 import { useGenerate, difficultySplit } from '@/lib/useGenerate';
+import GenError from '@/components/GenError';
 import { GRADES, SUBJECTS } from '@/lib/format';
 
 export default function ExamPage() {
   const [prefs, save] = usePrefs();
-  const { busy, error, generate } = useGenerate();
+  const { busy, error, errorNext, generate } = useGenerate();
   const [lesson, setLesson] = useState('');
   const [mcq, setMcq] = useState(6);
   const [tf, setTf] = useState(2);
@@ -72,7 +73,7 @@ export default function ExamPage() {
           <span className="help">الإجمالي: {total} سؤال</span>
         </div>
 
-        {error && <div className="err mb12">{error}</div>}
+        <GenError error={error} next={errorNext} />
 
         <div style={{ flex: 1 }} />
         <div style={{ paddingBottom: 16 }}>

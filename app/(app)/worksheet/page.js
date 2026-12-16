@@ -3,11 +3,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/usePrefs';
 import { useGenerate } from '@/lib/useGenerate';
+import GenError from '@/components/GenError';
 import { GRADES, SUBJECTS } from '@/lib/format';
 
 export default function WorksheetPage() {
   const [prefs, save] = usePrefs();
-  const { busy, error, generate } = useGenerate();
+  const { busy, error, errorNext, generate } = useGenerate();
   const [lesson, setLesson] = useState('');
   const [count, setCount] = useState(6);
 
@@ -44,7 +45,7 @@ export default function WorksheetPage() {
           <input className="input" type="number" min="3" max="15" value={count}
             onChange={(e) => setCount(e.target.value)} />
         </div>
-        {error && <div className="err mb12">{error}</div>}
+        <GenError error={error} next={errorNext} />
         <div style={{ flex: 1 }} />
         <div style={{ paddingBottom: 16 }}>
           <button className="btn" disabled={busy || !lesson.trim()}
