@@ -10,7 +10,7 @@ const ICON_OF = { lesson: 'lesson', exam: 'exam', game: 'game', worksheet: 'work
 const DIFF_LABEL = { easy: 'سهل', medium: 'متوسط', hard: 'صعب' };
 const TYPE_LABEL = { mcq: 'اختيار من متعدد', tf: 'صح وخطأ', essay: 'مقالي' };
 
-export default function GenerationView({ gen }) {
+export default function GenerationView({ gen, shareToken = null }) {
   const [showAnswers, setShowAnswers] = useState(false);
   const out = bidiDeep(gen.output || {});
 
@@ -43,7 +43,7 @@ export default function GenerationView({ gen }) {
 
       {gen.kind === 'lesson' && <LessonView out={out} />}
       {gen.kind === 'exam' && <ExamView out={out} showAnswers={showAnswers} setShowAnswers={setShowAnswers} />}
-      {gen.kind === 'game' && <GameView out={out} id={gen.id} />}
+      {gen.kind === 'game' && <GameView out={out} id={gen.id} shareToken={shareToken} />}
       {gen.kind === 'worksheet' && <WorksheetView out={out} showAnswers={showAnswers} setShowAnswers={setShowAnswers} />}
       {gen.kind === 'simplify' && <SimplifyView out={out} />}
 
@@ -180,20 +180,66 @@ function ExamView({ out, showAnswers, setShowAnswers }) {
   );
 }
 
-function GameView({ out, id }) {
+function GameView({ out, id, shareToken }) {
+  // نوعين ألعاب محفوظة في نفس الجدول:
+  // ١) لعبة الموديل: فيها html جاهز بيتفتح من /api/game/{id}
+  // ٢) لعبة المعلم (من /api/games): output.spec بميكانيكية وأسئلة،
+  //    وملهاش html — دي بتتفتح من لينك المشاركة /play/{token}
+  const teacherGame = Boolean(out?.spec?.items?.length);
+  const openHref = teacherGame
+    ? (shareToken ? `/play/${shareToken}` : null)
+    : `/api/game/${id}`;
   return (
     <>
       <div className="card" style={{ textAlign: 'center', padding: 22 }}>
         <div className="h" style={{ fontSize: 14, marginBottom: 6 }}>{out.title}</div>
         <div className="muted fs11 mb12">
-          {out.type === 'match' ? `${ar(out.pairs?.length || 0)} أزواج للمطابقة` : `${ar(out.questions?.length || 0)} سؤال`}
-          {' '}· تشتغل من غير إنترنت
+          {teacherGame ? (
+            <>
+              {ar(out.spec.items.length)} سؤال · بتتفتح من لينك المشاركة
+            </>
+          ) : (
+            <>
+              {out.type === 'match' ? `${ar(out.pairs?.length || 0)} أزواج للمطابقة` : `${ar(out.questions?.length || 0)} سؤال`}
+              {' '}· تشتغل من غير إنترنت
+            </>
+          )}
         </div>
-        <a className="btn" href={`/api/game/${id}`} target="_blank" rel="noreferrer">افتح اللعبة</a>
+        {openHref ? (
+          <a className="btn" href={openHref} target="_blank" rel="noreferrer">افتح اللعبة</a>
+        ) : (
+          <div className="help" style={{ marginTop: 6, color: '#8A4B00' }}>
+            اللعبة دي من أسئلتك، وبتتفتح بلينك مشاركة. اعمل لينك من «مشاركة الطلاب» تحت وافتحها منه.
+          </div>
+        )}
         <div className="help mt8">افتحها في تاب لوحده واعرضها على البروجيكتور.</div>
       </div>
 
-      {out.type === 'match' ? (
+      {teacherGame ? (
+        <Section title="الأسئلة">
+          {(out.spec.items || []).map((it, i) => (
+            <div key={it.id || i} style={{ padding: '7px 0', borderBottom: '1px solid #F7E7EE' }}>
+              <b>{ar(i + 1)}.</b> {it.prompt}
+              {!!it.options?.length && (
+                <div className="muted fs11" style={{ marginTop: 3 }}>
+                  {it.options.map((o, j) => (
+                    <span key={o.id || j} style={{ marginInlineEnd: 10 }}>
+                      {o.correct ? '✓ ' : ''}{o.label}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {!!it.pairs?.length && (
+                <div className="muted fs11" style={{ marginTop: 3 }}>
+                  {it.pairs.map((pr, j) => (
+                    <span key={j} style={{ marginInlineEnd: 10 }}>{pr.left} ← {pr.right}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </Section>
+      ) : out.type === 'match' ? (
         <Section title="الأزواج">
           {(out.pairs || []).map((p, i) => (
             <div key={i} style={{ padding: '6px 0', borderBottom: '1px solid #F7E7EE' }}>

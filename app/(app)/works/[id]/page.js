@@ -28,6 +28,11 @@ export default async function WorkPage({ params }) {
     .order('created_at', { ascending: false })
     .limit(10);
 
+  // أحدث لينك مشاركة شغّال — ألعاب المعلم بتتفتح من اللينك ده مش من /api/game
+  const now = Date.now();
+  const activeShare = (shares || []).find((sh) => !sh.revoked_at
+    && (!sh.expires_at || new Date(sh.expires_at).getTime() > now));
+
   // الشرايب بتظهر بس للأعمال اللي اتولدت بعد ما المصادر بقت من الصفحات المذكورة فعلًا
   const viewGen = gen.output && gen.output._srcv === 2 ? gen : { ...gen, sources: [] };
 
@@ -45,7 +50,7 @@ export default async function WorkPage({ params }) {
             جاهز
           </div>
         )}
-        <GenerationView gen={viewGen} />
+        <GenerationView gen={viewGen} shareToken={activeShare?.token || null} />
         {gen.kind === 'lesson' && <PrepPanel generationId={gen.id} initialPrep={gen.prep || null} />}
         <div style={{ flex: 1, minHeight: 16 }} />
         <ShareBox genId={gen.id} kind={gen.kind} shares={shares || []} />
