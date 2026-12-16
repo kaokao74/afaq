@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { passwordError } from '@/lib/password';
+import { normalizeSchool } from '@/lib/school';
 
 export const runtime = 'nodejs';
 
@@ -11,7 +12,7 @@ export async function POST(request) {
   const email = String(body.email || '').trim();
   const password = String(body.password || '');
   const fullName = String(body.name || '').trim();
-  const school = String(body.school || '').trim();
+  const school = normalizeSchool(body.school);
 
   if (!email || !password) return NextResponse.json({ error: 'اكتب الإيميل وكلمة السر' }, { status: 400 });
   const pwMsg = passwordError(password);

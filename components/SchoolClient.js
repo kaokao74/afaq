@@ -10,8 +10,9 @@ const KEY = 'afaq.school.v1';
 
 // طبقة المدرسة: اسم المدرسة (بيتحفظ في البروفايل) والسنة والترم، وترويسة جاهزة للطبع
 export default function SchoolClient({ teacher = '', school: initial = '', total = 0, approved = 0 }) {
-  const [school, setSchool] = useState(initial);
-  const [saved, setSaved] = useState(initial);
+  // الاسم بيتنضّف من أول لحظة: لو متخزّن مكرر، الخانة والمعاينة يعرضوا مرة واحدة
+  const [school, setSchool] = useState(normalizeSchool(initial));
+  const [saved, setSaved] = useState(normalizeSchool(initial));
   const [year, setYear] = useState('');
   const [term, setTerm] = useState(TERM_LABELS[0]);
   const [busy, setBusy] = useState(false);

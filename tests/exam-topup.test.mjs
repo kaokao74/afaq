@@ -87,3 +87,18 @@ test('رسالة النقص مابتطلبش من المستخدم يدوس عل
   assert.match(msg, /ناقص ١ اختيار من متعدد/);
   assert.doesNotMatch(msg, /اضغط|دوس|كمّل الناقص/);
 });
+
+test('٣ محاولات لما نطلبها، ومابتزيدش عن كده', async () => {
+  const out = { questions: [q('mcq', 1)] };
+  let calls = 0;
+  let n = 2;
+  const r = await topUpExam({
+    output: out,
+    want: { mcq: 9 },
+    attempts: 3,
+    ask: async () => { calls += 1; return [q('mcq', n++)]; },
+  });
+  assert.equal(calls, 3);
+  assert.equal(r.added, 3);
+  assert.deepEqual(r.deficit, { mcq: 5 });
+});

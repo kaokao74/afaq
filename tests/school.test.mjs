@@ -4,7 +4,7 @@ import { normalizeSchool, schoolError, academicYear, yearOptions, schoolHeader, 
 
 test('تنظيف اسم المدرسة والتحقق منه', () => {
   assert.equal(normalizeSchool('  مدرسة   النور   الابتدائية '), 'مدرسة النور الابتدائية');
-  assert.equal(normalizeSchool('x'.repeat(300)).length, MAX_SCHOOL);
+  assert.equal(normalizeSchool('مدرسة ' + 'x'.repeat(300)).length, MAX_SCHOOL);
   assert.match(schoolError(''), /اكتب اسم المدرسة/);
   assert.match(schoolError('   '), /اكتب اسم المدرسة/);
   assert.match(schoolError('أب'), /قصير/);

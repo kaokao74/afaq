@@ -137,24 +137,41 @@ export async function POST(request) {
   // ---------- ٤) الرد ----------
   const ctx = { pages: pages.map((p) => ({ ...p, curriculum_title: curriculum?.title })) };
   const prompt = chatPrompt({ question, subject: realSubject, grade: realGrade, ctx, history });
-  let result;
-  try {
-    result = await requireChat({
-      prompt,
-      params: {
-        question,
-        ctx,
-        subject: realSubject,
-        grade: realGrade,
-        curriculum: curriculum
-          ? { subject: curriculum.subject, grade: curriculum.grade, title: curriculum.title }
-          : null,
-      },
-    });
-  } catch (e) {
-    // مفيش رد حقيقي؟ بنقولها صريح بدل ما نبعت قالب تجريبي كأنه إجابة
-    if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
-    throw e;
+  // محاولة تانية جوه نفس الطلب: الانقطاع المؤقت أشهر سبب لفشل أول نداء
+  const ask = () => requireChat({
+    prompt,
+    params: {
+      question,
+      ctx,
+      subject: realSubject,
+      grade: realGrade,
+      curriculum: curriculum
+        ? { subject: curriculum.subject, grade: curriculum.grade, title: curriculum.title }
+        : null,
+    },
+  });
+
+  let result = null;
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2 && !result; attempt++) {
+    try {
+      const r = await ask();
+      // رد فاضي مش إجابة: بنعامله زي الفشل ونجرب تاني
+      if (String(r?.text || '').trim()) result = r;
+      else lastErr = new Error('empty_answer');
+    } catch (e) {
+      lastErr = e;
+    }
+    if (!result && attempt === 0) await new Promise((res) => setTimeout(res, 700));
+  }
+
+  if (!result) {
+    // مفيش رد حقيقي بعد المحاولتين؟ بنقولها صريح بدل ما نبعت قالب تجريبي كأنه إجابة
+    if (lastErr?.code === 'ai_unavailable') return NextResponse.json(unavailableBody(lastErr), { status: 503 });
+    return NextResponse.json({
+      error: 'الخدمة مشغولة دلوقتي ومقدرناش نجيب رد. جرّب تاني بعد شوية.',
+      reason: 'no_answer',
+    }, { status: 503 });
   }
 
   const noSource = result.text.includes(NOT_FOUND) || !pages.length;

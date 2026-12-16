@@ -262,17 +262,23 @@ export async function POST(request) {
       const top = await topUpExam({
         output,
         want,
+        attempts: 3,
         ask: async (deficit) => {
+          // بنطلب واحد زيادة من نفس النوع: لو سؤال اترفض في الفحص، النقص لسه بيتقفل
+          const askWant = {};
+          for (const k of Object.keys(deficit)) askWant[k] = deficit[k] + 1;
           const r = await runJSON({
             kind: 'exam',
             prompt: examTopUpPrompt({
-              lesson: topic, subject, grade, want: deficit,
+              lesson: topic, subject, grade, want: askWant,
               avoid: (output.questions || []).map((q) => q.text), ctx,
             }),
             params: inputs,
           });
           const qs = Array.isArray(r.data?.questions) ? r.data.questions : [];
-          return qs.map((q) => ({ ...q, type: examTypeOf(q) || q?.type }));
+          const typed = qs.map((q) => ({ ...q, type: examTypeOf(q) || q?.type }));
+          console.error('[afaq] top-up:', JSON.stringify(deficit), '-> رجّع', typed.length);
+          return typed;
         },
       });
       if (top.added) {

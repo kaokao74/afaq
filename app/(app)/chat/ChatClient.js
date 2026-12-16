@@ -268,8 +268,11 @@ export default function ChatClient({ curricula, conversations, conversation, ini
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'حصلت مشكلة');
+      const answer = String(data.answer || '').trim();
+      // رد فاضي مش إجابة: ميتعرضش في الشات
+      if (!answer) throw new Error('مقدرناش نجيب رد دلوقتي. جرّب تاني.');
 
-      setMessages((m) => [...m, { role: 'assistant', content: data.answer, sources: data.sources || [], warning: data.warning }]);
+      setMessages((m) => [...m, { role: 'assistant', content: answer, sources: data.sources || [], warning: data.warning }]);
 
       // لو المستخدم فعّل «اقرأ الردود»، بنقرا الرد الجديد
       if (autoSpeak && data.answer) {
@@ -295,7 +298,7 @@ export default function ChatClient({ curricula, conversations, conversation, ini
       return data.answer || '';
     } catch (err) {
       setError(err.message);
-      setMessages((m) => [...m, { role: 'assistant', content: 'معلش، حصلت مشكلة في الاتصال. جرّب تاني.', sources: [] }]);
+      setMessages((m) => [...m, { role: 'assistant', content: err.message || 'معلش، حصلت مشكلة في الاتصال. جرّب تاني.', sources: [] }]);
       return null;
     } finally {
       setBusy(false);
