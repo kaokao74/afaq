@@ -69,7 +69,7 @@ export default function PackRunner({ lesson, subject, grade, curriculumId, auto 
         applyItems({ ...itemsRef.current, [step.kind]: outcome });
         if (outcome.status === 'ready') refreshApproval(outcome.id);
         if (outcome.quota) {
-          setNote('خلصت حصة الذكاء الاصطناعي. اللي خلص جاهز تحت، والباقي تقدر تكمّله بكرة من غير ما تعيد اللي خلص.');
+          setNote('خلصت حصتك المجانية النهاردة. اللي خلص جاهز تحت، والباقي تقدر تكمّله بكرة من غير ما تعيد اللي خلص.');
         }
       },
     });
@@ -91,7 +91,7 @@ export default function PackRunner({ lesson, subject, grade, curriculumId, auto 
     if (item.status === 'working') return { text: 'بيتعمل…', cls: 'chip sm' };
     if (item.status === 'blocked') return { text: 'مستني خطوة قبله', cls: 'chip sm' };
     if (item.status === 'failed') return { text: item.quota ? 'الحصة خلصت' : 'ماحصلش', cls: 'chip sm' };
-    return item.cached ? { text: 'من المخزون · مجانًا', cls: 'chip sm on' } : { text: 'جديد', cls: 'chip sm' };
+    return item.cached ? { text: 'محفوظ · مجانًا', cls: 'chip sm on' } : { text: 'جديد', cls: 'chip sm' };
   };
 
   return (

@@ -114,7 +114,7 @@ async function postHandler(request) {
           file_hash: fileHash,
           page_count: total,
           note: 'الملف صور مسح ضوئي من غير طبقة نص، ومفيش مفتاح Gemini في السيرفر عشان نقراه بالـOCR. '
-            + 'الحل: ضيف GEMINI_API_KEY في .env.local وأعد الرفع، أو ارفع نسخة فيها نص (PDF من Word أو من موقع الوزارة).',
+            + 'الحل: (مسؤول المنصة: ضيف مفتاح الخدمة في إعدادات النشر.) أو ارفع نسخة فيها نص (PDF من Word أو من موقع الوزارة).',
         }).eq('id', id);
         return NextResponse.json({ id, status: 'no_text', page_count: total, needs_ocr: true });
       }

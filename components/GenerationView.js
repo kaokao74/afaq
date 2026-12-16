@@ -117,7 +117,7 @@ function RegenButton({ gen }) {
     <div className="card" style={{ padding: 12, marginBottom: 10 }}>
       <div className="between" style={{ gap: 8, flexWrap: 'wrap' }}>
         <span className="help" style={{ margin: 0 }}>
-          {missing ? 'فيه جزء ناقص في المخرج ده. تقدر تطلبه لوحده.' : 'ده مخرج محفوظ من المخزون، مش توليد جديد.'}
+          {missing ? 'فيه جزء ناقص في المخرج ده. تقدر تطلبه لوحده.' : 'ده مخرج محفوظ لنفس الدرس، من غير توليد جديد.'}
         </span>
         <button type="button" className="btn sm" onClick={go} disabled={busy}>
           {busy ? 'بيتولّد…' : missing ? 'كمّل الناقص' : 'ولّد نسخة جديدة'}

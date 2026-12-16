@@ -141,7 +141,7 @@ export default function UploadCurriculum({ defaultOpen = false, title = 'ارف�
 
       if (data.status === 'no_text') {
         setStatus('');
-        setError('الكتاب صور مسح ضوئي من غير نص، ومفيش مفتاح Gemini في السيرفر. ضيف GEMINI_API_KEY في .env.local وأعد الرفع، أو ارفع نسخة فيها نص.');
+        setError('الكتاب صور مسح ضوئي من غير نص، وخدمة القراءة مش مربوطة. (مسؤول المنصة: ضيف مفتاح الخدمة في إعدادات النشر.) أو ارفع نسخة فيها نص.');
       } else if (data.status === 'ocr') {
         await runOcrLoop(data.id, data.page_count || 0);
       } else {
@@ -206,7 +206,7 @@ export default function UploadCurriculum({ defaultOpen = false, title = 'ارف�
           <div className="help mt8">
             <b>الحد الأقصى للملف {ar(MAX_MB)} ميجا (خمسين ميجا)</b> — الملفات لحد ٤ ميجا تروح للسيرفر مباشرة،
             والأكبر بتترفع من المتصفح للتخزين على طول. الاتنين بيشتغلوا من نفس الزرار.
-            الكتب المصوّرة بتتقري بالـOCR لو فيه مفتاح Gemini، وبتاخد وقت أطول — سيب الصفحة مفتوحة لحد ما تخلص.
+            الكتب المصوّرة بتتقري من الصور لو خدمة القراءة مربوطة، وبتاخد وقت أطول — سيب الصفحة مفتوحة لحد ما تخلص.
           </div>
         </div>
       )}

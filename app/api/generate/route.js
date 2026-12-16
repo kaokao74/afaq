@@ -55,7 +55,7 @@ function normalizeExam(output, inputs) {
   delete out.notes;
   delete out.self_assessment;
   const warning = short.length
-    ? `الموديل رجّع عدد أقل من المطلوب في ${short.map((x) => `${TYPE_AR[x.t]} (${ar(x.have)} بدل ${ar(x.want)})`).join(' و')}. جرّب تولّد تاني لو محتاج العدد بالظبط.`
+    ? `العدد اللي طلع أقل من المطلوب في ${short.map((x) => `${TYPE_AR[x.t]} (${ar(x.have)} بدل ${ar(x.want)})`).join(' و')}. جرّب تولّد تاني لو محتاج العدد بالظبط.`
     : null;
   return { output: out, warning };
 }
@@ -261,7 +261,7 @@ export async function POST(request) {
         output = again.output;
         stillMissing = missingCounts(output.questions || [], want);
         if (merged.added.length) {
-          topUpNote = `كان ناقص ${ar(checked.dropped.length)} سؤال، فطلبتهم في نداء إضافي وكمّلت ${ar(merged.added.length)}.`;
+          topUpNote = 'كمّلنا الأسئلة الناقصة.';
         }
       } catch (e) {
         console.error('[afaq] top-up failed:', e.message);
@@ -313,7 +313,7 @@ export async function POST(request) {
       if (kind === 'game') approxHtml = buildGameHtml(approxOutput, { subject, grade });
       // الحصة مش خالصة هنا أصلًا (لو كانت خالصة كنا رجّعنا 429 قبل التوليد)،
       // فالكلام لازم يقول الحقيقة: الموديل ماردّش، والمخرج ده من المخزون.
-      const approxWarning = 'الموديل ماردّش دلوقتي، فده مخرج محفوظ لنفس الدرس من المخزون، من غير توليد جديد. تقدر تدوس «ولّد نسخة جديدة» وتجرّب تاني.';
+      const approxWarning = 'الخدمة مشغولة دلوقتي، فده مخرج محفوظ لنفس الدرس، من غير توليد جديد. تقدر تدوس «ولّد نسخة جديدة» وتجرّب تاني.';
       const { data: savedApprox, error: approxErr } = await supabase.from('generations').insert({
         user_id: user.id,
         kind,
@@ -346,12 +346,10 @@ export async function POST(request) {
     }
 
     // مفيش مخرج مخزّن: بنقول الحقيقة — الموديل ماردّش، والحصة لسه فيها
-    const tried = result.failover || (result.provider ? [result.provider] : []);
-    const names = tried.length ? tried.join(' و ') : 'المزوّدين';
     const others = near.others || [];
     const message = others.length
-      ? `الموديل ماردّش دلوقتي (${names})، وحصتك اليومية لسه فيها. عندنا مخرجات جاهزة لنفس الدرس: ${others.map((o) => o.kind_ar).join('، ')}.`
-      : `الموديل ماردّش دلوقتي (${names})، وحصتك اليومية لسه فيها. جرّب تاني بعد شوية.`;
+      ? `الخدمة مشغولة دلوقتي، وحصتك اليومية لسه فيها. عندنا مخرجات جاهزة لنفس الدرس: ${others.map((o) => o.kind_ar).join('، ')}.`
+      : 'الخدمة مشغولة دلوقتي، وحصتك اليومية لسه فيها. جرّب تاني بعد شوية.';
     return NextResponse.json({
       error: message,
       warning: result.warning || null,

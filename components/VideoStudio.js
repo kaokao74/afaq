@@ -317,7 +317,7 @@ export default function VideoStudio({ lessons, ttsReady }) {
             onChange={(e) => setWithVoice(e.target.checked)}
           />
           <span>تعليق صوتي عربي</span>
-          {!ttsReady && <span className="help">(محتاج مفتاح الصوت — الفيديو هيطلع من غير صوت)</span>}
+          {!ttsReady && <span className="help">(خدمة الصوت مش مربوطة — الفيديو هيطلع من غير صوت)</span>}
         </label>
 
         <div className="vstudio-actions">

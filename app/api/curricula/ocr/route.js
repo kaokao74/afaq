@@ -13,7 +13,7 @@ async function handler(request) {
   if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
 
   if (!ocrAvailable()) {
-    return fail(REASON.KEY_MISSING, 'مفيش مفتاح Gemini على السيرفر، فمش ممكن نقرا الكتب المصوّرة. ضيف GEMINI_API_KEY في إعدادات Vercel وأعد النشر.', { status: 400 });
+    return fail(REASON.KEY_MISSING, 'خدمة القراءة مش مربوطة، فمش ممكن نقرا الكتب المصوّرة. (مسؤول المنصة: ضيف مفتاح الخدمة في إعدادات النشر وأعد النشر.)', { status: 400 });
   }
 
   let body;

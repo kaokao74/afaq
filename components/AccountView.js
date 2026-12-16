@@ -43,12 +43,12 @@ export default function AccountView({ user }) {
           </div>
 
           <div className="card mb12">
-            <div className="h" style={{ fontSize: 13, color: 'var(--pink)', marginBottom: 8 }}>مزوّد التوليد</div>
+            <div className="h" style={{ fontSize: 13, color: 'var(--pink)', marginBottom: 8 }}>حالة خدمة التوليد</div>
             <div className="fs13" style={{ fontWeight: 600 }}>{provider}</div>
             <div className="help mt8">
               {isDemo
-                ? 'مفيش مفتاح API متسجّل، فالتطبيق بيرجّع مخرجات جاهزة. ضيف مفتاح Gemini أو Groq في .env.local عشان المخرجات تبقى من منهجك.'
-                : 'المفتاح متسجّل، والمخرجات بتتولد من المنهج.'}
+                ? 'الخدمة مش مربوطة دلوقتي، فالتطبيق بيرجّع مخرجات جاهزة. (مسؤول المنصة: ضيف مفتاح Gemini أو Groq في إعدادات النشر عشان المخرجات تبقى من منهجك.)'
+                : 'الخدمة مربوطة، والمخرجات بتتولد من المنهج.'}
             </div>
           </div>
 

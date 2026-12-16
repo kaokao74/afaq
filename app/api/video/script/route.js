@@ -36,7 +36,7 @@ export async function POST(request) {
 
   if (!slides?.length) {
     return NextResponse.json({
-      error: 'الموديل مرجّعش شرح صالح، فمش هنعمل فيديو من غير شرح.',
+      error: 'مقدرناش نجهّز شرح صالح للدرس دلوقتي، فمش هنعمل فيديو من غير شرح.',
       warning: warning || null,
     }, { status: 502 });
   }

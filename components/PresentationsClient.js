@@ -90,7 +90,7 @@ export default function PresentationsClient({ lessons = [] }) {
           <div className="h mb8">جهّز عرض تشرح منه</div>
           <p className="fs12 muted" style={{ lineHeight: 2, marginTop: 0 }}>
             العرض بيتجهّز من نص شرح الدرس نفسه اللي الفيديو بيستخدمه — يعني الشرح في الملاحظات كلام حقيقي تقوله للفصل،
-            ومش بتدفع نداء موديل زيادة لو الدرس اتشرح قبل كده.
+            ومش بتاخد من حصتك لو الدرس اتشرح قبل كده.
           </p>
 
           <div className="chips mb12">
@@ -157,7 +157,7 @@ export default function PresentationsClient({ lessons = [] }) {
               <span className="fs11 muted">{ar(slides.length)} سلايد</span>
             </div>
             {deck.subtitle && <div className="fs12 muted mb8">{deck.subtitle}</div>}
-            {cached && <div className="fs11 muted mb8">اتبنى من نص الشرح المحفوظ للدرس — من غير نداء موديل جديد.</div>}
+            {cached && <div className="fs11 muted mb8">اتبنى من نص الشرح المحفوظ للدرس — من غير توليد جديد.</div>}
 
             <div className="deck-stage">
               {slide ? <DeckSlide slide={slide} deck={deck} /> : null}

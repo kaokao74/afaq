@@ -31,8 +31,8 @@ test('صفوف فاشلة أو فاضية بتتجاهل', () => {
 
 test('الرسالة بتقول الحصة خلصت وبتسمّي اللي جاهز', () => {
   const msg = exhaustedMessage([{ kind: 'prep', kind_ar: 'تحضير' }], ['gemini', 'groq']);
-  assert.match(msg, /خلصت حصة الذكاء الاصطناعي/);
-  assert.match(msg, /Gemini وGroq/);
+  assert.match(msg, /خلصت حصتك المجانية/);
+  assert.doesNotMatch(msg, /Gemini|Groq/);
   assert.match(msg, /تحضير/);
 });
 

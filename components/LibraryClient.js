@@ -55,7 +55,7 @@ export default function LibraryClient({ rows = [] }) {
 
       <div className="body">
         <p className="help" style={{ marginTop: 0 }}>
-          دروس اتجهزت بالفعل من كتب المنهج. عاين أي مخرج وانسخه لشغلك: النسخ بيقرا من المخزون بس، من غير أي توليد ومن غير ما ياخد من حصتك.
+          دروس اتجهزت بالفعل من كتب المنهج. عاين أي مخرج وانسخه لشغلك: النسخ بيقرا من مكتبة الدروس بس، من غير أي توليد ومن غير ما ياخد من حصتك.
         </p>
         <p className="help" style={{ marginTop: 0 }}>{librarySummary(rows)}</p>
 

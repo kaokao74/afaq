@@ -57,5 +57,5 @@ test('ملخص الحزمة والسطر اللي المعلم بيشوفه', ()
   assert.equal(sum.failed, 1);
   const line = summaryLine(sum);
   assert.match(line, /جاهز ٢ من إجمالي ٥/);
-  assert.match(line, /من المخزون/);
+  assert.match(line, /محفوظ \(مجانًا\)/);
 });

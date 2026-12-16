@@ -48,12 +48,12 @@ export default async function WorkPage({ params }) {
       <div className="body">
         <div className="form-narrow" style={{ width: '100%' }}>
         {gen.model === 'prebuilt' && (
-          <div className="badge idx" style={{ marginBottom: 8 }} title="المخرج ده كان متجهز قبل كده، فاتخدم على طول من غير نداء للموديل">
+          <div className="badge idx" style={{ marginBottom: 8 }} title="المخرج ده كان متجهز قبل كده، فاتخدم على طول من غير توليد جديد">
             جاهز
           </div>
         )}
         {gen.model === 'prebuilt-approx' && (
-          <div className="badge idx" style={{ marginBottom: 8 }} title="حصة الذكاء الاصطناعي كانت خلصت، فاستخدمنا مخرج جاهز لنفس الدرس بمواصفات قريبة">
+          <div className="badge idx" style={{ marginBottom: 8 }} title="ده مخرج محفوظ لنفس الدرس اتجهز قبل كده، بيتعرض من غير توليد جديد">
             جاهز - مواصفات قريبة
           </div>
         )}

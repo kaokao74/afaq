@@ -374,15 +374,10 @@ export default function ChatClient({ curricula, conversations, conversation, ini
     }
 
     // كل الموديلات فشلت: بنسأل السيرفر يشخّص ويجيب سبب جوجل الحقيقي
-    setVoiceDetail(tried.join(' | '));
+    setVoiceDetail('تعذّر تشغيل الصوت المباشر — جرّب تاني، أو استخدم الكتابة.');
     try {
       const diag = await fetch('/api/live/diagnose', { method: 'POST' }).then((r) => r.json());
-      const line = (diag?.results || []).map((r) => {
-        if (r.tokenError) return `${r.model}: توكن مرفوض — ${r.tokenError}`;
-        return `${r.model}: ${r.setupComplete ? 'شغال' : `قفل ${r.closeCode ?? '؟'}${r.closeReason ? ' — ' + r.closeReason : ''}`}`;
-      }).join(' | ');
-      if (line) setVoiceDetail(`${line} | ${tried.join(' | ')}`);
-      console.warn('[afaq live] diagnose', diag);
+      console.warn('[afaq live] diagnose', diag, tried);
     } catch (e) {
       console.warn('[afaq live] diagnose failed', e?.message);
     }
