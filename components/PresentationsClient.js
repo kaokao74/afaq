@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePrefs } from '@/lib/usePrefs';
 import { GRADES, SUBJECTS, ar } from '@/lib/format';
 import DeckSlide from '@/components/DeckSlide';
+import { normalizeSlides } from '@/lib/slides-depth';
 
 // ===========================================================
 // عروض PowerPoint — تختار درس محفوظ أو موضوع جديد، تشوف السلايدات،
@@ -20,11 +21,12 @@ export default function PresentationsClient({ lessons = [] }) {
   const [deck, setDeck] = useState(null);
   const [meta, setMeta] = useState(null);
   const [cached, setCached] = useState(false);
+  const [note, setNote] = useState('');
   const [idx, setIdx] = useState(0);
   const [showNotes, setShowNotes] = useState(true);
 
   async function build() {
-    setError(''); setDeck(null); setMeta(null); setBusy(true);
+    setError(''); setNote(''); setDeck(null); setMeta(null); setBusy(true);
     try {
       const payload = mode === 'saved'
         ? { generationId: lessonId }
@@ -37,9 +39,16 @@ export default function PresentationsClient({ lessons = [] }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      // قراءة دفاعية: لو الرد جه فاضي أو مش JSON، بنقولها بكلام مفهوم
+      const raw = await res.text();
+      let data = {};
+      if (raw) {
+        try { data = JSON.parse(raw); } catch { throw new Error('الخدمة ماردّتش رد كامل. جرّب تاني.'); }
+      }
       if (!res.ok) throw new Error(data.error || 'ماحصلش تجهيز العرض.');
-      setDeck(data.deck); setMeta(data.meta || null); setCached(Boolean(data.cached)); setIdx(0);
+      if (!data.deck?.slides?.length) throw new Error('ماحصلش تجهيز سلايدات للعرض. جرّب تاني.');
+      setDeck(data.deck); setMeta(data.meta || null); setCached(Boolean(data.cached));
+      setNote(data.note || ''); setIdx(0);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -76,6 +85,7 @@ export default function PresentationsClient({ lessons = [] }) {
 
   const slides = deck?.slides || [];
   const slide = slides[idx] || null;
+  const depth = normalizeSlides(deck || {});
 
   return (
     <>
@@ -147,7 +157,12 @@ export default function PresentationsClient({ lessons = [] }) {
           <button className="btn mt12" onClick={build} disabled={busy}>
             {busy ? <><span className="spinner" /> بجهّز العرض…</> : 'جهّز العرض'}
           </button>
-          {error && <div className="err mt12" role="alert">{error}</div>}
+          {error && (
+            <div className="err mt12" role="alert">
+              {error}{' '}
+              <button type="button" className="chip" onClick={build} disabled={busy}>جرّب تاني</button>
+            </div>
+          )}
         </div>
 
         {deck && (
@@ -157,7 +172,16 @@ export default function PresentationsClient({ lessons = [] }) {
               <span className="fs11 muted">{ar(slides.length)} سلايد</span>
             </div>
             {deck.subtitle && <div className="fs12 muted mb8">{deck.subtitle}</div>}
+            {depth.contentCount > 0 && (
+              <div className="fs11 muted mb8" style={{ lineHeight: 1.9 }}>
+                كلام المعلم موجود في {ar(depth.withNotes)} من {ar(depth.contentCount)} سلايد
+                {depth.avgNotesChars ? ` (متوسط ${ar(depth.avgNotesChars)} حرف للسلايد)` : ''}
+                {depth.withImages ? ` · فكرة صورة لـ${ar(depth.withImages)} سلايد` : ''}
+                {depth.complete ? '' : ' — فيه سلايد من غير كلام معلم كامل، جرّب تولّد تاني.'}
+              </div>
+            )}
             {cached && <div className="fs11 muted mb8">اتبنى من نص الشرح المحفوظ للدرس — من غير توليد جديد.</div>}
+            {note && <div className="fs11 muted mb8">{note}</div>}
 
             <div className="deck-stage">
               {slide ? <DeckSlide slide={slide} deck={deck} /> : null}
@@ -173,6 +197,11 @@ export default function PresentationsClient({ lessons = [] }) {
               <div className="deck-notes">
                 <div className="fs11 muted mb4">ملاحظات المحاضر — الكلام اللي تقوله</div>
                 <div className="fs13" style={{ lineHeight: 2 }}>{slide?.notes || 'مفيش ملاحظات للسلايد ده.'}</div>
+                {slide?.image && (
+                  <div className="fs12" style={{ marginTop: 8, color: '#8A6B77' }}>
+                    فكرة الصورة: {slide.image}
+                  </div>
+                )}
               </div>
             )}
 

@@ -5,12 +5,14 @@ import { usePrefs } from '@/lib/usePrefs';
 import { useGenerate } from '@/lib/useGenerate';
 import GenError from '@/components/GenError';
 import { GRADES, SUBJECTS } from '@/lib/format';
+import { LESSON_TEMPLATES, templateOf } from '@/lib/lesson-depth';
 
 export default function LessonPage() {
   const [prefs, save] = usePrefs();
   const { busy, error, errorNext, generate } = useGenerate();
   const [lesson, setLesson] = useState('');
   const [duration, setDuration] = useState('45');
+  const [template, setTemplate] = useState('standard');
   const [notes, setNotes] = useState('');
 
   return (
@@ -45,6 +47,19 @@ export default function LessonPage() {
         </div>
 
         <div className="field">
+          <label className="label">قالب التحضير</label>
+          <div className="chips">
+            {LESSON_TEMPLATES.map((t) => (
+              <button key={t.key} className={`chip ${template === t.key ? 'on' : ''}`}
+                onClick={() => setTemplate(t.key)}>{t.label}</button>
+            ))}
+          </div>
+          <div className="help" style={{ marginTop: 4 }}>
+            الأقسام: {templateOf(template).sections.join(' · ')}
+          </div>
+        </div>
+
+        <div className="field">
           <label className="label">مدة الحصة</label>
           <select className="select" value={duration} onChange={(e) => setDuration(e.target.value)}>
             <option value="40">٤٠ دقيقة</option>
@@ -65,7 +80,7 @@ export default function LessonPage() {
         <div style={{ flex: 1 }} />
         <div style={{ paddingBottom: 16 }}>
           <button className="btn" disabled={busy || !lesson.trim()}
-            onClick={() => generate('lesson', { lesson, duration: Number(duration), notes, subject: prefs.subject, grade: prefs.grade })}>
+            onClick={() => generate('lesson', { lesson, duration: Number(duration), notes, template, templateSections: templateOf(template).sections, subject: prefs.subject, grade: prefs.grade })}>
             {busy ? 'بيحضّر…' : 'حضّر الدرس'}
           </button>
         </div>

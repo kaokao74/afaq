@@ -3,6 +3,10 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ar, KIND_LABEL } from '@/lib/format';
 import { normalizeQuestions } from '@/lib/questions';
+import { isShortfallWarning } from '@/lib/exam-quality';
+import { normalizeLesson } from '@/lib/lesson-depth';
+import { normalizeExamDepth, examSummary, SKILL_AR } from '@/lib/exam-depth';
+import { normalizeWorksheet, LEVEL_AR } from '@/lib/worksheet-depth';
 import Icon from '@/components/Icons';
 import { bidi, bidiDeep } from '@/lib/bidi';
 
@@ -90,9 +94,8 @@ function DocView({ out, showAnswers, setShowAnswers }) {
 }
 
 // المخرج محفوظ أو ناقص؟ بنوري زرار واضح: توليد جديد كامل (بياخد حصة زي أي توليد)
-function hasShortfall(warning) {
-  return /ناقص|فاضل/.test(String(warning || ''));
-}
+// نقص حقيقي بس: الشرط في lib/exam-quality عشان يتست ويتستخدم في مكان واحد
+const hasShortfall = isShortfallWarning;
 
 function RegenButton({ gen }) {
   const router = useRouter();
@@ -143,6 +146,7 @@ function Section({ title, children }) {
 }
 
 function LessonView({ out }) {
+  const depth = normalizeLesson(out);
   return (
     <>
       <Section title="أهداف الدرس">
@@ -151,6 +155,51 @@ function LessonView({ out }) {
         </ul>
       </Section>
 
+      {depth.concept && (
+        <Section title="شرح المفهوم">
+          <div style={{ lineHeight: 2 }}>{depth.concept.idea}</div>
+          {depth.concept.example && (
+            <div style={{ marginTop: 8, padding: '8px 10px', background: '#FFF6FA', borderRadius: 10 }}>
+              <b>مثال من الواقع: </b>{depth.concept.example}
+            </div>
+          )}
+        </Section>
+      )}
+
+      {!!depth.sections.length && (
+        <Section title={`خطة الحصة بالتفصيل${depth.totalMinutes ? ` (${ar(depth.totalMinutes)} دقيقة)` : ''}`}>
+          {depth.sections.map((s, i) => (
+            <div key={i} className="card" style={{ padding: 12, marginBottom: 10, background: '#FFFDFE', border: '1px solid #F7E7EE' }}>
+              <div className="between" style={{ gap: 8, marginBottom: 6 }}>
+                <div style={{ fontWeight: 700 }}>{ar(i + 1)}. {s.title}</div>
+                {!!s.minutes && <span className="chip sm">{ar(s.minutes)} دقيقة</span>}
+              </div>
+              {s.teacherScript && (
+                <div style={{ lineHeight: 2, marginBottom: 6 }}>
+                  <span className="muted" style={{ fontSize: 11 }}>كلام المعلم: </span>{s.teacherScript}
+                </div>
+              )}
+              {s.studentAction && (
+                <div style={{ lineHeight: 2, marginBottom: 4 }}>
+                  <span className="muted" style={{ fontSize: 11 }}>الطلاب بيعملوا إيه: </span>{s.studentAction}
+                </div>
+              )}
+              {s.successCriteria && (
+                <div style={{ lineHeight: 2, marginBottom: 4 }}>
+                  <span className="muted" style={{ fontSize: 11 }}>معيار النجاح: </span>{s.successCriteria}
+                </div>
+              )}
+              {!!s.materials.length && (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                  {s.materials.map((m, j) => <span key={j} className="tag">{m}</span>)}
+                </div>
+              )}
+            </div>
+          ))}
+        </Section>
+      )}
+
+      {!depth.sections.length && (
       <Section title="خطوات الحصة">
         {(out.steps || []).map((s, i) => (
           <div key={i} style={{ display: 'flex', gap: 10, padding: '8px 0', borderBottom: i < out.steps.length - 1 ? '1px solid #F7E7EE' : 'none' }}>
@@ -165,6 +214,7 @@ function LessonView({ out }) {
           </div>
         ))}
       </Section>
+      )}
 
       {out.activity && <Section title="النشاط"><b>{out.activity.title}</b><br />{out.activity.detail}</Section>}
 
@@ -184,6 +234,37 @@ function LessonView({ out }) {
         </Section>
       )}
 
+      {!!depth.misconceptions.length && (
+        <Section title="أخطاء شائعة وتصحيحها">
+          {depth.misconceptions.map((m, i) => (
+            <div key={i} style={{ padding: '8px 0', borderBottom: i < depth.misconceptions.length - 1 ? '1px solid #F7E7EE' : 'none' }}>
+              <div><b style={{ color: '#B93263' }}>الفهم الغلط: </b>{m.wrong}</div>
+              {m.why && <div><span className="muted" style={{ fontSize: 11 }}>ليه بيحصل: </span>{m.why}</div>}
+              <div><b style={{ color: '#1E7A5A' }}>التصحيح: </b>{m.correct}</div>
+            </div>
+          ))}
+        </Section>
+      )}
+
+      {(depth.weak.length || depth.advanced.length) ? (
+        <Section title="التمييز بين الطلبة">
+          <div style={{ display: 'grid', gap: 10 }}>
+            {!!depth.weak.length && (
+              <div>
+                <b>الطلبة اللي محتاجين دعم</b>
+                <ul style={{ paddingInlineStart: 18, margin: '4px 0 0' }}>{depth.weak.map((x, i) => <li key={i}>{x}</li>)}</ul>
+              </div>
+            )}
+            {!!depth.advanced.length && (
+              <div>
+                <b>الطلبة المتميزين</b>
+                <ul style={{ paddingInlineStart: 18, margin: '4px 0 0' }}>{depth.advanced.map((x, i) => <li key={i}>{x}</li>)}</ul>
+              </div>
+            )}
+          </div>
+        </Section>
+      ) : null}
+
       {out.homework && <Section title="الواجب">{out.homework}</Section>}
       {out.notes && <Section title="ملاحظات">{out.notes}</Section>}
     </>
@@ -195,14 +276,11 @@ const PTS = (t) => (t === 'essay' ? 3 : 1);
 function ExamView({ out, gen, showAnswers, setShowAnswers }) {
   // الجدول ورسالة النقص بيقروا من نفس المصفوفة اللي بتترسم منها الأسئلة
   const qs = normalizeQuestions(out.questions || []);
-  const counts = qs.reduce((acc, q) => { acc[q.type] = (acc[q.type] || 0) + 1; return acc; }, {});
-  const wantIn = gen?.inputs || {};
-  const want = { mcq: Number(wantIn.mcq) || 0, tf: Number(wantIn.tf) || 0, essay: Number(wantIn.essay) || 0 };
-  const wantTotal = want.mcq + want.tf + want.essay;
-  const havePoints = qs.reduce((s, q) => s + PTS(q.type), 0);
-  const wantPoints = want.mcq * PTS('mcq') + want.tf * PTS('tf') + want.essay * PTS('essay');
-  const rows = ['mcq', 'tf', 'essay'].filter((t) => counts[t] || want[t]);
+  // مصدر واحد: الجدول والكارت وتحليل الامتحان كلهم من نفس الحساب
+  const sum = examSummary(qs, gen?.inputs || {});
+  const rows = sum.rows;
   const of = (have, need) => (need ? `${ar(have)} من ${ar(need)}` : ar(have));
+  const depth = normalizeExamDepth(out);
   return (
     <>
       <div className="card">
@@ -224,18 +302,70 @@ function ExamView({ out, gen, showAnswers, setShowAnswers }) {
             {rows.map((t) => (
               <tr key={t} style={{ borderTop: '1px solid #F7E7EE' }}>
                 <td style={{ padding: 6 }}>{TYPE_LABEL[t] || t}</td>
-                <td style={{ padding: 6, fontWeight: 700 }}>{of(counts[t] || 0, want[t])}</td>
-                <td style={{ padding: 6, fontWeight: 700 }}>{of((counts[t] || 0) * PTS(t), want[t] ? want[t] * PTS(t) : 0)}</td>
+                <td style={{ padding: 6, fontWeight: 700 }}>{of(sum.byType[t].count, sum.wantByType[t].count)}</td>
+                <td style={{ padding: 6, fontWeight: 700 }}>{of(sum.byType[t].marks, sum.wantByType[t].marks)}</td>
               </tr>
             ))}
             <tr style={{ borderTop: '1px solid #F7E7EE', fontWeight: 700 }}>
               <td style={{ padding: 6 }}>الإجمالي</td>
-              <td style={{ padding: 6 }}>{of(qs.length, wantTotal)}</td>
-              <td style={{ padding: 6 }}>{of(havePoints, wantPoints)}</td>
+              <td style={{ padding: 6 }}>{of(sum.have.count, sum.wanted.count)}</td>
+              <td style={{ padding: 6 }}>{of(sum.have.marks, sum.wanted.marks)}</td>
             </tr>
           </tbody>
         </table>
       </div>
+
+      <div className="card" style={{ marginTop: 10 }}>
+        <div className="sec-title" style={{ marginBottom: 6 }}>تحليل الامتحان</div>
+        <div className="fs12" style={{ lineHeight: 2 }}>
+          <div>
+            عدد الأسئلة: <b>{of(sum.have.count, sum.wanted.count)}</b> — الدرجة الكلية: <b>{of(sum.have.marks, sum.wanted.marks)}</b>
+            {depth.blueprint.duration ? <> — المدة: <b>{depth.blueprint.duration}</b></> : null}
+          </div>
+          {sum.have.count !== sum.wanted.count || sum.have.marks !== sum.wanted.marks ? (
+            <div style={{ color: '#B93263' }}>
+              الامتحان ناقص {ar(Math.max(0, sum.wanted.count - sum.have.count))} سؤال عن المطلوب، والفرق محسوب في الجدول اللي فوق بنفس الأرقام.
+            </div>
+          ) : null}
+          <div>
+            الصعوبة: سهل {ar(depth.blueprint.byDifficulty.easy)} · متوسط {ar(depth.blueprint.byDifficulty.medium)} · صعب {ar(depth.blueprint.byDifficulty.hard)}
+          </div>
+          {Object.keys(depth.blueprint.bySkill).length ? (
+            <div>
+              المهارات: {Object.keys(depth.blueprint.bySkill).map((s) => `${SKILL_AR[s] || s} ${ar(depth.blueprint.bySkill[s])}`).join(' · ')}
+            </div>
+          ) : null}
+          {depth.blueprint.pages.length ? (
+            <div>صفحات الكتاب: {depth.blueprint.pages.map(ar).join(' · ')}</div>
+          ) : null}
+        </div>
+      </div>
+
+      {showAnswers && (
+        <div className="card" style={{ marginTop: 10 }}>
+          <div className="sec-title" style={{ marginBottom: 6 }}>مفتاح الإجابة الكامل</div>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
+            <thead>
+              <tr style={{ color: '#8A6B77' }}>
+                <th style={{ textAlign: 'right', padding: 6 }}>م</th>
+                <th style={{ textAlign: 'right', padding: 6 }}>الإجابة</th>
+                <th style={{ textAlign: 'right', padding: 6 }}>الدرجة</th>
+                <th style={{ textAlign: 'right', padding: 6 }}>صفحة</th>
+              </tr>
+            </thead>
+            <tbody>
+              {depth.answerKey.map((a) => (
+                <tr key={a.n} style={{ borderTop: '1px solid #F7E7EE' }}>
+                  <td style={{ padding: 6 }}>{ar(a.n)}</td>
+                  <td style={{ padding: 6 }}>{a.answer || '—'}</td>
+                  <td style={{ padding: 6 }}>{ar(a.marks)}</td>
+                  <td style={{ padding: 6 }}>{a.page ? ar(a.page) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {qs.map((q, i) => (
         <div key={i} className="card">
@@ -353,9 +483,27 @@ function GameView({ out, id, shareToken }) {
 }
 
 function WorksheetView({ out, showAnswers, setShowAnswers }) {
+  const w = normalizeWorksheet(out);
   return (
     <>
-      {out.instructions && <Section title="التعليمات">{out.instructions}</Section>}
+      {w.instructions ? <Section title="التعليمات">{w.instructions}</Section> : null}
+
+      {w.total > 0 && (
+        <Section title="ملخص الورقة">
+          <div className="fs12" style={{ lineHeight: 2 }}>
+            <div>
+              عدد التمارين: <b>{ar(w.total)}</b>
+              <> — المدة: <b>{w.duration.text}</b></>
+              {w.withPages ? <> — فيهم <b>{ar(w.withPages)}</b> مربوطين بصفحة من الكتاب</> : null}
+            </div>
+            <div>
+              التدرّج: سهل {ar(w.byLevel.easy)} · متوسط {ar(w.byLevel.medium)} · متحدٍ {ar(w.byLevel.hard)}
+            </div>
+            {!w.completeAnswers ? <div style={{ color: '#B93263' }}>فيه تمرين من غير إجابة نموذجية — راجعه قبل الطباعة.</div> : null}
+          </div>
+        </Section>
+      )}
+
       <div className="card">
         <div className="between mb8">
           <div className="sec-title" style={{ margin: 0 }}>التمارين</div>
@@ -363,13 +511,17 @@ function WorksheetView({ out, showAnswers, setShowAnswers }) {
             {showAnswers ? 'اخفي الإجابات' : 'اعرض الإجابات'}
           </button>
         </div>
-        {(out.exercises || []).map((ex, i) => (
+        {w.exercises.map((ex, i) => (
           <div key={i} style={{ padding: '8px 0', borderBottom: '1px solid #F7E7EE' }}>
-            <div style={{ fontSize: 12.5, lineHeight: 1.9 }}>{ex.text}</div>
-            {Array.from({ length: Number(ex.space) || 0 }).map((_, j) => (
+            <div className="between" style={{ gap: 8, marginBottom: 4 }}>
+              <div style={{ fontSize: 12.5, lineHeight: 1.9 }}>{ex.text}</div>
+              <span className="chip sm">{LEVEL_AR[ex.level] || ex.level}</span>
+            </div>
+            {Array.from({ length: ex.space }).map((_, j) => (
               <div key={j} style={{ borderBottom: '1px dashed #E5CDD7', height: 22 }} />
             ))}
-            {showAnswers && <div className="fs11" style={{ color: '#067647' }}>الإجابة: {out.answer_key?.[i]}</div>}
+            {ex.hint && <div className="fs11 muted" style={{ marginTop: 4 }}>تلميح: {ex.hint}</div>}
+            {showAnswers && <div className="fs11" style={{ color: '#067647', marginTop: 2 }}>الإجابة: {ex.answer || '—'}</div>}
           </div>
         ))}
       </div>

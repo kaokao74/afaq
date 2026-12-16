@@ -102,3 +102,37 @@ test('٣ محاولات لما نطلبها، ومابتزيدش عن كده', a
   assert.equal(r.added, 3);
   assert.deepEqual(r.deficit, { mcq: 5 });
 });
+
+test('تحذير النقص الحقيقي بس، مش رسالة الإكمال', async () => {
+  const { isShortfallWarning } = await import('../lib/exam-quality.js');
+  assert.equal(isShortfallWarning('كمّلنا الأسئلة الناقصة.'), false, 'رسالة الإكمال مش نقص');
+  assert.equal(isShortfallWarning('الامتحان ناقص ١ اختيار من متعدد عن العدد المطلوب.'), true);
+  assert.equal(isShortfallWarning('العدد اللي طلع أقل من المطلوب في اختيار من متعدد.'), true);
+  assert.equal(isShortfallWarning('فاضل ٢ مقالي.'), true);
+  assert.equal(isShortfallWarning(null), false);
+  assert.equal(isShortfallWarning('أعدت صياغة ١ جملة من غير أرقام.'), false);
+});
+
+test('فلتر الأفكار المكررة: ٣ أسئلة عن البحيرات يفضل منهم واحد', async () => {
+  const { dedupeIdeas } = await import('../lib/exam-quality.js');
+  const qs = [
+    { type: 'mcq', text: 'تشتهر مصر بوجود بحيرات طبيعية مثل بحيرة قارون في الفيوم', options: ['أ', 'ب', 'ج', 'د'], answer: 'أ' },
+    { type: 'mcq', text: 'أي البحيرات الطبيعية موجودة في مصر مثل بحيرة قارون', options: ['أ', 'ب', 'ج', 'د'], answer: 'أ' },
+    { type: 'mcq', text: 'بحيرة قارون من البحيرات الطبيعية في مصر وتشتهر بها', options: ['أ', 'ب', 'ج', 'د'], answer: 'أ' },
+  ];
+  const r = dedupeIdeas(qs);
+  assert.equal(r.kept.length, 1);
+  assert.equal(r.dropped.length, 2);
+});
+
+test('فلتر الأفكار بيسيب الأفكار المختلفة', async () => {
+  const { dedupeIdeas } = await import('../lib/exam-quality.js');
+  const qs = [
+    { type: 'mcq', text: 'ما هو المناخ السائد في مصر في فصل الصيف', options: ['أ', 'ب', 'ج', 'د'], answer: 'أ' },
+    { type: 'mcq', text: 'لماذا تختلف درجات الحرارة بين الساحل والداخل', options: ['أ', 'ب', 'ج', 'د'], answer: 'أ' },
+    { type: 'mcq', text: 'اذكر أهمية نهر النيل للزراعة في مصر', options: ['أ', 'ب', 'ج', 'د'], answer: 'أ' },
+  ];
+  const r = dedupeIdeas(qs);
+  assert.equal(r.kept.length, 3);
+  assert.equal(r.dropped.length, 0);
+});

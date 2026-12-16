@@ -9,9 +9,10 @@ import { buildGameHtml } from '@/lib/game-html';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { ar } from '@/lib/format';
 import { normalizeTf } from '@/lib/questions';
-import { cleanExam, droppedMessage, missingCounts, shortExamMessage, topUpExam } from '@/lib/exam-quality';
+import { cleanExam, droppedMessage, missingCounts, shortExamMessage, topUpExam, dedupeIdeas } from '@/lib/exam-quality';
 import { fixExamText } from '@/lib/typos';
 import { checkNumbers, numbersNote, applyRewrites } from '@/lib/number-check';
+import { ensureSteps } from '@/lib/lesson-depth';
 import { lessonKey, contentHash, specHash, getPrepared, savePrepared } from '@/lib/prebuild';
 import { findNearby } from '@/lib/nearby';
 import { isFallback } from '@/lib/ai/guard';
@@ -223,7 +224,7 @@ export async function POST(request) {
 
   let prompt;
   switch (kind) {
-    case 'lesson': prompt = lessonPrompt({ ...inputs, ctx }); break;
+    case 'lesson': prompt = lessonPrompt({ ...inputs, ctx, template: inputs.templateSections }); break;
     case 'exam': prompt = examPrompt({ ...inputs, ctx }); break;
     case 'game': prompt = gamePrompt({ ...inputs, ctx }); break;
     case 'worksheet': prompt = worksheetPrompt({ ...inputs, ctx }); break;
@@ -252,6 +253,12 @@ export async function POST(request) {
     // فحص بنيوي: السؤال الناقص أو اللي اختياراته مابتكمّلوش نصه
     const checked = cleanExam(output);
     output = checked.output;
+    // فلتر الأفكار المكررة: بيسيب الأول ويرمي المكرر، والـtop-up بيطلب بديل
+    const deduped = dedupeIdeas(output.questions || []);
+    if (deduped.dropped.length) {
+      output = { ...output, questions: deduped.kept };
+      console.error('[afaq] أسئلة اتشالت لأن فكرتها مكررة:', JSON.stringify(deduped.dropped).slice(0, 300));
+    }
     const want = { mcq: Number(inputs.mcq) || 0, tf: Number(inputs.tf) || 0, essay: Number(inputs.essay) || 0 };
     let topUpNote = null;
     let stillMissing = missingCounts(output.questions || [], want);
@@ -314,6 +321,9 @@ export async function POST(request) {
     output = numbered.output;
     mixWarning = numbered.warning;
   }
+
+  // الدرس: لو الأقسام الجديدة هي اللي رجعت، بنولّد steps منها للتصدير القديم
+  if (kind === 'lesson') output = ensureSteps(output);
 
   // مخرج فاضي أو رفض؟ منحفظوش في «أعمالي» — بنرجّع خطأ واضح بدل صف بايظ
   const isEmpty =

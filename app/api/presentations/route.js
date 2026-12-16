@@ -9,6 +9,7 @@ import { buildDeck } from '@/lib/deck';
 import { contentOf } from '@/lib/deck-content';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { lessonKey, contentHash, getPrepared, savePrepared } from '@/lib/prebuild';
+import { localSections } from '@/lib/export/slides-local';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -17,7 +18,31 @@ export const maxDuration = 60;
 // تجهيز عرض PowerPoint من درس محفوظ، أو من مادة+صف+موضوع جديد
 // الدرس المحفوظ بياخد نفس نص الشرح بتاع الفيديو (كاش) — مفيش نداء زيادة
 // ===========================================================
+// حد زمني واضح لكل نداء موديل: بدل ما الفانكشن تتقطع وترجع جسم فاضي
+function withTimeout(promise, ms, message) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(message || 'timeout')), ms)),
+  ]);
+}
+
+const SCRIPT_MS = 25000;
+const SLIDES_MS = 25000;
+
+// أي حاجة تحصل جوه، الرد لازم يكون JSON برسالة — ممنوع جسم فاضي
 export async function POST(request) {
+  try {
+    return await handle(request);
+  } catch (e) {
+    console.error('[afaq] presentations:', e?.message || e);
+    return NextResponse.json({
+      error: 'مقدرناش نجهّز العرض دلوقتي. جرّب تاني بعد شوية.',
+      reason: 'presentations_failed',
+    }, { status: 500 });
+  }
+}
+
+async function handle(request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
 
@@ -72,7 +97,10 @@ export async function POST(request) {
     let cached = false;
 
     if (gen.kind === 'lesson') {
-      const { slides, cached: wasCached } = await getOrCreateScript(supabase, gen, { allowCache: quota.allowed && !force });
+      const { slides, cached: wasCached } = await withTimeout(
+        getOrCreateScript(supabase, gen, { allowCache: quota.allowed && !force }),
+        SCRIPT_MS, 'script_timeout',
+      );
       cached = Boolean(wasCached);
       if (slides?.length) deck = deckFromScript(slides, { title: gen.title, subject: gen.subject, grade: gen.grade });
     }
@@ -81,7 +109,7 @@ export async function POST(request) {
       if (!quota.allowed) return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
       let data;
       try {
-        ({ data } = await requireJSON({
+        ({ data } = await withTimeout(requireJSON({
           kind: 'slides',
           prompt: slidesPrompt({
             kind: gen.kind,
@@ -91,7 +119,7 @@ export async function POST(request) {
             content: contentOf(gen.kind, gen.output || {}),
           }),
           params: { title: gen.title, subject: gen.subject, grade: gen.grade },
-        }));
+        }), SLIDES_MS, 'slides_timeout'));
       } catch (e) {
         // مفيش سلايدات حقيقية: بنقولها، ومش بنبني قالب ونقدمه كأنه الدرس
         if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
@@ -104,11 +132,25 @@ export async function POST(request) {
       };
     }
 
+    // مفيش شرائح من الموديل؟ بنبنيها من محتوى الدرس المحفوظ نفسه —
+    // محتوى حقيقي من الدرس، من غير توليد جديد ومن غير ما نرجع خطأ
+    let localFallback = false;
+    if (!deck?.slides?.length) {
+      const local = localSections({
+        kind: gen.kind, output: gen.output || {},
+        title: gen.title, subject: gen.subject, grade: gen.grade,
+      });
+      if (local?.length) {
+        deck = { title: gen.title, slides: local };
+        localFallback = true;
+      }
+    }
+
     if (!deck?.slides?.length) {
       return NextResponse.json({ error: 'ماحصلش تجهيز السلايدات، جرّب تاني.' }, { status: 502 });
     }
 
-    const sections = (deck.slides || []).map((sl) => ({ title: sl.title, bullets: sl.bullets, notes: sl.notes }));
+    const sections = (deck.slides || []).map((sl) => ({ title: sl.title, bullets: sl.bullets, notes: sl.notes, image: sl.image || sl.imagePrompt }));
 
     deck = buildDeck({
       title: deck.title || gen.title,
@@ -131,7 +173,11 @@ export async function POST(request) {
       prebuilt = Boolean(put?.ok);
     }
 
-    return NextResponse.json({ deck, meta, cached, prebuilt, source: 'saved' });
+    return NextResponse.json({
+      deck, meta, cached, prebuilt,
+      source: localFallback ? 'local' : 'saved',
+      note: localFallback ? 'العرض ده اتبنى من محتوى الدرس المحفوظ عندك، من غير توليد جديد.' : null,
+    });
   }
 
   // ---------- (٢) من موضوع جديد ----------
@@ -155,11 +201,20 @@ export async function POST(request) {
   if (!quota.allowed) return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
 
   const ctx = { pages: pages.map((p) => ({ ...p, curriculum_title: curriculum.title })) };
-  const { data } = await runJSON({
-    kind: 'script',
-    prompt: teachingScriptPrompt({ lesson, subject, grade, plan: {}, ctx }),
-    params: { lesson, subject, grade },
-  });
+  let data;
+  try {
+    ({ data } = await withTimeout(requireJSON({
+      kind: 'script',
+      prompt: teachingScriptPrompt({ lesson, subject, grade, plan: {}, ctx }),
+      params: { lesson, subject, grade },
+    }), SCRIPT_MS, 'script_timeout'));
+  } catch (e) {
+    if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
+    return NextResponse.json({
+      error: 'الخدمة مشغولة دلوقتي، فالعرض ماجهزش. جرّب تاني بعد شوية.',
+      reason: 'script_failed',
+    }, { status: 502 });
+  }
 
   const slides = normalizeScript(data, { title: lesson, subject, grade });
   if (!slides) return NextResponse.json({ error: 'ماحصلش تجهيز السلايدات، جرّب تاني.' }, { status: 502 });
@@ -168,7 +223,7 @@ export async function POST(request) {
   const deck = buildDeck({
     title: raw.title || lesson, subject, grade,
     teacher: meta.teacher, school: meta.school, date: meta.date,
-    sections: (raw.slides || []).map((sl) => ({ title: sl.title, bullets: sl.bullets, notes: sl.notes })),
+    sections: (raw.slides || []).map((sl) => ({ title: sl.title, bullets: sl.bullets, notes: sl.notes, image: sl.image })),
   });
   return NextResponse.json({ deck, meta, cached: false, source: 'new' });
 }
