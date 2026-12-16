@@ -13,7 +13,7 @@ import { cleanExam, droppedMessage, missingCounts, shortExamMessage, topUpExam, 
 import { fixExamText } from '@/lib/typos';
 import { checkNumbers, numbersNote, applyRewrites } from '@/lib/number-check';
 import { ensureSteps } from '@/lib/lesson-depth';
-import { lessonKey, contentHash, specHash, specFor, getPrepared, savePrepared } from '@/lib/prebuild';
+import { lessonKey, contentHash, specHash, specFor, DEFAULT_SPECS, getPrepared, savePrepared } from '@/lib/prebuild';
 import { findNearby } from '@/lib/nearby';
 import { isFallback } from '@/lib/ai/guard';
 
@@ -181,8 +181,15 @@ export async function POST(request) {
   // المواصفات (عدد الأسئلة، نوع اللعبة…) جزء من المفتاح:
   // امتحان متجهز على ٦ أسئلة مابيتخدمش طلب ٢٠ سؤال
   const spec = specHash(specFor(kind, inputs));
+  // الحزمة بالإعدادات الافتراضية بتاخد أي مخرج جاهز لنفس الدرس والنوع،
+  // حتى لو الباندل اتجهّز بمواصفات تانية (١٢ سؤال بدل ١٠ مثلًا) — المعلم
+  // طلب مخرج، مش طلب رقم بعينه. أي إعداد اختاره بنفسه = مطابقة صارمة.
+  const packDefault = Boolean(inputs.pack) && spec === specHash(DEFAULT_SPECS[kind]);
   // في التجديد بنتخطى المخزون عمدًا: المعلم عايز نسخة تانية، مش نفس اللي مش عاجبه
-  const prepared = force ? null : await getPrepared(supabase, { curriculumId: curriculum.id, lessonKey: key, kind, hash, spec });
+  const prepared = force ? null : await getPrepared(supabase, {
+    curriculumId: curriculum.id, lessonKey: key, kind, hash,
+    spec: packDefault ? null : spec,
+  });
   if (prepared) {
     const cachedOutput = { ...prepared.payload, _srcv: SRC_V };
     const cachedTitle = prepared.title || cachedOutput.title || `${topic} — ${subject || ''}`;
@@ -203,6 +210,13 @@ export async function POST(request) {
       warning: null,
     }).select('id').single();
     if (error) console.error('[afaq] cached insert:', error.message);
+    // من المكتبة: بنقول للمعلم المخرج اللي جه فعلاً بكام سؤال،
+    // عشان لو المكتبة فيها مواصفات غير اللي طلبها يبان في وشه مش يستخبى
+    const servedCount = kind === 'exam' ? (cachedOutput.questions || []).length
+      : kind === 'game' ? (cachedOutput.questions || cachedOutput.pairs || []).length
+      : kind === 'worksheet' ? (cachedOutput.exercises || []).length
+      : null;
+    const servedDifferent = packDefault && prepared.spec && prepared.spec !== spec;
     return NextResponse.json({
       id: saved?.id || null,
       title: cachedTitle,
@@ -210,6 +224,13 @@ export async function POST(request) {
       prebuilt: true,
       preparedAt: prepared.createdAt,
       warning: null,
+      served: {
+        from: 'library',
+        count: servedCount,
+        unit: kind === 'exam' ? 'سؤال' : kind === 'game' ? 'سؤال' : kind === 'worksheet' ? 'تمرين' : 'سلايد',
+        spec: prepared.spec || null,
+        differentSpec: Boolean(servedDifferent),
+      },
       sources: prepared.sources || [],
       output: cachedOutput,
     });
@@ -394,6 +415,7 @@ export async function POST(request) {
       reason: 'model_unavailable',
       quota_exhausted: false,
       nearby: others,
+      diag: { empty: Boolean(isEmpty), guard: isFallback(result), model: result?.model || null, detail: (result?.warning || '').slice(0, 200) || null },
     }, { status: 503 });
   }
 

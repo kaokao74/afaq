@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { PACK_STEPS, runPackSteps, packSummary, summaryLine } from '@/lib/pack';
+import { PACK_STEPS, runPackSteps, packSummary, summaryLine, servedLine } from '@/lib/pack';
 import { approvalLine } from '@/lib/approval';
 import ApproveButton from '@/components/ApproveButton';
 import UsageBar from '@/components/UsageBar';
@@ -133,6 +133,7 @@ export default function PackRunner({ lesson, subject, grade, curriculumId, auto 
               </div>
               {item?.error && <div className="help" style={{ marginTop: 8, color: '#B54708' }}>{item.error}</div>}
               {item?.warning && <div className="help" style={{ marginTop: 8, color: '#B54708' }}>{item.warning}</div>}
+              {servedLine(item) && <div className="help" style={{ marginTop: 8 }}>{servedLine(item)}</div>}
               {item?.status === 'ready' && (
                 <div style={{ marginTop: 10 }}>
                   <ApproveButton

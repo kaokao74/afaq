@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { specFor, specHash, DEFAULT_SPECS } from '../lib/prebuild.js';
+import { specFor, specHash, DEFAULT_SPECS, getPrepared } from '../lib/prebuild.js';
 import { PACK_SPECS } from '../lib/pack.js';
 
 test('specFor بترجّع الافتراضي لما الطلب ميبعتش حاجة', () => {
@@ -36,4 +36,28 @@ test('البصمات القديمة اتحوّلت في السكيما', () => {
   assert.equal(specHash(DEFAULT_SPECS.lesson), 'e03672a29696');
   assert.equal(specHash(DEFAULT_SPECS.game), 'c4d85cff8bb6');
   assert.equal(specHash({ count: 8 }), 'f5d6edfe0efd', 'بصمة اللعبة القديمة');
+});
+
+test('الحزمة الافتراضية بتطلب أي مواصفة، والمخصصة مطابقة صارمة', () => {
+  const { DEFAULT_SPECS: D } = { DEFAULT_SPECS };
+  const specOf = (inputs) => specHash(specFor('exam', inputs));
+  const packDefault = specOf({ mcq: 10, tf: 5, essay: 2 }) === specHash(D.exam);
+  assert.equal(packDefault, true, 'افتراضي الحزمة = افتراضي المكتبة');
+  const custom = specOf({ mcq: 20, tf: 5, essay: 2 }) === specHash(D.exam);
+  assert.equal(custom, false, 'إعداد مخصص مش افتراضي');
+});
+
+test('getPrepared بتبعت null لما الحزمة افتراضية (أي مواصفة)', async () => {
+  let sent = null;
+  const stub = { rpc: async (name, args) => { sent = args; return { data: { ok: true, payload: { title: 'x' }, spec: 'abc123' }, error: null }; } };
+  const got = await getPrepared(stub, { curriculumId: 'c', lessonKey: 'k', kind: 'exam', hash: 'h', spec: null });
+  assert.equal(sent.p_spec, null);
+  assert.equal(got?.spec, 'abc123', 'المواصفات اللي اتحدمت بترجع مع المخرج');
+});
+
+test('سطر المكتبة بيقول العدد، وبيصرّح لو المواصفات مختلفة', async () => {
+  const { servedLine } = await import('../lib/pack.js');
+  assert.equal(servedLine({ served: { count: 12, unit: 'سؤال', differentSpec: false } }), 'من المكتبة · ١٢ سؤال');
+  assert.match(servedLine({ served: { count: 12, unit: 'سؤال', differentSpec: true } }), /مش نفس الإعداد/);
+  assert.equal(servedLine({}), null);
 });

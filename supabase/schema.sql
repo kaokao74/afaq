@@ -1576,14 +1576,17 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'forbidden');
   end if;
 
+  -- p_spec فاضي (null) معناها «أي مواصفات موجودة»: الحزمة بالإعدادات
+  -- الافتراضية بتاخد اللي في المكتبة زي ما هو. غير كده مطابقة صارمة.
   select * into r
   from public.prebuild_items i
   where i.curriculum_id = p_curriculum
     and i.lesson_key = p_lesson_key
     and i.kind = p_kind
     and i.content_hash = p_hash
-    and i.spec_hash = coalesce(nullif(p_spec, ''), 'default')
+    and (p_spec is null or i.spec_hash = coalesce(nullif(p_spec, ''), 'default'))
     and i.status = 'ready'
+  order by i.created_at desc
   limit 1;
 
   if not found then
@@ -1597,6 +1600,7 @@ begin
     'sources', r.sources,
     'title', r.title,
     'model', r.model,
+    'spec', r.spec_hash,
     'created_at', r.created_at
   );
 end;
