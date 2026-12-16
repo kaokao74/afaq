@@ -118,6 +118,12 @@ export default function GradePage() {
               hidden onChange={(e) => addFiles(e.target.files)} />
             <button type="button" className="btn sm ghost" onClick={() => fileRef.current?.click()}>اختار أوراق الطلاب</button>
             <span className="help">{files.length ? `${ar(files.length)} ورقة جاهزة` : 'أقصى ٨ أوراق في المرة، وكل ورقة لحد ٨ ميجا'}.</span>
+            <span className="help">
+              الورقة اللي فيها نص بتتصحح من غير ما تتبعت كصورة. الورقة المصوّرة بتتبعت كصورة لخدمة
+              ذكاء اصطناعي مجانية، والطبقة المجانية دي ممكن تستخدم البيانات لتحسين منتجاتها.
+              شيل اسم الطالب قبل الرفع لو مش عايزه يتقرا، ومتـرفعش أوراق فيها بيانات طلاب حقيقية
+              لو المدرسة مش موافقة.
+            </span>
             {files.length > 0 && (
               <div className="paper-list">
                 {files.map((f, i) => (
