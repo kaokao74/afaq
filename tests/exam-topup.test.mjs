@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { missingCounts, appendQuestions, shortExamMessage, cleanExam } from '../lib/exam-quality.js';
+import { missingCounts, appendQuestions, shortExamMessage, cleanExam, topUpExam } from '../lib/exam-quality.js';
 
 const q = (type, n) => ({ type, text: `سؤال رقم ${n} نصه كامل ومفيد للطالب`, options: type === 'tf' ? ['صح', 'خطأ'] : type === 'mcq' ? ['أ', 'ب', 'ج', 'د'] : undefined, answer: 'أ' });
 
@@ -37,4 +37,53 @@ test('الضم بعد الفحص البنيوي بيدي امتحان كامل',
   const final = cleanExam(merged.output);
   assert.equal(final.output.questions.length, 3);
   assert.equal(final.dropped.length, 0);
+});
+
+test('الإكمال بيشتغل لما الموديل يرجّع عدد أقل من غير ما يشيل حاجة', async () => {
+  const five = { questions: [q('mcq', 1), q('mcq', 2), q('mcq', 3), q('mcq', 4), q('mcq', 5)] };
+  assert.deepEqual(missingCounts(five.questions, { mcq: 6 }), { mcq: 1 });
+  const r = await topUpExam({ output: five, want: { mcq: 6 }, ask: async () => [q('mcq', 6)] });
+  assert.equal(r.added, 1);
+  assert.deepEqual(r.deficit, {});
+  assert.equal(r.output.questions.length, 6);
+});
+
+test('محاولتين: لو الأولى رجعت فاضي، التانية بتكمّل', async () => {
+  const out = { questions: [q('mcq', 1)] };
+  let calls = 0;
+  const r = await topUpExam({
+    output: out,
+    want: { mcq: 3 },
+    ask: async () => { calls += 1; return calls === 1 ? [] : [q('mcq', 2), q('mcq', 3)]; },
+  });
+  assert.equal(calls, 2);
+  assert.equal(r.added, 2);
+  assert.deepEqual(r.deficit, {});
+});
+
+test('مفيش أكتر من محاولتين، والنقص الباقي بيتقال', async () => {
+  const out = { questions: [q('mcq', 1)] };
+  let calls = 0;
+  let n = 2;
+  const r = await topUpExam({
+    output: out,
+    want: { mcq: 5 },
+    ask: async () => { calls += 1; return [q('mcq', n++)]; },
+  });
+  assert.equal(calls, 2, 'محاولتين بس');
+  assert.equal(r.added, 2);
+  assert.deepEqual(r.deficit, { mcq: 2 });
+});
+
+test('لو الطلب نفسه فشل: مفيش رمي ولا استثناء', async () => {
+  const out = { questions: [q('mcq', 1)] };
+  const r = await topUpExam({ output: out, want: { mcq: 3 }, ask: async () => { throw new Error('quota'); } });
+  assert.equal(r.added, 0);
+  assert.deepEqual(r.deficit, { mcq: 2 });
+});
+
+test('رسالة النقص مابتطلبش من المستخدم يدوس على أي زرار', () => {
+  const msg = shortExamMessage({ mcq: 1 });
+  assert.match(msg, /ناقص ١ اختيار من متعدد/);
+  assert.doesNotMatch(msg, /اضغط|دوس|كمّل الناقص/);
 });

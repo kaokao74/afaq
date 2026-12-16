@@ -36,18 +36,19 @@ export default function GenerationView({ gen, shareToken = null }) {
         )}
       </div>
 
-      {(gen.model === 'prebuilt-approx' || gen.model === 'library') && (
+      {(gen.model === 'prebuilt-approx' || gen.model === 'library' || hasShortfall(gen.warning)) && (
         <RegenButton gen={gen} />
       )}
 
       {gen.warning && (
         <div className="err" style={{ lineHeight: 1.9 }}>
-          <b>المخرج ده تجريبي.</b> {gen.warning}
+          {gen.model === 'prebuilt-approx' || gen.model === 'library' || gen.model === 'demo' ? <b>المخرج ده تجريبي. </b> : null}
+          {gen.warning}
         </div>
       )}
 
       {gen.kind === 'lesson' && <LessonView out={out} />}
-      {gen.kind === 'exam' && <ExamView out={out} showAnswers={showAnswers} setShowAnswers={setShowAnswers} />}
+      {gen.kind === 'exam' && <ExamView out={out} gen={gen} showAnswers={showAnswers} setShowAnswers={setShowAnswers} />}
       {gen.kind === 'game' && <GameView out={out} id={gen.id} shareToken={shareToken} />}
       {gen.kind === 'worksheet' && <WorksheetView out={out} showAnswers={showAnswers} setShowAnswers={setShowAnswers} />}
       {gen.kind === 'simplify' && <SimplifyView out={out} />}
@@ -88,12 +89,16 @@ function DocView({ out, showAnswers, setShowAnswers }) {
   );
 }
 
-// المخرج جه من المخزون؟ بنوري زرار واضح: جرّب تولّد نسخة جديدة (بياخد حصة زي أي توليد)
+// المخرج محفوظ أو ناقص؟ بنوري زرار واضح: توليد جديد كامل (بياخد حصة زي أي توليد)
+function hasShortfall(warning) {
+  return /ناقص|فاضل/.test(String(warning || ''));
+}
+
 function RegenButton({ gen }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const missing = /كمّل الناقص|فاضل .*سؤال/.test(String(gen.warning || ''));
+  const missing = hasShortfall(gen.warning);
 
   async function go() {
     setBusy(true); setErr('');
@@ -117,10 +122,10 @@ function RegenButton({ gen }) {
     <div className="card" style={{ padding: 12, marginBottom: 10 }}>
       <div className="between" style={{ gap: 8, flexWrap: 'wrap' }}>
         <span className="help" style={{ margin: 0 }}>
-          {missing ? 'فيه جزء ناقص في المخرج ده. تقدر تطلبه لوحده.' : 'ده مخرج محفوظ لنفس الدرس، من غير توليد جديد.'}
+          {missing ? 'فيه جزء ناقص في المخرج ده. زرار التوليد بيعمل نسخة كاملة جديدة.' : 'ده مخرج محفوظ لنفس الدرس، من غير توليد جديد.'}
         </span>
         <button type="button" className="btn sm" onClick={go} disabled={busy}>
-          {busy ? 'بيتولّد…' : missing ? 'كمّل الناقص' : 'ولّد نسخة جديدة'}
+          {busy ? 'بيتولّد…' : 'ولّد نسخة جديدة'}
         </button>
       </div>
       {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
@@ -185,9 +190,19 @@ function LessonView({ out }) {
   );
 }
 
-function ExamView({ out, showAnswers, setShowAnswers }) {
+const PTS = (t) => (t === 'essay' ? 3 : 1);
+
+function ExamView({ out, gen, showAnswers, setShowAnswers }) {
+  // الجدول ورسالة النقص بيقروا من نفس المصفوفة اللي بتترسم منها الأسئلة
   const qs = normalizeQuestions(out.questions || []);
   const counts = qs.reduce((acc, q) => { acc[q.type] = (acc[q.type] || 0) + 1; return acc; }, {});
+  const wantIn = gen?.inputs || {};
+  const want = { mcq: Number(wantIn.mcq) || 0, tf: Number(wantIn.tf) || 0, essay: Number(wantIn.essay) || 0 };
+  const wantTotal = want.mcq + want.tf + want.essay;
+  const havePoints = qs.reduce((s, q) => s + PTS(q.type), 0);
+  const wantPoints = want.mcq * PTS('mcq') + want.tf * PTS('tf') + want.essay * PTS('essay');
+  const rows = ['mcq', 'tf', 'essay'].filter((t) => counts[t] || want[t]);
+  const of = (have, need) => (need ? `${ar(have)} من ${ar(need)}` : ar(have));
   return (
     <>
       <div className="card">
@@ -197,7 +212,7 @@ function ExamView({ out, showAnswers, setShowAnswers }) {
             {showAnswers ? 'اخفي الإجابات' : 'اعرض الإجابات'}
           </button>
         </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
           <thead>
             <tr style={{ color: '#8A6B77' }}>
               <th style={{ textAlign: 'right', padding: 6 }}>النوع</th>
@@ -206,17 +221,17 @@ function ExamView({ out, showAnswers, setShowAnswers }) {
             </tr>
           </thead>
           <tbody>
-            {Object.keys(counts).map((t) => (
+            {rows.map((t) => (
               <tr key={t} style={{ borderTop: '1px solid #F7E7EE' }}>
                 <td style={{ padding: 6 }}>{TYPE_LABEL[t] || t}</td>
-                <td style={{ padding: 6 }}>{ar(counts[t])}</td>
-                <td style={{ padding: 6 }}>{ar(counts[t] * (t === 'essay' ? 3 : 1))}</td>
+                <td style={{ padding: 6, fontWeight: 700 }}>{of(counts[t] || 0, want[t])}</td>
+                <td style={{ padding: 6, fontWeight: 700 }}>{of((counts[t] || 0) * PTS(t), want[t] ? want[t] * PTS(t) : 0)}</td>
               </tr>
             ))}
             <tr style={{ borderTop: '1px solid #F7E7EE', fontWeight: 700 }}>
               <td style={{ padding: 6 }}>الإجمالي</td>
-              <td style={{ padding: 6 }}>{ar(qs.length)}</td>
-              <td style={{ padding: 6 }}>{ar(qs.reduce((s, q) => s + (q.type === 'essay' ? 3 : 1), 0))}</td>
+              <td style={{ padding: 6 }}>{of(qs.length, wantTotal)}</td>
+              <td style={{ padding: 6 }}>{of(havePoints, wantPoints)}</td>
             </tr>
           </tbody>
         </table>

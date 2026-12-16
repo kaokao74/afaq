@@ -9,7 +9,7 @@ import { buildGameHtml } from '@/lib/game-html';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { ar } from '@/lib/format';
 import { normalizeTf } from '@/lib/questions';
-import { cleanExam, droppedMessage, missingCounts, appendQuestions, shortExamMessage } from '@/lib/exam-quality';
+import { cleanExam, droppedMessage, missingCounts, shortExamMessage, topUpExam } from '@/lib/exam-quality';
 import { fixExamText } from '@/lib/typos';
 import { checkNumbers, numbersNote, applyRewrites } from '@/lib/number-check';
 import { lessonKey, contentHash, specHash, getPrepared, savePrepared } from '@/lib/prebuild';
@@ -243,28 +243,34 @@ export async function POST(request) {
     let topUpNote = null;
     let stillMissing = missingCounts(output.questions || [], want);
 
-    // بدل ما نرمي، بنطلب الأسئلة الناقصة بس في نداء تاني (مرة واحدة)
-    if (checked.dropped.length && Object.keys(stillMissing).length) {
-      try {
-        const top = await runJSON({
-          kind: 'exam',
-          prompt: examTopUpPrompt({
-            lesson: topic, subject, grade, want: stillMissing,
-            avoid: (output.questions || []).map((q) => q.text), ctx,
-          }),
-          params: inputs,
-        });
-        const extraQs = Array.isArray(top.data?.questions) ? top.data.questions : [];
-        const merged = appendQuestions(output, extraQs.map((q) => ({ ...q, type: examTypeOf(q) || q?.type })), want);
-        output = fixExamText(merged.output);
+    // بدل ما نرمي، بنطلب الأسئلة الناقصة بس — الشرط هو النقص نفسه،
+    // مش إن فيه أسئلة اتشالت (الموديل ساعات بيرجّع عدد أقل من غير ما يشيل حاجة)
+    if (Object.keys(stillMissing).length) {
+      const top = await topUpExam({
+        output,
+        want,
+        ask: async (deficit) => {
+          const r = await runJSON({
+            kind: 'exam',
+            prompt: examTopUpPrompt({
+              lesson: topic, subject, grade, want: deficit,
+              avoid: (output.questions || []).map((q) => q.text), ctx,
+            }),
+            params: inputs,
+          });
+          const qs = Array.isArray(r.data?.questions) ? r.data.questions : [];
+          return qs.map((q) => ({ ...q, type: examTypeOf(q) || q?.type }));
+        },
+      });
+      if (top.added) {
+        output = fixExamText(top.output);
         const again = cleanExam(output);
         output = again.output;
         stillMissing = missingCounts(output.questions || [], want);
-        if (merged.added.length) {
-          topUpNote = 'كمّلنا الأسئلة الناقصة.';
-        }
-      } catch (e) {
-        console.error('[afaq] top-up failed:', e.message);
+        // «كمّلنا» بس لو النقص اتقفل فعلاً
+        topUpNote = Object.keys(stillMissing).length ? null : 'كمّلنا الأسئلة الناقصة.';
+      } else {
+        console.error('[afaq] top-up: مفيش أسئلة إضافية صالحة');
       }
     }
 
