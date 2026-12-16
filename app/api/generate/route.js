@@ -9,6 +9,8 @@ import { buildGameHtml } from '@/lib/game-html';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { ar } from '@/lib/format';
 import { normalizeTf } from '@/lib/questions';
+import { cleanExam, droppedMessage } from '@/lib/exam-quality';
+import { fixExamText } from '@/lib/typos';
 import { lessonKey, contentHash, specHash, getPrepared, savePrepared } from '@/lib/prebuild';
 import { findNearby, exhaustedMessage } from '@/lib/nearby';
 import { isFallback } from '@/lib/ai/guard';
@@ -187,8 +189,16 @@ export async function POST(request) {
   let mixWarning = null;
   if (kind === 'exam') {
     const normalized = normalizeExam(output, inputs);
-    output = normalized.output;
+    output = fixExamText(normalized.output);
     mixWarning = normalized.warning;
+    // فحص بنيوي: السؤال الناقص أو اللي اختياراته مابتكمّلوش نصه بيتشال
+    const checked = cleanExam(output);
+    output = checked.output;
+    const dropMsg = droppedMessage(checked.dropped);
+    if (dropMsg) {
+      console.error('[afaq] أسئلة اتشالت:', JSON.stringify(checked.dropped).slice(0, 300));
+      mixWarning = mixWarning ? `${mixWarning} ${dropMsg}` : dropMsg;
+    }
   }
 
   // مخرج فاضي أو رفض؟ منحفظوش في «أعمالي» — بنرجّع خطأ واضح بدل صف بايظ
@@ -276,7 +286,7 @@ export async function POST(request) {
     html,
     sources,
     model: result.model,
-    warning: result.warning || null,
+    warning: mixWarning || result.warning || null,
   };
 
   let { data: saved, error } = await supabase.from('generations').insert(row).select('id').single();
@@ -314,7 +324,7 @@ export async function POST(request) {
     title,
     provider: result.provider,
     prebuilt: stored,
-    warning: result.warning,
+    warning: mixWarning || result.warning,
     sources,
     output,
   });
