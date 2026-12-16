@@ -1569,7 +1569,10 @@ as $$
 declare
   r record;
 begin
-  if not public.prebuild_owns(p_curriculum) then
+  -- القراءة مش ملكية: أي معلم مسجّل بيقرا المخرجات الجاهزة (status = 'ready')
+  -- من مكتبة المحتوى. الكتابة (prebuild_put / prebuild_import / prebuild_lessons)
+  -- لسه مقفولة على المالك أو الأدمن.
+  if auth.uid() is null then
     return jsonb_build_object('ok', false, 'reason', 'forbidden');
   end if;
 
@@ -1811,10 +1814,14 @@ declare
   v_lessons jsonb;
   v_items jsonb;
   v_enabled boolean;
+  v_owner boolean;
 begin
-  if not public.prebuild_owns(p_curriculum) then
+  if auth.uid() is null then
     return jsonb_build_object('ok', false, 'reason', 'forbidden');
   end if;
+
+  -- المالك/الأدمن بيشوف كل الحالات، وأي معلم تاني بيشوف الجاهز بس
+  v_owner := public.prebuild_owns(p_curriculum);
 
   select coalesce(c.prebuild_enabled, false) into v_enabled
   from public.curricula c where c.id = p_curriculum;
@@ -1844,7 +1851,8 @@ begin
          ) order by i.created_at desc), '[]'::jsonb)
     into v_items
   from public.prebuild_items i
-  where i.curriculum_id = p_curriculum;
+  where i.curriculum_id = p_curriculum
+    and (v_owner or i.status = 'ready');
 
   return jsonb_build_object(
     'ok', true,
