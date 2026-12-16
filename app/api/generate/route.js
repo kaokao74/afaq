@@ -13,7 +13,7 @@ import { cleanExam, droppedMessage, missingCounts, shortExamMessage, topUpExam, 
 import { fixExamText } from '@/lib/typos';
 import { checkNumbers, numbersNote, applyRewrites } from '@/lib/number-check';
 import { ensureSteps } from '@/lib/lesson-depth';
-import { lessonKey, contentHash, specHash, getPrepared, savePrepared } from '@/lib/prebuild';
+import { lessonKey, contentHash, specHash, specFor, getPrepared, savePrepared } from '@/lib/prebuild';
 import { findNearby } from '@/lib/nearby';
 import { isFallback } from '@/lib/ai/guard';
 
@@ -180,8 +180,7 @@ export async function POST(request) {
   const hash = contentHash(pages);
   // المواصفات (عدد الأسئلة، نوع اللعبة…) جزء من المفتاح:
   // امتحان متجهز على ٦ أسئلة مابيتخدمش طلب ٢٠ سؤال
-  const { lesson: _l, concept: _c, subject: _s, grade: _g, curriculumId: _ci, title: _t, pack: _p, packKind: _pk, force: _f, ...specInputs } = inputs;
-  const spec = specHash(specInputs);
+  const spec = specHash(specFor(kind, inputs));
   // في التجديد بنتخطى المخزون عمدًا: المعلم عايز نسخة تانية، مش نفس اللي مش عاجبه
   const prepared = force ? null : await getPrepared(supabase, { curriculumId: curriculum.id, lessonKey: key, kind, hash, spec });
   if (prepared) {

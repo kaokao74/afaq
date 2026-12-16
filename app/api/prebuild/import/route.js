@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { searchCurriculum } from '@/lib/retrieval';
-import { contentHash, specHash, lessonKey } from '@/lib/prebuild';
+import { contentHash, specHash, specFor, lessonKey } from '@/lib/prebuild';
 import { validateBundle, errorLine, BUNDLE_VERSION } from '@/lib/bundle';
 
 export const runtime = 'nodejs';
@@ -116,7 +116,7 @@ export async function POST(request) {
         lesson_title: lesson.title,
         kind,
         content_hash: hash,
-        spec_hash: specHash(item.spec || {}),
+        spec_hash: specHash(specFor(kind, item.spec || {})),
         payload: item.payload,
         title: item.payload?.title || lesson.title,
       });

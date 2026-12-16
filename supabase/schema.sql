@@ -671,6 +671,21 @@ begin
 end;
 $$;
 
+-- -----------------------------------------------------------
+-- v76: توحيد بصمة المواصفات على specFor (lib/prebuild.js)
+-- البصمة القديمة للدرس كانت 'default' وللّعبة f5d6edfe0efd،
+-- والجديدة e03672a29696 للدرس وc4d85cff8bb6 للعبة.
+-- التحديث ده بيمس الصفوف اللي كانت بالافتراضي القديم بس؛
+-- أي صف بمواصفات مخصّصة بيفضل زي ما هو.
+-- -----------------------------------------------------------
+update public.prebuild_items
+set spec_hash = 'e03672a29696'
+where kind = 'lesson' and spec_hash = 'default';
+
+update public.prebuild_items
+set spec_hash = 'c4d85cff8bb6'
+where kind = 'game' and spec_hash = 'f5d6edfe0efd';
+
 notify pgrst, 'reload schema';
 
 -- لو كنت شغّلت نسخة قديمة من الملف ده قبل كده، السطر ده بيعيد

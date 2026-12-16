@@ -5,6 +5,7 @@ import { ar } from '@/lib/format';
 import {
   TERMS, MODELS, MIN_WEEKS, MAX_WEEKS, parseLessons, clampWeeks, distribute,
   stageMinutes, planSummaryLine, planToCsv, modelById,
+  parseChapters, treeSummary, lessonKeyOf,
 } from '@/lib/plan';
 
 const KEY = 'afaq.plan.v1';
@@ -28,6 +29,7 @@ export default function PlanClient() {
   const [rows, setRows] = useState([]);
   const [model, setModel] = useState('fivee');
   const [minutes, setMinutes] = useState(45);
+  const [approved, setApproved] = useState({});
   const [copied, setCopied] = useState('');
 
   useEffect(() => {
@@ -38,15 +40,18 @@ export default function PlanClient() {
       if (saved.term) setTerm(saved.term);
       if (saved.model) setModel(saved.model);
       if (saved.minutes) setMinutes(saved.minutes);
+      if (saved.approved && typeof saved.approved === 'object') setApproved(saved.approved);
     }
   }, []);
 
   useEffect(() => {
-    save({ lessonsText, weeks, term, model, minutes });
-  }, [lessonsText, weeks, term, model, minutes]);
+    save({ lessonsText, weeks, term, model, minutes, approved });
+  }, [lessonsText, weeks, term, model, minutes, approved]);
 
   const lessons = useMemo(() => parseLessons(lessonsText), [lessonsText]);
   const stages = useMemo(() => stageMinutes(model, minutes), [model, minutes]);
+  const chapters = useMemo(() => parseChapters(lessonsText), [lessonsText]);
+  const tree = useMemo(() => treeSummary(chapters, approved), [chapters, approved]);
 
   function build() {
     setRows(distribute(lessons, weeks));
@@ -110,7 +115,7 @@ export default function PlanClient() {
             <label className="label" htmlFor="plan-lessons">دروس الترم (درس في كل سطر)</label>
             <textarea id="plan-lessons" className="input cls-names" rows={6} value={lessonsText}
               onChange={(e) => setLessonsText(e.target.value)}
-              placeholder={'الكسور المتكافئة\nجمع الكسور\nطرح الكسور'} spellCheck={false} />
+              placeholder={'الفصل الأول: الكسور المتكافئة، جمع الكسور\nطرح الكسور\nالفصل الثاني: الهندسة، المحيط'} spellCheck={false} />
           </div>
 
           <div className="cls-row" style={{ marginTop: 0 }}>
@@ -144,6 +149,45 @@ export default function PlanClient() {
             </>
           )}
         </section>
+
+        {chapters.length > 0 && (
+          <section className="card no-print" style={{ padding: 14, marginTop: 14 }}>
+            <div className="row-between mb8">
+              <h2 className="h" style={{ fontSize: 15, margin: 0 }}>شجرة الخطة</h2>
+              <span className="fs11 muted">{ar(tree.approved)} من {ar(tree.total)} درس معتمد</span>
+            </div>
+            {chapters.map((c) => {
+              const okCount = c.lessons.filter((l) => approved[lessonKeyOf(c.title, l)]).length;
+              return (
+                <div key={c.title} style={{ marginBottom: 10 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--pink-600)', margin: '6px 0' }}>
+                    {c.title} · {ar(okCount)} من {ar(c.lessons.length)}
+                  </div>
+                  {c.lessons.map((l) => {
+                    const k = lessonKeyOf(c.title, l);
+                    const on = Boolean(approved[k]);
+                    return (
+                      <div key={k} className="row-between" style={{ padding: '6px 0', borderBottom: '1px solid #F7E7EE' }}>
+                        <span style={{ fontSize: 13 }}>{l}</span>
+                        <button type="button" className={'chip' + (on ? ' on' : '')}
+                          onClick={() => setApproved((a) => {
+                            const next = { ...a };
+                            if (next[k]) delete next[k]; else next[k] = true;
+                            return next;
+                          })}>
+                          {on ? 'معتمد' : 'اعتمد'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+            <p className="help" style={{ marginBottom: 0 }}>
+              الاعتماد بيتحفظ على الجهاز مع الخطة. اكتب سطر «الفصل الأول: درس، درس» عشان الدروس تتجمّع تحت الفصل.
+            </p>
+          </section>
+        )}
 
         <section className="card no-print" style={{ padding: 14, marginTop: 14 }}>
           <h2 className="h" style={{ fontSize: 15 }}>هيكل الحصة</h2>
