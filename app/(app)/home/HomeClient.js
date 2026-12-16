@@ -20,6 +20,10 @@ const TOOLS = [
   { href: '/prompts', icon: 'spark', title: 'مكتبة الأوامر', sub: 'جمل جاهزة تنسخها للمساعد' },
   { href: '/docs', icon: 'worksheet', title: 'مستندات صفّية', sub: 'تذكرة خروج، رسالة، روبرك' },
   { href: '/plan', icon: 'book', title: 'خطة المنهج', sub: 'توزيع الترم وهيكل الحصة' },
+  { href: '/library', icon: 'works', title: 'مكتبة المحتوى', sub: 'دروس جاهزة تنسخها مجانًا' },
+  { href: '/coverage', icon: 'book', title: 'خريطة المنهج', sub: 'الجاهز والناقص لكل درس' },
+  { href: '/games/cube', icon: 'game', title: 'لعبة المكعّب', sub: 'مكعّب 3D يتلعب على السبورة' },
+  { href: '/school', icon: 'user', title: 'المدرسة', sub: 'اسم المدرسة والسنة والترم' },
 ];
 
 export default function HomeClient({ name, isAdmin, recent = [], packSource = null }) {
