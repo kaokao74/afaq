@@ -11,6 +11,7 @@ import { ar } from '@/lib/format';
 import { normalizeTf } from '@/lib/questions';
 import { cleanExam, droppedMessage } from '@/lib/exam-quality';
 import { fixExamText } from '@/lib/typos';
+import { checkNumbers, numbersNote } from '@/lib/number-check';
 import { lessonKey, contentHash, specHash, getPrepared, savePrepared } from '@/lib/prebuild';
 import { findNearby, exhaustedMessage } from '@/lib/nearby';
 import { isFallback } from '@/lib/ai/guard';
@@ -87,6 +88,17 @@ function pickSources(output, pages, curriculum, subject, grade) {
   }));
 }
 
+
+// كل رقم لازم صفحة من الكتاب؛ واللي من غير صفحة بيتشال (الجملة اللي فيه)
+function applyNumbers(output, currentWarning) {
+  const res = checkNumbers(output);
+  const note = numbersNote(res);
+  if (note) {
+    console.error('[afaq] أرقام:', JSON.stringify({ removed: res.removed, conflicts: res.conflicts }).slice(0, 300));
+  }
+  const warning = note ? (currentWarning ? `${currentWarning} ${note}` : note) : currentWarning;
+  return { output: res.output, warning };
+}
 
 export async function POST(request) {
   const user = await getCurrentUser();
@@ -191,6 +203,10 @@ export async function POST(request) {
     const normalized = normalizeExam(output, inputs);
     output = fixExamText(normalized.output);
     mixWarning = normalized.warning;
+    // أرقام: اللي من غير صفحة بيتشال قبل الفحص البنيوي
+    const numbered = applyNumbers(output, mixWarning);
+    output = numbered.output;
+    mixWarning = numbered.warning;
     // فحص بنيوي: السؤال الناقص أو اللي اختياراته مابتكمّلوش نصه بيتشال
     const checked = cleanExam(output);
     output = checked.output;
@@ -199,6 +215,13 @@ export async function POST(request) {
       console.error('[afaq] أسئلة اتشالت:', JSON.stringify(checked.dropped).slice(0, 300));
       mixWarning = mixWarning ? `${mixWarning} ${dropMsg}` : dropMsg;
     }
+  }
+
+  // أنواع تانية: نفس قاعدة الأرقام (الامتحان اتعمل فوق)
+  if (kind !== 'exam') {
+    const numbered = applyNumbers(output, mixWarning);
+    output = numbered.output;
+    mixWarning = numbered.warning;
   }
 
   // مخرج فاضي أو رفض؟ منحفظوش في «أعمالي» — بنرجّع خطأ واضح بدل صف بايظ
