@@ -5,7 +5,7 @@ import { usePrefs } from '@/lib/usePrefs';
 import { ar, GRADES, SUBJECTS } from '@/lib/format';
 import PageHead from '@/components/PageHead';
 import { createClient as createBrowserClient } from '@/lib/supabase/client';
-import { checkFile, MEDIA_MAX_BYTES, MEDIA_KIND_AR, mediaLabel } from '@/lib/media';
+import { checkFile, MEDIA_MAX_BYTES, MEDIA_KIND_AR, mediaLabel, uploadFileName, uploadErrorMessage } from '@/lib/media';
 
 const MAX_MB = { video: Math.round(MEDIA_MAX_BYTES.video / 1048576), slides: Math.round(MEDIA_MAX_BYTES.slides / 1048576) };
 

@@ -9,7 +9,7 @@ import { buildGameHtml } from '@/lib/game-html';
 import { checkRateLimit, refundRateLimit } from '@/lib/rate-limit';
 import { ar } from '@/lib/format';
 import { normalizeTf } from '@/lib/questions';
-import { cleanExam, droppedMessage, missingCounts, shortExamMessage, topUpExam, dedupeIdeas, normalizeExamSpec } from '@/lib/exam-quality';
+import { cleanExam, droppedMessage, missingCounts, shortExamMessage, topUpExam, dedupeIdeas, normalizeExamSpec, examTypeOf } from '@/lib/exam-quality';
 import { fixExamText } from '@/lib/typos';
 import { checkNumbers, numbersNote, applyRewrites } from '@/lib/number-check';
 import { ensureSteps } from '@/lib/lesson-depth';

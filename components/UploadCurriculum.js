@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ar, GRADES, SUBJECTS } from '@/lib/format';
 import { createClient as createBrowserClient } from '@/lib/supabase/client';
+import { uploadFileName } from '@/lib/media';
 
 const MAX_BYTES = 50 * 1024 * 1024; // حد التخزين (Supabase المجاني)
 const MAX_MB = Math.round(MAX_BYTES / (1024 * 1024));

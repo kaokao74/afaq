@@ -26,7 +26,8 @@ test('ترويسة المدرسة: نص مرتب للنسخ', () => {
   const text = headerText(h);
   assert.match(text, /المدرسة: مدرسة النور/);
   assert.match(text, /المعلم: كريم عادل/);
-  assert.match(text, /السنة الدراسية: 2026\/2027 — الترم الأول/);
+  // السنة بتتطبع عربي-هندي زي باقي التطبيق (كانت لاتيني لحد v108)
+  assert.match(text, /السنة الدراسية: ٢٠٢٦\/٢٠٢٧ — الترم الأول/);
   assert.equal(headerText({}), '');
   assert.equal(headerText({ school: 'مدرسة النور' }), 'المدرسة: مدرسة النور');
 });

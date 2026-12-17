@@ -134,7 +134,7 @@ export default function SchoolClient({ teacher = '', school: initial = '', total
           <div className="school-head">
             <div className="school-head-line">{header.school || 'اسم المدرسة لسه مش محفوظ'}</div>
             {header.teacher && <div className="school-head-sub">المعلم: {header.teacher}</div>}
-            <div className="school-head-sub">السنة الدراسية: {[header.year, header.term].filter(Boolean).join(' — ') || '—'}</div>
+            <div className="school-head-sub">السنة الدراسية: {ar([header.year, header.term].filter(Boolean).join(' — ')) || '—'}</div>
           </div>
 
           <p className="help no-print" style={{ marginBottom: 0 }}>
