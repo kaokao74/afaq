@@ -9,11 +9,16 @@ export default function UsageBar({ compact = false }) {
 
   useEffect(() => {
     let alive = true;
-    fetch('/api/usage')
-      .then((r) => r.json())
-      .then((d) => { if (alive) setUsage(d.usage || null); })
-      .catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; };
+    function load() {
+      fetch('/api/usage')
+        .then((r) => r.json())
+        .then((d) => { if (alive) setUsage(d.usage || null); })
+        .catch(() => { if (alive) setFailed(true); });
+    }
+    load();
+    const onChanged = () => load();
+    window.addEventListener('afaq-usage-changed', onChanged);
+    return () => { alive = false; window.removeEventListener('afaq-usage-changed', onChanged); };
   }, []);
 
   if (failed || !usage) return null;

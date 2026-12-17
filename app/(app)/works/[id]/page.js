@@ -7,6 +7,7 @@ import PrepPanel from '@/components/PrepPanel';
 import ExportBar from '@/components/ExportBar';
 import ApproveButton from '@/components/ApproveButton';
 import SubjectToolCard from '@/components/SubjectToolCard';
+import LessonMedia from '@/components/LessonMedia';
 
 export const dynamic = 'force-dynamic';
 
@@ -78,6 +79,9 @@ export default async function WorkPage({ params }) {
           >
             سبورة الدرس: اكتب وارسم قدام الفصل
           </Link>
+        )}
+        {gen.kind === 'lesson' && (
+          <LessonMedia lesson={(gen.inputs && gen.inputs.lesson) || gen.title || ''} />
         )}
         {gen.kind === 'lesson' && (
           <SubjectToolCard subject={gen.subject || ''} lesson={(gen.inputs && gen.inputs.lesson) || gen.title || ''} />

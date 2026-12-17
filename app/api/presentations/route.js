@@ -52,8 +52,7 @@ async function handle(request) {
   const force = Boolean(body.force);
 
   const supabase = await createClient();
-  const date = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-  const meta = { teacher: user.fullName, school: user.school, date };
+  const meta = { teacher: user.fullName, school: user.school };
 
   // ---------- (١) من عمل محفوظ ----------
   if (body.generationId) {

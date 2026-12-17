@@ -28,6 +28,14 @@ export default function MediaPage() {
   const [error, setError] = useState('');
   const [items, setItems] = useState([]);
   const [warning, setWarning] = useState('');
+  const [touched, setTouched] = useState(false);
+
+  // المادة والصف يتبعوا المحفوظ للمعلم، إلا لو غيّر بنفسه
+  useEffect(() => {
+    if (touched) return;
+    if (prefs.subject) setSubject(prefs.subject);
+    if (prefs.grade) setGrade(prefs.grade);
+  }, [prefs.subject, prefs.grade, touched]);
 
   async function load() {
     if (!lesson.trim()) { setItems([]); setError(''); return; }
@@ -129,7 +137,17 @@ export default function MediaPage() {
         </div>
         <div className="field">
           <label className="label">الملف</label>
-          <input className="input" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.pptx,.ppt,.pdf" onChange={onPick} />
+          <input
+            id="media-file"
+            type="file"
+            accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.pptx,.ppt,.pdf"
+            onChange={onPick}
+            style={{ display: 'none' }}
+          />
+          <label htmlFor="media-file" className="chip" style={{ cursor: 'pointer', display: 'inline-block' }}>
+            {file ? 'غيّر الملف' : 'اختار ملف من جهازك'}
+          </label>
+          {file && <span className="help" style={{ marginInlineStart: 8 }}>{file.name}</span>}
           <span className="help">
             فيديو لحد {ar(MAX_MB.video)} ميجا · عرض لحد {ar(MAX_MB.slides)} ميجا (pptx/ppt/pdf).
             الملف بيترفع من المتصفح على التخزين على طول، والصفحة لازم تفضل مفتوحة لحد ما يخلص.

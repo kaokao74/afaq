@@ -92,20 +92,20 @@ export async function POST(request) {
   try {
     result = await runJSON({ kind: 'lesson', prompt: paperPrompt({ text: quality.text, subject, grade, duration, notes }) });
   } catch (e) {
-    await refund();
+    const refunded = await refund();
     if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
     return NextResponse.json(busyBody({ timedOut: false }), { status: 503 });
   }
 
   if (isFallback(result) || !result.data) {
-    await refund();
-    return NextResponse.json({ ...busyBody({ timedOut: false }), reason: 'no_output' }, { status: 503 });
+    const refunded = await refund();
+    return NextResponse.json({ ...busyBody({ timedOut: false, refunded }), reason: 'no_output' }, { status: 503 });
   }
 
   const output = ensureSteps({ ...result.data });
   if (!output || (!(output.steps?.length || output.objectives?.length))) {
-    await refund();
-    return NextResponse.json({ ...busyBody({ timedOut: false }), reason: 'empty_output' }, { status: 503 });
+    const refunded = await refund();
+    return NextResponse.json({ ...busyBody({ timedOut: false, refunded }), reason: 'empty_output' }, { status: 503 });
   }
 
   const title = String(output.title || '').trim() || titleFromText(quality.text) || 'تحضير من ورق';

@@ -57,7 +57,7 @@ export async function POST(request) {
   try {
     result = await runJSON({ kind: 'levels', prompt: levelsPrompt({ text: original, subject, grade }) });
   } catch (e) {
-    await refund();
+    const refunded = await refund();
     if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
     throw e;
   }

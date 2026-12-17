@@ -49,6 +49,7 @@ export default function LevelsPage() {
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || 'النسخ مطلعتش. جرّب تاني.');
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('afaq-usage-changed'));
       setData(d);
     } catch (e) {
       if (e && e.name === 'AbortError') setError('عدّى ٩٥ ثانية وقفلنا الطلب. جرّب تاني.');

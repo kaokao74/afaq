@@ -20,9 +20,7 @@ export async function GET(request) {
     .maybeSingle();
 
   if (!gen) return new Response('المخرج مش موجود', { status: 404 });
-
-  const date = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-  const buffer = await buildDocx(normalizeGeneration(gen), { teacher: user.fullName, school: user.school, date });
+  const buffer = await buildDocx(normalizeGeneration(gen), { teacher: user.fullName, school: user.school });
 
   const safeName = `afaq-${gen.kind}-${id.slice(0, 8)}.docx`;
   return new Response(buffer, {

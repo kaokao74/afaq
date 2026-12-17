@@ -28,8 +28,7 @@ export async function GET(request) {
   const norm = normalizeGeneration(gen);
 
   const o = norm.output || {};
-  const date = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-  const meta = { teacher: user.fullName, school: user.school, date };
+  const meta = { teacher: user.fullName, school: user.school };
 
   // ===========================================================
   // التصدير مش توليد: مفيش أي نداء للموديل هنا خالص.

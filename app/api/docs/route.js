@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
-import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
+import { resolveCurriculum, searchCurriculum, listIndexedCurricula, availableLine } from '@/lib/retrieval';
 import { runJSON } from '@/lib/ai';
 import { isFallback, unavailableBody } from '@/lib/ai/guard';
 import { busyBody } from '@/lib/ai/budget';
@@ -29,13 +29,19 @@ export async function POST(request) {
 
   const supabase = await createClient();
 
+  // مفيش منهج مفهرس للمادة/الصف: بنرفض قبل أي خصم، وبنقول إيه المتاح
   let ctx = null;
   try {
     const curriculum = await resolveCurriculum(supabase, { subject, grade, curriculumId: body.curriculumId || null });
-    if (curriculum) {
-      const pages = await searchCurriculum(supabase, { curriculumId: curriculum.id, query: lesson, limit: 4 });
-      if (pages.length) ctx = { pages: pages.map((p) => ({ ...p, curriculum_title: curriculum.title })), curriculumId: curriculum.id };
+    if (!curriculum) {
+      const available = await listIndexedCurricula(supabase);
+      return NextResponse.json({
+        error: `مفيش منهج مفهرس لـ${subject || 'المادة'} — ${grade || 'الصف'} ده، فالمستند مش هيتولد من الكتاب. ${availableLine(available)}`,
+        reason: 'no_curriculum',
+      }, { status: 409 });
     }
+    const pages = await searchCurriculum(supabase, { curriculumId: curriculum.id, query: lesson, limit: 4 });
+    if (pages.length) ctx = { pages: pages.map((p) => ({ ...p, curriculum_title: curriculum.title })), curriculumId: curriculum.id };
   } catch { ctx = null; }
 
   const quota = await checkRateLimit(supabase, 'generate');
@@ -49,12 +55,16 @@ export async function POST(request) {
   try {
     result = await runJSON({ kind: 'doc', prompt, params: { lesson, subject, grade } });
   } catch (e) {
-    await refund();
+    const refunded = await refund();
     if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
     throw e;
   }
 
   const output = normalizeDoc(result.data, type, { lesson, subject, grade });
+  // عنوان المستخدم زي ما كتبه بالظبط؛ عنوان الموديل بيتحفظ كعنوان فرعي بس
+  const modelTitle = String(output.title || '').trim();
+  if (lesson && modelTitle && modelTitle !== lesson) output.subtitle = modelTitle;
+  if (lesson) output.title = lesson;
   if (isFallback(result) || !output) {
     console.error('[afaq] مستند مرفوض:', result.model, JSON.stringify(result.data || {}).slice(0, 200));
     return NextResponse.json({

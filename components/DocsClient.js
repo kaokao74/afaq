@@ -55,6 +55,7 @@ export default function DocsClient() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'المستند مطلعش. جرّب تاني.');
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('afaq-usage-changed'));
       setDoc(data);
     } catch (e) {
       if (e && e.name === 'AbortError') {

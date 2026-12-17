@@ -17,7 +17,7 @@ const csp = [
   "media-src 'self' blob: https:",
   "worker-src 'self' blob:",
   `connect-src 'self' ${supabaseHost} https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.groq.com`,
-  "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
+  "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.geogebra.org https://geogebra.org https://phet.colorado.edu https://umap.openstreetmap.fr",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

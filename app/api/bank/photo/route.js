@@ -50,8 +50,8 @@ export async function POST(request) {
     text = await ocrImageWithGemini(buf);
   } catch (e) {
     console.error('[afaq] bank photo ocr:', e?.message || e);
-    await refund();
-    return NextResponse.json({ ...busyBody({ timedOut: true }), reason: 'ocr_failed' }, { status: 503 });
+    const refunded = await refund();
+    return NextResponse.json({ ...busyBody({ timedOut: true, refunded }), reason: 'ocr_failed' }, { status: 503 });
   }
 
   const quality = readQuality(text);
@@ -68,14 +68,14 @@ export async function POST(request) {
   try {
     result = await runJSON({ kind: 'bank', prompt: photoBankPrompt({ text: quality.text, subject, grade, count }) });
   } catch (e) {
-    await refund();
+    const refunded = await refund();
     if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
     return NextResponse.json(busyBody({ timedOut: false }), { status: 503 });
   }
 
   if (isFallback(result)) {
-    await refund();
-    return NextResponse.json({ ...busyBody({ timedOut: false }), reason: 'no_output' }, { status: 503 });
+    const refunded = await refund();
+    return NextResponse.json({ ...busyBody({ timedOut: false, refunded }), reason: 'no_output' }, { status: 503 });
   }
 
   const norm = normalizeBank(result.data, { count });
