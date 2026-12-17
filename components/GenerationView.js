@@ -59,6 +59,8 @@ export default function GenerationView({ gen, shareToken = null }) {
       {gen.kind === 'worksheet' && <WorksheetView out={out} showAnswers={showAnswers} setShowAnswers={setShowAnswers} />}
       {gen.kind === 'simplify' && <SimplifyView out={out} />}
       {gen.kind === 'doc' && <DocView out={out} showAnswers={showAnswers} setShowAnswers={setShowAnswers} />}
+      {gen.kind === 'bank' && <BankView out={out} showAnswers={showAnswers} setShowAnswers={setShowAnswers} />}
+      {gen.kind === 'levels' && <LevelsView out={out} />}
 
     </div>
   );
@@ -91,6 +93,70 @@ function DocView({ out, showAnswers, setShowAnswers }) {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+
+// بنك أسئلة الدرس: السؤال وخياراته، والإجابة ورا زرار
+function BankView({ out, showAnswers, setShowAnswers }) {
+  const qs = Array.isArray(out.questions) ? out.questions : [];
+  return (
+    <div className="card">
+      <div className="between mb8">
+        <div className="sec-title" style={{ margin: 0 }}>{out.title || 'بنك أسئلة'}</div>
+        <button className="chip" type="button" onClick={() => setShowAnswers && setShowAnswers(!showAnswers)}>
+          {showAnswers ? 'اخفي الإجابات' : 'اعرض الإجابات'}
+        </button>
+      </div>
+      {!qs.length && <p className="help" style={{ margin: 0 }}>البنك ده محفوظ من غير أسئلة.</p>}
+      <ol style={{ margin: 0, paddingInlineStart: 20, lineHeight: 2 }}>
+        {qs.map((q, i) => (
+          <li key={q.id || i} style={{ marginBottom: 8 }}>
+            <div>{q.prompt || q.text}</div>
+            {Array.isArray(q.options) && q.options.length > 0 && (
+              <div className="help" style={{ marginTop: 2 }}>
+                {q.options.map((o, j) => `${ar(j + 1)}) ${o}`).join('   ')}
+              </div>
+            )}
+            {showAnswers && (
+              <div className="help" style={{ marginTop: 2, color: 'var(--ok)', fontWeight: 700 }}>
+                الإجابة: {q.answer}
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+// تدرّج النص: نفس النص بتلات مستويات، وكل مستوى ليه زرار نسخ
+function LevelsView({ out }) {
+  const levels = Array.isArray(out.levels) ? out.levels : [];
+  const [copied, setCopied] = useState('');
+  async function copy(id, text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(id);
+      setTimeout(() => setCopied(''), 1500);
+    } catch { setCopied(''); }
+  }
+  return (
+    <div className="card">
+      <div className="sec-title" style={{ marginTop: 0 }}>{out.title || 'تدرّج النص'}</div>
+      {!levels.length && <p className="help">المخرج ده محفوظ من غير نسخ.</p>}
+      {levels.map((lv) => (
+        <div key={lv.id || lv.label} style={{ marginTop: 12 }}>
+          <div className="between" style={{ gap: 8 }}>
+            <b>{lv.label}</b>
+            <button type="button" className="chip" onClick={() => copy(lv.id || lv.label, lv.text || '')}>
+              {copied === (lv.id || lv.label) ? 'اتنسخ ✓' : 'انسخ'}
+            </button>
+          </div>
+          <p style={{ margin: '6px 0 0', lineHeight: 2, whiteSpace: 'pre-wrap' }}>{lv.text}</p>
+        </div>
+      ))}
     </div>
   );
 }

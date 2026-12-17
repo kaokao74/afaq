@@ -209,6 +209,12 @@ create table if not exists public.generations (
 -- لو المزوّد فشل واترجّع مخرج تجريبي، سبب الفشل بيتخزن هنا ويظهر للمستخدم
 alter table public.generations add column if not exists warning text;
 
+-- v110: بنك الأسئلة وتدرّج النص بقوا بيتحفظوا في «أعمالي» زي باقي الأدوات.
+-- لو السطر ده ماتشغّلش، التوليد شغال عادي بس النتيجتين دول مش هيظهروا في «أعمالي».
+alter table public.generations drop constraint if exists generations_kind_check;
+alter table public.generations add constraint generations_kind_check
+  check (kind in ('lesson', 'exam', 'game', 'worksheet', 'simplify', 'doc', 'bank', 'levels'));
+
 create index if not exists generations_user_idx on public.generations (user_id, created_at desc);
 
 create table if not exists public.chat_messages (

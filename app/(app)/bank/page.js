@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { usePrefs } from '@/lib/usePrefs';
 import { GRADES, SUBJECTS, ar } from '@/lib/format';
 import PageHead from '@/components/PageHead';
@@ -17,6 +18,7 @@ export default function BankPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [bank, setBank] = useState(null);
+  const [savedWork, setSavedWork] = useState(null);
   const [info, setInfo] = useState('');
   const [mode, setMode] = useState('order');
   const [pickCount, setPickCount] = useState(10);
@@ -55,6 +57,7 @@ export default function BankPage() {
       setBank(d);
       const from = d.cached ? 'من المكتبة — من غير أي توليد' : 'اتولّد دلوقتي';
       setInfo(`${ar(d.questions.length)} سؤال ${from}${d.served?.differentSpec ? ' (بمواصفات مختلفة عن المطلوب)' : ''}${d.warning ? ' · ' + d.warning : ''}`);
+      setSavedWork({ id: d.workId || null, note: d.workNote || null });
     } catch {
       setError('الشبكة قطعت. جرّب تاني.');
     }
@@ -176,6 +179,14 @@ export default function BankPage() {
         )}
         {error && <p className="err" style={{ marginTop: 10 }}>{error}</p>}
         {info && <p className="help" style={{ marginTop: 10 }}>{info}</p>}
+        {savedWork && savedWork.id && (
+          <p className="help" style={{ marginTop: 4 }}>
+            <Link href={`/works/${savedWork.id}`} style={{ color: 'var(--pink)', fontWeight: 700 }}>اتحفظ في أعمالي</Link> — هتلاقيه في «أعمالي» زي باقي الأدوات.
+          </p>
+        )}
+        {savedWork && !savedWork.id && savedWork.note && (
+          <p className="help" style={{ marginTop: 4 }}>{savedWork.note}</p>
+        )}
         {bank && bank.sources && (
           <p className="help" style={{ marginTop: 6 }}>
             {ar(bank.sources.curriculum)} من المنهج · {ar(bank.sources.generated)} استرشادي — {bank.sources.explain}

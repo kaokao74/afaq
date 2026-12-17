@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { saveWork } from '@/lib/save-work';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
 import { runJSON } from '@/lib/ai';
@@ -68,13 +69,32 @@ async function handle(request, box) {
   }
 
   const out = normalizeLevels(result.data, original);
+  const pagesList = pages.map((p) => p.page_number).filter(Boolean);
+
+  // الحفظ في «أعمالي» — best effort: لو السكيما لسه قديمة التوليد بيكمل عادي
+  const save = await saveWork(supabase, {
+    user,
+    kind: 'levels',
+    title: lesson,
+    subject,
+    grade,
+    curriculumId: curriculum?.id || null,
+    inputs: { lesson, subject, grade },
+    output: { title: lesson, levels: out.levels, check: out.check },
+    sources: pagesList,
+    model: result.model,
+  });
+
   return NextResponse.json({
     lesson,
     subject,
     grade,
     levels: out.levels,
     check: out.check,
-    pages: pages.map((p) => p.page_number).filter(Boolean),
+    pages: pagesList,
+    saved: save.saved,
+    id: save.id || null,
+    saveNote: save.note || null,
     warning: out.check.ok ? null : 'فيه ملاحظة على النسخ: ' + out.check.issues.join(' '),
   });
 }

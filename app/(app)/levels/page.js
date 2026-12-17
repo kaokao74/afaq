@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import PageHead from '@/components/PageHead';
 import { usePrefs } from '@/lib/usePrefs';
 import { LEVELS, textStats } from '@/lib/text-levels';
@@ -115,6 +116,12 @@ export default function LevelsPage() {
           {data.pages && data.pages.length > 0 && (
             <p className="help">صفحات الكتاب: {data.pages.map((n) => ar(n)).join(' · ')}</p>
           )}
+          {data.saved && data.id && (
+            <p className="help" style={{ marginTop: 4 }}>
+              <Link href={`/works/${data.id}`} style={{ color: 'var(--pink)', fontWeight: 700 }}>اتحفظ في أعمالي</Link> — هتلاقيه في «أعمالي» زي باقي الأدوات.
+            </p>
+          )}
+          {!data.saved && data.saveNote && <p className="help" style={{ marginTop: 4 }}>{data.saveNote}</p>}
         </>
       )}
     </>

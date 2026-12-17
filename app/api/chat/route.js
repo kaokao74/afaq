@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
-import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
+import { resolveCurriculum, resolveCurriculumLoose, searchCurriculum, listIndexedCurricula, availableLine } from '@/lib/retrieval';
 import { requireChat, unavailableBody } from '@/lib/ai/guard';
 import { chatPrompt } from '@/lib/ai/prompts';
 import { checkRateLimit, refundRateLimit } from '@/lib/rate-limit';
@@ -77,9 +77,18 @@ export async function POST(request) {
   const history = (prev || []).slice(-HISTORY_LIMIT).map((m) => ({ role: m.role, content: m.content }));
 
   // ---------- ٣) المنهج والبحث (مع نطاق الصفحات لو محدد) ----------
-  const curriculum = await resolveCurriculum(supabase, {
+  let curriculum = await resolveCurriculum(supabase, {
     subject, grade, curriculumId: conv.curriculum_id || body.curriculumId,
   });
+  // مفيش كتاب للصف ده بالظبط: بندوّر على نفس المادة في صف تاني مفهرس
+  let gradeNote = null;
+  if (!curriculum && subject && !conv.curriculum_id && !body.curriculumId) {
+    const loose = await resolveCurriculumLoose(supabase, { subject, grade });
+    if (loose) {
+      curriculum = loose;
+      gradeNote = `كتاب «${subject} — ${grade || 'الصف ده'}» مش مرفوع على المنصة، فالمصادر دي من «${loose.subject} — ${loose.grade}».`;
+    }
+  }
   // ---------- ٣.٥) الكاش ----------
   // بنستخدم الكاش بس لما السؤال يبقى أول رسالة في المحادثة (مفيش تاريخ يغيّر المعنى)
   const realSubject = curriculum?.subject || subject;
@@ -112,7 +121,11 @@ export async function POST(request) {
         sources: hit.sources,
         noSource: !hit.sources.length,
         consulted: (hit.sources || []).map((x) => Number(x.page)).filter(Boolean),
-        sourceNote: !hit.sources.length ? 'الإجابة دي مش من نص المنهج — الموديل جاوب من معرفة عامة، فراجعها قبل ما تستخدمها في الحصة.' : null,
+        sourceNote: !hit.sources.length
+          ? (curriculum
+            ? `الكتاب «${curriculum.title || curriculum.subject}» مفهرس، بس مفيش صفحة فيها كلام السؤال ده. الإجابة من معرفة عامة — راجعها قبل الحصة.`
+            : 'الإجابة دي مش من نص المنهج — الموديل جاوب من معرفة عامة، فراجعها قبل ما تستخدمها في الحصة.')
+          : (gradeNote || null),
         pageScope: conv.page_from || conv.page_to ? { from: conv.page_from, to: conv.page_to } : null,
         provider: 'cache',
         cached: true,
@@ -130,7 +143,7 @@ export async function POST(request) {
     return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
   }
 
-  const pages = curriculum
+  let pages = curriculum
     ? await searchCurriculum(supabase, {
         curriculumId: curriculum.id,
         query: question,
@@ -139,6 +152,24 @@ export async function POST(request) {
         pageTo: conv.page_to,
       })
     : [];
+
+  // فرصة تانية: كتاب الصف ده مفهرس بس الدرس مش فيه — ممكن يكون في كتاب
+  // نفس المادة لصف تاني (الدرس بيتكرر بين الصفوف)، فبندوّر هناك ونقولها
+  if (!pages.length && curriculum && subject) {
+    const other = await resolveCurriculumLoose(supabase, { subject, grade: curriculum.grade });
+    if (other && other.id !== curriculum.id) {
+      const alt = await searchCurriculum(supabase, {
+        curriculumId: other.id,
+        query: question,
+        limit: 6,
+      });
+      if (alt.length) {
+        pages = alt;
+        curriculum = other;
+        gradeNote = `مفيش الصفحة دي في كتاب «${grade || 'الصف ده'}»، فالمصادر من «${other.subject} — ${other.grade}».`;
+      }
+    }
+  }
 
   // ---------- ٤) الرد ----------
   const ctx = { pages: pages.map((p) => ({ ...p, curriculum_title: curriculum?.title })) };
@@ -181,9 +212,22 @@ export async function POST(request) {
   const noSource = result.text.includes(NOT_FOUND) || !pages.length;
   // الصفحات اللي اتقرأت فعلًا — بتتعرض للمعلم حتى لو الموديل مذكرش رقم الصفحة
   const consulted = pages.map((p) => Number(p.page_number)).filter(Boolean).slice(0, 6);
-  const sourceNote = noSource
-    ? 'الإجابة دي مش من نص المنهج — الموديل جاوب من معرفة عامة، فراجعها قبل ما تستخدمها في الحصة.'
-    : null;
+  let sourceNote = null;
+  if (noSource) {
+    if (!curriculum) {
+      const available = await listIndexedCurricula(supabase);
+      sourceNote = subject
+        ? `مفيش كتاب «${subject}${grade ? ' — ' + grade : ''}» مرفوع ومفهرس على المنصة، فالإجابة دي من معرفة عامة. ${availableLine(available)}`
+        : `مفيش منهج محدد للسؤال ده، فالإجابة من معرفة عامة. ${availableLine(available)}`;
+    } else if (curriculum.status && curriculum.status !== 'indexed') {
+      sourceNote = `الكتاب «${curriculum.title || curriculum.subject}» مرفوع بس لسه بيتفهرس، فمفيش صفحات أبحث فيها. جرّب تاني بعد شوية، أو ارفع الكتاب تاني من صفحة المناهج. الإجابة دي من معرفة عامة — راجعها.`;
+    } else {
+      sourceNote = `الكتاب «${curriculum.title || curriculum.subject}» مفهرس، بس مفيش صفحة فيها كلام السؤال ده. الإجابة من معرفة عامة — راجعها قبل الحصة.`;
+    }
+    if (gradeNote) sourceNote = gradeNote + ' ' + sourceNote;
+  } else if (gradeNote) {
+    sourceNote = gradeNote;
+  }
   const sources = noSource
     ? []
     : pages.slice(0, 3).map((p) => ({

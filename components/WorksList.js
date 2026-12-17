@@ -3,7 +3,7 @@ import { KIND_LABEL, relTime } from '@/lib/format';
 import Icon from '@/components/Icons';
 import PageHead from '@/components/PageHead';
 
-const KIND_ICON = { lesson: 'lesson', exam: 'exam', game: 'game', worksheet: 'worksheet', simplify: 'bulb' };
+const KIND_ICON = { lesson: 'lesson', exam: 'exam', game: 'game', worksheet: 'worksheet', simplify: 'bulb', bank: 'exam', levels: 'book' };
 
 export default function WorksList({ rows = [] }) {
   return (

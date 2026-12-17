@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { saveWork } from '@/lib/save-work';
 import { busyBody, isTimeoutError } from '@/lib/ai/budget';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { resolveCurriculum, searchCurriculum, listIndexedCurricula, availableLine } from '@/lib/retrieval';
@@ -170,7 +171,24 @@ async function handle(request, box) {
 
   const tagged = tagQuestions(norm.questions, pageText(pages));
 
+  // الحفظ في «أعمالي» — best effort، والمكتبة (prebuild) ليها حفظها لوحده
+  const work = await saveWork(supabase, {
+    user,
+    kind: 'bank',
+    title: payload.title || topic,
+    subject,
+    grade,
+    curriculumId: curriculum?.id || null,
+    inputs: { lesson: topic, subject, grade, count: want },
+    output: { title: payload.title || topic, questions: tagged, stats: norm.stats },
+    sources: pages.map((p) => p.page_number).filter(Boolean),
+    model: model || 'bank',
+  });
+
   return NextResponse.json({
+    savedWork: work.saved,
+    workId: work.id || null,
+    workNote: work.note || null,
     questions: tagged,
     stats: norm.stats,
     dropped: norm.dropped.slice(0, 10),
