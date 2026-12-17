@@ -113,7 +113,7 @@ export default function SchoolClient({ teacher = '', school: initial = '', total
 
           <div className="cls-row">
             <button type="button" className="btn" onClick={save} disabled={busy}>{busy ? 'بيتحفظ…' : 'احفظ اسم المدرسة'}</button>
-            <span className="help" style={{ margin: 0 }}>{worksLine({ total, approved })}</span>
+            {total > 0 && <span className="help" style={{ margin: 0 }}>{worksLine({ total, approved })}</span>}
           </div>
 
           {error && <div className="err" style={{ marginTop: 10 }}>{error}</div>}

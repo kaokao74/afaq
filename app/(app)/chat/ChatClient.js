@@ -44,6 +44,8 @@ export default function ChatClient({ curricula, conversations, conversation, ini
   const [canSpeak, setCanSpeak] = useState(false);
   const [speechMode, setSpeechMode] = useState('browser');
   const [transcribing, setTranscribing] = useState(false);
+  const [hint, setHint] = useState(null);
+  const [hintBusy, setHintBusy] = useState(false);
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
   const recRef = useRef(null);
@@ -216,6 +218,47 @@ export default function ChatClient({ curricula, conversations, conversation, ini
     await submitQuestion(text.trim());
   }
 
+  // نقل السياق: محادثة جديدة بالصف اللي السؤال طلبه، ونعيد السؤال فيها
+  async function moveContext() {
+    if (!hint || !hint.action || hintBusy) return;
+    const lastUser = [...messages].reverse().find((m) => m.role === 'user');
+    const q = lastUser ? lastUser.content : '';
+    const action = hint.action;
+    setHintBusy(true);
+    setHint(null);
+    setConvId(null);
+    setMessages([]);
+    setCurriculumId('');
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: q,
+          conversationId: null,
+          subject: action.subject || prefs.subject,
+          grade: action.grade,
+          curriculumId: null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'ماحصلش فتح محادثة جديدة.');
+      setMessages([
+        { role: 'user', content: q, sources: [] },
+        { role: 'assistant', content: data.answer, sources: data.sources || [], warning: data.warning },
+      ]);
+      setHint(data.contextHint || null);
+      if (data.conversationId) {
+        setConvId(data.conversationId);
+        setList((l) => [{ id: data.conversationId, title: data.conversationTitle || q.slice(0, 60), updated_at: new Date().toISOString() }, ...l]);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setHintBusy(false);
+    }
+  }
+
   // نفس المسار للكتابة والصوت — بترجّع نص الرد عشان الصوت يقراه
   async function submitQuestion(raw) {
     const q = String(raw || '').trim();
@@ -273,6 +316,7 @@ export default function ChatClient({ curricula, conversations, conversation, ini
       if (!answer) throw new Error('مقدرناش نجيب رد دلوقتي. جرّب تاني.');
 
       setMessages((m) => [...m, { role: 'assistant', content: answer, sources: data.sources || [], warning: data.warning }]);
+      setHint(data.contextHint || null);
 
       // لو المستخدم فعّل «اقرأ الردود»، بنقرا الرد الجديد
       if (autoSpeak && data.answer) {
@@ -638,6 +682,18 @@ export default function ChatClient({ curricula, conversations, conversation, ini
           ))}
           {busy && <div className="bubble-ai"><span className="spinner" /> <span className="dots">بيدوّر في المنهج</span></div>}
         </div>
+
+        {hint && (
+          <div className="card mb8" style={{ padding: 12, borderColor: 'var(--pink)' }}>
+            <div style={{ fontSize: 13.5, marginBottom: 8 }}>{hint.message}</div>
+            <div className="chips">
+              <button type="button" className="chip on" onClick={moveContext} disabled={hintBusy}>
+                {hintBusy ? 'بيفتح…' : hint.action?.label || 'افتح محادثة للصف ده'}
+              </button>
+              <button type="button" className="chip" onClick={() => setHint(null)}>خليها زي ما هي</button>
+            </div>
+          </div>
+        )}
 
         {error && <div className="err mb8">{error}</div>}
 

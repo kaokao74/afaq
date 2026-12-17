@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, refundRateLimit } from '@/lib/rate-limit';
 import { getOrCreatePrep, normalizePrep } from '@/lib/prep';
 import { unavailableBody } from '@/lib/ai/guard';
 import { searchCurriculum } from '@/lib/retrieval';
@@ -50,10 +50,12 @@ export async function POST(request) {
   }
 
   const quota = await checkRateLimit(supabase, 'generate');
+  const refund = () => refundRateLimit(supabase, 'generate');
   let got;
   try {
     got = await getOrCreatePrep(supabase, gen, { allowCache: quota.allowed });
   } catch (e) {
+    await refund();
     if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
     throw e;
   }

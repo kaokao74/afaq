@@ -2102,3 +2102,93 @@ notify pgrst, 'reload schema';
 alter table public.generations add column if not exists approved_at timestamptz;
 
 notify pgrst, 'reload schema';
+
+-- ------------------------------------------------------------
+-- v87b) مكتبة الميديا: bucket + جدول (فيديو وعروض جاهزة للدروس)
+-- ------------------------------------------------------------
+insert into storage.buckets (id, name, public)
+values ('media', 'media', false)
+on conflict (id) do nothing;
+
+drop policy if exists media_files_read on storage.objects;
+create policy media_files_read on storage.objects
+  for select to authenticated using (bucket_id = 'media');
+
+drop policy if exists media_files_insert on storage.objects;
+create policy media_files_insert on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'media'
+    and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin())
+  );
+
+drop policy if exists media_files_update on storage.objects;
+create policy media_files_update on storage.objects
+  for update to authenticated
+  using (
+    bucket_id = 'media'
+    and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin())
+  );
+
+drop policy if exists media_files_delete on storage.objects;
+create policy media_files_delete on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id = 'media'
+    and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin())
+  );
+
+create table if not exists public.media_items (
+  id uuid primary key default gen_random_uuid(),
+  curriculum_id uuid references public.curricula(id) on delete cascade,
+  lesson_key text not null,
+  lesson_title text,
+  subject text,
+  grade text,
+  kind text not null check (kind in ('video', 'slides')),
+  title text not null,
+  storage_path text not null unique,
+  mime_type text,
+  byte_size bigint,
+  source text not null default 'upload' check (source in ('upload', 'generated')),
+  status text not null default 'ready' check (status in ('ready', 'hidden')),
+  uploaded_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists media_items_lesson_idx
+  on public.media_items (curriculum_id, lesson_key, kind, status);
+create index if not exists media_items_owner_idx
+  on public.media_items (uploaded_by, created_at desc);
+
+drop trigger if exists media_items_touch on public.media_items;
+create trigger media_items_touch before update on public.media_items
+  for each row execute function public.touch_updated_at();
+
+alter table public.media_items enable row level security;
+
+drop policy if exists media_items_select on public.media_items;
+create policy media_items_select on public.media_items
+  for select to authenticated
+  using (status = 'ready' or uploaded_by = auth.uid() or public.is_admin());
+
+drop policy if exists media_items_insert on public.media_items;
+create policy media_items_insert on public.media_items
+  for insert to authenticated
+  with check (uploaded_by = auth.uid() or public.is_admin());
+
+drop policy if exists media_items_update on public.media_items;
+create policy media_items_update on public.media_items
+  for update to authenticated
+  using (uploaded_by = auth.uid() or public.is_admin())
+  with check (uploaded_by = auth.uid() or public.is_admin());
+
+drop policy if exists media_items_delete on public.media_items;
+create policy media_items_delete on public.media_items
+  for delete to authenticated
+  using (uploaded_by = auth.uid() or public.is_admin());
+
+revoke insert, update, delete on public.media_items from anon;
+grant select, insert, update, delete on public.media_items to authenticated;
+

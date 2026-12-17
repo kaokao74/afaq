@@ -6,6 +6,7 @@ import ShareBox from '@/components/ShareBox';
 import PrepPanel from '@/components/PrepPanel';
 import ExportBar from '@/components/ExportBar';
 import ApproveButton from '@/components/ApproveButton';
+import SubjectToolCard from '@/components/SubjectToolCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,6 +70,18 @@ export default async function WorkPage({ params }) {
         )}
         <GenerationView gen={viewGen} shareToken={activeShare?.token || null} />
         {gen.kind === 'lesson' && <PrepPanel generationId={gen.id} initialPrep={gen.prep || null} />}
+        {gen.kind === 'lesson' && (
+          <Link
+            className="btn"
+            style={{ display: 'block', textAlign: 'center', marginBottom: 10 }}
+            href={`/board?lesson=${encodeURIComponent((gen.inputs && gen.inputs.lesson) || gen.title || '')}`}
+          >
+            سبورة الدرس: اكتب وارسم قدام الفصل
+          </Link>
+        )}
+        {gen.kind === 'lesson' && (
+          <SubjectToolCard subject={gen.subject || ''} lesson={(gen.inputs && gen.inputs.lesson) || gen.title || ''} />
+        )}
         <div style={{ flex: 1, minHeight: 16 }} />
         <ShareBox genId={gen.id} kind={gen.kind} shares={shares || []} />
         <div style={{ marginBottom: 10 }}>

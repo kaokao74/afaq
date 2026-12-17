@@ -61,3 +61,20 @@ test('سطر المكتبة بيقول العدد، وبيصرّح لو المو
   assert.match(servedLine({ served: { count: 12, unit: 'سؤال', differentSpec: true } }), /مش نفس الإعداد/);
   assert.equal(servedLine({}), null);
 });
+
+test('النداء المدموج شايل قواعد كل نوع زي ما هي', async () => {
+  const { packPrompt } = await import('../lib/ai/prompts.js');
+  const p = packPrompt({
+    lesson: 'مناخ مصر', subject: 'دراسات اجتماعية', grade: 'الخامس الابتدائي',
+    kinds: ['exam', 'worksheet', 'game'],
+    specs: { mcq: 10, tf: 5, essay: 2, count: 8, gameType: 'mcq' },
+    ctx: null,
+  });
+  assert.match(p.system, /--- exam ---/);
+  assert.match(p.system, /--- worksheet ---/);
+  assert.match(p.system, /--- game ---/);
+  assert.match(p.system, /answer.*صح.*خطأ/s, 'قاعدة صح/خطأ لسه موجودة');
+  assert.match(p.system, /hint/, 'قاعدة التلميح في الورقة لسه موجودة');
+  assert.match(p.system, /howToPlay/, 'قاعدة إزاي تلعبها لسه موجودة');
+  assert.match(p.system, /"exam", "worksheet", "game"/);
+});

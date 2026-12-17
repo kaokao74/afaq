@@ -3,8 +3,10 @@ import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
 import { requireChat, unavailableBody } from '@/lib/ai/guard';
 import { chatPrompt } from '@/lib/ai/prompts';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, refundRateLimit } from '@/lib/rate-limit';
+import { busyBody } from '@/lib/ai/budget';
 import { curriculumVersion, scopeKey, getCached, putCached } from '@/lib/chat-cache';
+import { contextHint } from '@/lib/chat-context';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -114,12 +116,14 @@ export async function POST(request) {
         cached: true,
         warning: null,
         curriculum: curriculum ? { id: curriculum.id, title: curriculum.title } : null,
+        contextHint: contextHint({ question, curriculum: curriculum ? { grade: realGrade, subject: realSubject } : null }),
       });
     }
   }
 
   // ---------- ٣.٦) حد الاستخدام (بيتحسب على النداءات الحقيقية بس) ----------
   const quota = await checkRateLimit(supabase, 'chat');
+  const refund = () => refundRateLimit(supabase, 'chat');
   if (!quota.allowed) {
     return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
   }
@@ -166,12 +170,10 @@ export async function POST(request) {
   }
 
   if (!result) {
-    // مفيش رد حقيقي بعد المحاولتين؟ بنقولها صريح بدل ما نبعت قالب تجريبي كأنه إجابة
+    // مفيش رد حقيقي: الحصة بترجع للمعلم قبل ما نقول أي حاجة
+    await refund();
     if (lastErr?.code === 'ai_unavailable') return NextResponse.json(unavailableBody(lastErr), { status: 503 });
-    return NextResponse.json({
-      error: 'الخدمة مشغولة دلوقتي ومقدرناش نجيب رد. جرّب تاني بعد شوية.',
-      reason: 'no_answer',
-    }, { status: 503 });
+    return NextResponse.json(busyBody({ timedOut: lastErr?.code === 'chain_timeout' }), { status: 503 });
   }
 
   const noSource = result.text.includes(NOT_FOUND) || !pages.length;
@@ -210,5 +212,6 @@ export async function POST(request) {
     cached: false,
     warning: result.warning,
     curriculum: curriculum ? { id: curriculum.id, title: curriculum.title } : null,
+    contextHint: contextHint({ question, curriculum: curriculum ? { grade: realGrade, subject: realSubject } : null }),
   });
 }

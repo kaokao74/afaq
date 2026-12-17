@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { requireChat, unavailableBody } from '@/lib/ai/guard';
 import { fileChatPrompt } from '@/lib/ai/prompts';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, refundRateLimit } from '@/lib/rate-limit';
 import { extractPages } from '@/lib/extract';
 import { renderPagePng, ocrImageWithGemini, ocrAvailable } from '@/lib/ocr';
 
@@ -104,6 +104,7 @@ export async function POST(request) {
 
   const supabase = await createClient();
   const quota = await checkRateLimit(supabase, 'chat');
+  const refund = () => refundRateLimit(supabase, 'chat');
   if (!quota.allowed) return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
 
   const subject = form.get('subject') ? String(form.get('subject')) : null;
@@ -122,6 +123,7 @@ export async function POST(request) {
   try {
     result = await requireChat({ prompt, params: { question, subject, grade, file: file.name } });
   } catch (e) {
+    await refund();
     if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
     throw e;
   }

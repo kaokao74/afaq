@@ -9,13 +9,17 @@ import { buildGameHtml } from '@/lib/game-html';
 import { checkRateLimit, refundRateLimit } from '@/lib/rate-limit';
 import { ar } from '@/lib/format';
 import { normalizeTf } from '@/lib/questions';
-import { cleanExam, droppedMessage, missingCounts, shortExamMessage, topUpExam, dedupeIdeas } from '@/lib/exam-quality';
+import { cleanExam, droppedMessage, missingCounts, shortExamMessage, topUpExam, dedupeIdeas, normalizeExamSpec } from '@/lib/exam-quality';
 import { fixExamText } from '@/lib/typos';
 import { checkNumbers, numbersNote, applyRewrites } from '@/lib/number-check';
 import { ensureSteps } from '@/lib/lesson-depth';
 import { lessonKey, contentHash, specHash, specFor, DEFAULT_SPECS, getPrepared, savePrepared } from '@/lib/prebuild';
 import { findNearby } from '@/lib/nearby';
 import { isFallback } from '@/lib/ai/guard';
+import { busyBody } from '@/lib/ai/budget';
+import { normalizeBank } from '@/lib/question-bank';
+import { pageText, tagObjectives, SOURCE_EXPLAIN } from '@/lib/source-tag';
+import { examFromBank, gameItemsFromBank } from '@/lib/bank-source';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -23,44 +27,6 @@ export const maxDuration = 60;
 const KINDS = ['lesson', 'exam', 'game', 'worksheet', 'simplify'];
 
 // ---------- تظبيط الامتحان على المواصفات المطلوبة ----------
-const EXAM_TYPES = {
-  mcq: 'mcq', multiple_choice: 'mcq', multiplechoice: 'mcq', multiple: 'mcq', choice: 'mcq', 'اختيار من متعدد': 'mcq', اختيار: 'mcq',
-  tf: 'tf', true_false: 'tf', truefalse: 'tf', 'true/false': 'tf', boolean: 'tf', 'صح وخطأ': 'tf', 'صح و خطأ': 'tf', 'صح/خطأ': 'tf',
-  essay: 'essay', short_answer: 'essay', shortanswer: 'essay', short: 'essay', long: 'essay', مقالي: 'essay', مقال: 'essay',
-};
-const TYPE_AR = { mcq: 'اختيار من متعدد', tf: 'صح وخطأ', essay: 'مقالي' };
-const SRC_V = 2; // علامة إن المصادر بقت من الصفحات اللي اتشاور عليها بس
-
-function examTypeOf(q) {
-  const raw = String(q?.type ?? '').trim().toLowerCase();
-  return EXAM_TYPES[raw] || EXAM_TYPES[String(q?.type ?? '').trim()] || null;
-}
-
-// الموديل ساعات بيرجّع نوع تاني أو عدد زيادة/ناقص — بنعيد التوزيع على اللي المستخدم طلبه
-function normalizeExam(output, inputs) {
-  const qs = Array.isArray(output.questions) ? output.questions : [];
-  const want = { mcq: Number(inputs.mcq) || 0, tf: Number(inputs.tf) || 0, essay: Number(inputs.essay) || 0 };
-  const buckets = { mcq: [], tf: [], essay: [] };
-  for (const q of qs) {
-    const t = examTypeOf(q);
-    if (t) buckets[t].push({ ...q, type: t });
-  }
-  const picked = [];
-  const short = [];
-  for (const t of ['mcq', 'tf', 'essay']) {
-    const have = buckets[t].length;
-    if (have < want[t]) short.push({ t, want: want[t], have });
-    picked.push(...buckets[t].slice(0, want[t]));
-  }
-  const out = { ...output, questions: picked.map(normalizeTf) };
-  delete out.notes;
-  delete out.self_assessment;
-  const warning = short.length
-    ? `العدد اللي طلع أقل من المطلوب في ${short.map((x) => `${TYPE_AR[x.t]} (${ar(x.have)} بدل ${ar(x.want)})`).join(' و')}. جرّب تولّد تاني لو محتاج العدد بالظبط.`
-    : null;
-  return { output: out, warning };
-}
-
 // ---------- المصادر: بس الصفحات اللي اتشاور عليها فعلًا ----------
 const AR_DIGITS = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
 function toLatinDigits(str) {
@@ -236,6 +202,75 @@ export async function POST(request) {
     });
   }
 
+  // ---------- بنك الدرس: مصدر قبل الموديل ----------
+  // لو البنك غطّى المطلوب كله، مفيش نداء موديل ومفيش خصم من الحصة.
+  if (!force && (kind === 'exam' || kind === 'game')) {
+    const bankHit = await getPrepared(supabase, {
+      curriculumId: curriculum.id, lessonKey: key, kind: 'bank', hash, spec: null,
+    });
+    if (bankHit) {
+      const bankQs = normalizeBank(bankHit.payload, { count: 200 }).questions;
+      const seed = Date.now() % 10000;
+      let bankOutput = null;
+      let bankServed = null;
+      if (kind === 'exam') {
+        const fromBank = examFromBank(bankQs, inputs, { seed });
+        if (fromBank.complete) {
+          bankOutput = {
+            title: `امتحان: ${topic}`,
+            questions: fromBank.questions,
+            duration: `${ar(Number(inputs.duration) || 45)} دقيقة`,
+            blueprint: { skills: {} },
+          };
+          bankServed = { count: fromBank.questions.length, unit: 'سؤال' };
+        }
+      } else {
+        const fromBank = gameItemsFromBank(bankQs, { count: Number(inputs.count) || DEFAULT_SPECS.game.count, seed });
+        if (fromBank.complete) {
+          bankOutput = {
+            title: `لعبة: ${topic}`,
+            type: inputs.gameType || 'mcq',
+            mechanic: inputs.gameType || 'mcq',
+            howToPlay: ['قسّم الفصل لفريقين أو تلاتة', 'اعرض السؤال على السبورة والفريق يختار', 'الفريق اللي يجيب الإجابة الصح بياخد نقطة'],
+            teams: 2,
+            minutes: 15,
+            materials: ['سبورة'],
+            questions: fromBank.items,
+          };
+          bankServed = { count: fromBank.items.length, unit: 'سؤال' };
+        }
+      }
+      if (bankOutput) {
+        const bankHtml = kind === 'game' ? buildGameHtml(bankOutput, { subject, grade }) : null;
+        const { data: savedBank, error: bankErr } = await supabase.from('generations').insert({
+          user_id: user.id,
+          kind,
+          title: bankOutput.title,
+          subject,
+          grade,
+          curriculum_id: curriculum.id,
+          inputs,
+          output: { ...bankOutput, _srcv: SRC_V },
+          html: bankHtml,
+          sources: bankHit.sources || [],
+          model: 'bank',
+          warning: null,
+        }).select('id').single();
+        if (bankErr) console.error('[afaq] bank insert:', bankErr.message);
+        return NextResponse.json({
+          id: savedBank?.id || null,
+          title: bankOutput.title,
+          provider: 'bank',
+          prebuilt: true,
+          warning: null,
+          served: { from: 'bank', count: bankServed.count, unit: bankServed.unit, spec: null, differentSpec: false },
+          sources: bankHit.sources || [],
+          output: { ...bankOutput, _srcv: SRC_V },
+        });
+      }
+    }
+  }
+
   // الكاش ملقاش؟ هنا بس بنحسب الحصة اليومية وننادي الموديل
   const quota = await checkRateLimit(supabase, 'generate');
   if (!quota.allowed) {
@@ -259,7 +294,7 @@ export async function POST(request) {
   // الامتحان: بنفرض التوزيع المطلوب بعد التوليد، وشيلنا تعليق الموديل على المخرج
   let mixWarning = null;
   if (kind === 'exam') {
-    const normalized = normalizeExam(output, inputs);
+    const normalized = normalizeExamSpec(output, inputs);
     output = fixExamText(normalized.output);
     mixWarning = normalized.warning;
     // أرقام: الأول نحاول نعيد صياغة الجمل اللي فيها رقم من غير صفحة
@@ -405,9 +440,10 @@ export async function POST(request) {
 
     // مفيش مخرج مخزّن: بنقول الحقيقة — الموديل ماردّش، والحصة لسه فيها
     const others = near.others || [];
+    const base = busyBody({ timedOut: false }).error;
     const message = others.length
-      ? `الخدمة مشغولة دلوقتي، وحصتك اليومية لسه فيها. عندنا مخرجات جاهزة لنفس الدرس: ${others.map((o) => o.kind_ar).join('، ')}.`
-      : 'الخدمة مشغولة دلوقتي، وحصتك اليومية لسه فيها. جرّب تاني بعد شوية.';
+      ? `${base} عندنا مخرجات جاهزة لنفس الدرس: ${others.map((o) => o.kind_ar).join('، ')}.`
+      : base;
     await refund();
     return NextResponse.json({
       error: message,
@@ -424,6 +460,12 @@ export async function POST(request) {
   const modelTitle = String(output.title || '').trim();
   const title = typedTitle || modelTitle || `${subject || ''} — ${grade || ''}`.trim();
   if (modelTitle && typedTitle && modelTitle !== typedTitle) output.subtitle = modelTitle;
+  // وسم المصدر: أهداف الخطة بتتقارن بنص صفحات المنهج اللي رجعت
+  if (kind === 'lesson' && Array.isArray(output.objectives) && output.objectives.length) {
+    output.objectiveSources = tagObjectives(output.objectives, pageText(pages));
+    output.sourceExplain = SOURCE_EXPLAIN;
+  }
+
   const sources = pickSources(output, pages, curriculum, subject, grade);
 
   let html = null;

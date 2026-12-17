@@ -7,8 +7,11 @@ import { resumeCards, packResume } from '@/lib/home';
 import UsageBar from '@/components/UsageBar';
 
 const TOOLS = [
+  { href: '/shoot', icon: 'lesson', title: 'صوّر الدرس', sub: 'من صور الكتاب لخطة جاهزة' },
+  { href: '/map', icon: 'book', title: 'دروس المنهج', sub: 'اختار الدرس من الفهرس الرسمي' },
   { href: '/lesson', icon: 'lesson', title: 'تحضير درس', sub: 'خطة كاملة بالدقايق' },
   { href: '/game', icon: 'game', title: 'لعبة للدرس', sub: 'تفاعلية على السبورة' },
+  { href: '/bank', icon: 'exam', title: 'بنك أسئلة الدرس', sub: 'مرتّب من الأسهل للأصعب' },
   { href: '/exam', icon: 'exam', title: 'أسئلة واختبار', sub: 'مع الإجابات النموذجية' },
   { href: '/worksheet', icon: 'worksheet', title: 'ورقة عمل', sub: 'جاهزة للطبع' },
   { href: '/simplify', icon: 'bulb', title: 'تبسيط مفهوم', sub: 'بمستوى الصف' },
@@ -16,6 +19,12 @@ const TOOLS = [
   { href: '/grade', icon: 'exam', title: 'تصحيح أوراق', sub: 'درجة لكل طالب' },
   { href: '/stories', icon: 'bulb', title: 'حكاية متحركة', sub: 'مشاهد متحركة للحصة' },
   { href: '/video', icon: 'video', title: 'فيديو شرح', sub: 'شرح بالصوت والصورة' },
+  { href: '/media', icon: 'video', title: 'مكتبة الميديا', sub: 'فيديو وعروض جاهزة للدرس' },
+  { href: '/lab', icon: 'spark', title: 'أدوات المواد', sub: 'محاكي علوم ولوحة رياضيات وخريطة' },
+  { href: '/board', icon: 'works', title: 'سبورة الدرس', sub: 'اكتب وارسم قدام الفصل' },
+  { href: '/map-egypt', icon: 'works', title: 'خريطة مصر', sub: '٢٧ محافظة — اضغط تشوف العاصمة' },
+  { href: '/parents', icon: 'users', title: 'رسالة لولي الأمر', sub: 'تلات رسائل جاهزة بالعامية' },
+  { href: '/levels', icon: 'book', title: 'تدرّج النص', sub: 'نفس النص بثلاث مستويات قراءة' },
   { href: '/classroom', icon: 'clock', title: 'وضع الفصل', sub: 'مؤقّت واختيار طالب ومجموعات' },
   { href: '/prompts', icon: 'spark', title: 'مكتبة الأوامر', sub: 'جمل جاهزة تنسخها للمساعد' },
   { href: '/docs', icon: 'worksheet', title: 'مستندات صفّية', sub: 'تذكرة خروج، رسالة، روبرك' },

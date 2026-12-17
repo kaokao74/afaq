@@ -53,8 +53,58 @@ export default function PackRunner({ lesson, subject, grade, curriculumId, auto 
     }
   }, [applyItems]);
 
+  // مسار واحد للحزمة: طلب واحد بيجيب الأربع أنواع (المكتبة الأول، والباقي
+  // في نداء مدموج)، وبعده العرض له مساره. ٢ طلبات بدل ٥.
+  const runBatch = useCallback(async (id, opts = {}) => {
+    setRunning(true);
+    setNote('');
+    const only = opts.only || null;
+    try {
+      if (!only) applyItems({ ...itemsRef.current, lesson: { status: 'working' }, exam: { status: 'working' }, game: { status: 'working' }, worksheet: { status: 'working' } });
+      const res = await fetch('/api/pack', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lesson, subject, grade, curriculumId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const e = new Error(data.error || 'ماحصلش تجهيز الحزمة.');
+        e.quota = data.reason === 'user' || data.reason === 'global';
+        throw e;
+      }
+      const next = { ...itemsRef.current };
+      for (const [kind, item] of Object.entries(data.items || {})) {
+        next[kind] = { ...item, approved: next[kind]?.approved || null };
+        if (item.status === 'ready' && item.id) refreshApproval(item.id);
+      }
+      applyItems(next);
+
+      // العرض ليه مساره: طلب واحد بعد الحزمة، وبيتبني من خطة الدرس نفسها
+      const lessonId = (next.lesson && next.lesson.status === 'ready') ? next.lesson.id : null;
+      if (!only && lessonId) {
+        applyItems({ ...itemsRef.current, deck: { status: 'working' } });
+        await runPackSteps({
+          base: { lesson, subject, grade, curriculumId, pack: id, lessonGenerationId: lessonId },
+          items: itemsRef.current,
+          post,
+          only: ['deck'],
+          force: false,
+          onStart: () => applyItems({ ...itemsRef.current, deck: { status: 'working' } }),
+          onDone: (step, outcome) => {
+            applyItems({ ...itemsRef.current, deck: outcome });
+            if (outcome.status === 'ready') refreshApproval(outcome.id);
+          },
+        });
+      }
+    } catch (e) {
+      setNote(e.quota ? 'خلصت حصتك المجانية النهاردة. اللي خلص جاهز تحت، والباقي تقدر تكمّله بكرة من غير ما تعيد اللي خلص.' : e.message);
+    }
+    setRunning(false);
+  }, [lesson, subject, grade, curriculumId, applyItems, refreshApproval, post]);
+
   // run(id, { only: ['exam'], force: true }) = جدّد مخرج واحد بس
   const run = useCallback(async (id, opts = {}) => {
+    if (!opts.only && !opts.force) return runBatch(id, opts);
     if (!id) return;
     setRunning(true);
     setNote('');
@@ -74,7 +124,7 @@ export default function PackRunner({ lesson, subject, grade, curriculumId, auto 
       },
     });
     setRunning(false);
-  }, [lesson, subject, grade, curriculumId, post, applyItems, refreshApproval]);
+  }, [lesson, subject, grade, curriculumId, post, applyItems, refreshApproval, runBatch]);
 
   useEffect(() => {
     if (auto && packId && !started.current) {

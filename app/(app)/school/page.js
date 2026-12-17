@@ -14,12 +14,12 @@ export default async function SchoolPage() {
     const { count } = await supabase
       .from('generations')
       .select('id', { count: 'exact', head: true })
-      .eq('user_id', user?.id || '');
+      .eq('user_id', user?.id || '00000000-0000-0000-0000-000000000000');
     total = count || 0;
     const { count: ok } = await supabase
       .from('generations')
       .select('id', { count: 'exact', head: true })
-      .eq('user_id', user?.id || '')
+      .eq('user_id', user?.id || '00000000-0000-0000-0000-000000000000')
       .not('approved_at', 'is', null);
     approved = ok || 0;
   } catch {

@@ -11,6 +11,13 @@ export default function PromptLibrary() {
   const [lesson, setLesson] = useState('');
   const [subject, setSubject] = useState(prefs.subject || SUBJECTS[0]);
   const [grade, setGrade] = useState(prefs.grade || GRADES[0]);
+  const [touched, setTouched] = useState(false);
+
+  useEffect(() => {
+    if (touched) return;
+    if (prefs.subject) setSubject(prefs.subject);
+    if (prefs.grade) setGrade(prefs.grade);
+  }, [prefs.subject, prefs.grade, touched]);
   const [group, setGroup] = useState('');
   const [q, setQ] = useState('');
   const [copied, setCopied] = useState('');
@@ -19,9 +26,14 @@ export default function PromptLibrary() {
   const values = { lesson, subject, grade };
 
   async function copy(id, text) {
+    setCopied('');
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(text);
+        if (navigator.clipboard.readText) {
+          const back = await navigator.clipboard.readText();
+          if (String(back || '').trim() !== String(text || '').trim()) { setCopied('fail:' + id); return; }
+        }
       } else {
         const ta = document.createElement('textarea');
         ta.value = text;
@@ -30,13 +42,14 @@ export default function PromptLibrary() {
         ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
-        document.execCommand('copy');
+        const okCopy = document.execCommand('copy');
         document.body.removeChild(ta);
+        if (!okCopy) { setCopied('fail:' + id); return; }
       }
       setCopied(id);
       setTimeout(() => setCopied(''), 1800);
     } catch {
-      setCopied('');
+      setCopied('fail:' + id);
     }
   }
 
@@ -62,13 +75,13 @@ export default function PromptLibrary() {
             </div>
             <div className="field" style={{ flex: '1 1 160px', margin: 0 }}>
               <label className="label" htmlFor="pl-subject">المادة</label>
-              <select id="pl-subject" className="select" value={subject} onChange={(e) => setSubject(e.target.value)}>
+              <select id="pl-subject" className="select" value={subject} onChange={(e) => { setTouched(true); setSubject(e.target.value); }}>
                 {SUBJECTS.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
             <div className="field" style={{ flex: '1 1 140px', margin: 0 }}>
               <label className="label" htmlFor="pl-grade">الصف</label>
-              <select id="pl-grade" className="select" value={grade} onChange={(e) => setGrade(e.target.value)}>
+              <select id="pl-grade" className="select" value={grade} onChange={(e) => { setTouched(true); setGrade(e.target.value); }}>
                 {GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
               </select>
             </div>
@@ -104,7 +117,7 @@ export default function PromptLibrary() {
                 <p className="pl-body">{text}</p>
                 <div className="cls-row" style={{ marginTop: 8 }}>
                   <button type="button" className="btn sm" onClick={() => copy(p.id, text)}>
-                    {copied === p.id ? 'اتنسخ ✓' : 'انسخ الأمر'}
+                    {copied === p.id ? 'اتنسخ ✓' : copied === 'fail:' + p.id ? 'النسخ ماشتغلش — انسخ يدوي' : 'انسخ الأمر'}
                   </button>
                 </div>
               </article>

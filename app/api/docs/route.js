@@ -3,7 +3,8 @@ import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
 import { runJSON } from '@/lib/ai';
 import { isFallback, unavailableBody } from '@/lib/ai/guard';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { busyBody } from '@/lib/ai/budget';
+import { checkRateLimit, refundRateLimit } from '@/lib/rate-limit';
 import { DOC_IDS, docPrompt, normalizeDoc, docsNote } from '@/lib/docs';
 
 export const runtime = 'nodejs';
@@ -38,6 +39,7 @@ export async function POST(request) {
   } catch { ctx = null; }
 
   const quota = await checkRateLimit(supabase, 'generate');
+  const refund = () => refundRateLimit(supabase, 'generate');
   if (!quota.allowed) {
     return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
   }
@@ -47,6 +49,7 @@ export async function POST(request) {
   try {
     result = await runJSON({ kind: 'doc', prompt, params: { lesson, subject, grade } });
   } catch (e) {
+    await refund();
     if (e.code === 'ai_unavailable') return NextResponse.json(unavailableBody(e), { status: 503 });
     throw e;
   }
@@ -55,7 +58,7 @@ export async function POST(request) {
   if (isFallback(result) || !output) {
     console.error('[afaq] مستند مرفوض:', result.model, JSON.stringify(result.data || {}).slice(0, 200));
     return NextResponse.json({
-      error: 'المستند مطلعش صالح، فمش هتحفظه في أعمالك. جرّب تاني، أو زوّد سطر في الملاحظات.',
+      error: busyBody({ timedOut: false }).error,
       warning: result.warning || null,
     }, { status: 503 });
   }

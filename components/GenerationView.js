@@ -5,11 +5,12 @@ import { ar, KIND_LABEL } from '@/lib/format';
 import { normalizeQuestions } from '@/lib/questions';
 import { isShortfallWarning } from '@/lib/exam-quality';
 import { normalizeLesson } from '@/lib/lesson-depth';
-import { normalizeExamDepth, examSummary, SKILL_AR } from '@/lib/exam-depth';
+import { normalizeExamDepth, examSummary, examReadiness, SKILL_AR } from '@/lib/exam-depth';
 import { normalizeGame } from '@/lib/game-depth';
-import { normalizeWorksheet, LEVEL_AR } from '@/lib/worksheet-depth';
+import { normalizeWorksheet, worksheetReadiness, LEVEL_AR } from '@/lib/worksheet-depth';
 import Icon from '@/components/Icons';
 import { bidi, bidiDeep } from '@/lib/bidi';
+import { lessonPlanDepth } from '@/lib/lesson-depth';
 
 const ICON_OF = { lesson: 'lesson', exam: 'exam', game: 'game', worksheet: 'worksheet', simplify: 'bulb' };
 
@@ -148,13 +149,37 @@ function Section({ title, children }) {
 
 function LessonView({ out }) {
   const depth = normalizeLesson(out);
+  const plan = lessonPlanDepth(out, { duration: Number(out.duration) || 0 });
   return (
     <>
       <Section title="أهداف الدرس">
         <ul style={{ paddingInlineStart: 18 }}>
-          {(out.objectives || []).map((o, i) => <li key={i}>{o}</li>)}
+          {plan.objectives.map((o, i) => (
+            <li key={i} style={{ marginBottom: 4 }}>
+              {o.text}
+              <span className="chip sm" style={{ marginInlineStart: 6 }}>{o.skill}</span>
+              <span className="chip sm" style={{ marginInlineStart: 6, opacity: out.objectiveSources?.[i] === 'curriculum' ? 1 : 0.7 }}>
+                {out.objectiveSources?.[i] === 'curriculum' ? 'من المنهج' : out.objectiveSources?.[i] === 'paper' ? 'من ورقك' : 'استرشادي'}
+              </span>
+            </li>
+          ))}
         </ul>
+        <p className="help" style={{ marginTop: 6 }}>
+          {out.sourceExplain || '«من المنهج» يعني الجملة موجودة في نص الكتاب المرفوع، و«من ورقك» يعني جاية من ورق أنت صورته، و«استرشادي» يعني الموديل كتبها — راجعها قبل ما تطبعها.'}
+        </p>
       </Section>
+
+      {!!plan.timePlan.items.some((x) => x.minutes) && (
+        <Section title={`توزيع وقت الحصة (${ar(plan.timePlan.total)} دقيقة)`}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {plan.timePlan.items.map((p) => (
+              <span key={p.key} className={`tag ${p.minutes ? '' : 'muted'}`} style={{ opacity: p.minutes ? 1 : 0.45 }}>
+                {p.label}: {ar(p.minutes)} د
+              </span>
+            ))}
+          </div>
+        </Section>
+      )}
 
       {depth.concept && (
         <Section title="شرح المفهوم">
@@ -282,8 +307,18 @@ function ExamView({ out, gen, showAnswers, setShowAnswers }) {
   const rows = sum.rows;
   const of = (have, need) => (need ? `${ar(have)} من ${ar(need)}` : ar(have));
   const depth = normalizeExamDepth({ ...out, questions: qs });
+  const readiness = examReadiness({ ...out, questions: qs }, { want: gen?.inputs || {} });
   return (
     <>
+      {!readiness.ready && (
+        <div className="card" style={{ padding: 12, marginBottom: 10, background: '#FFF7E6', border: '1px solid #F2D9A0' }}>
+          <div className="sec-title" style={{ margin: '0 0 6px' }}>قبل ما تطبع: {ar(readiness.gaps.length)} حاجة محتاجة مراجعة</div>
+          <ul style={{ paddingInlineStart: 18, margin: 0, lineHeight: 1.9 }}>
+            {readiness.gaps.slice(0, 6).map((g, i) => <li key={i}>{g}</li>)}
+          </ul>
+          <div className="help" style={{ marginTop: 6 }}>الإجمالي {ar(readiness.totalMarks)} درجة على {ar(readiness.questions)} سؤال.</div>
+        </div>
+      )}
       <div className="card">
         <div className="between mb8">
           <div className="sec-title" style={{ margin: 0 }}>جدول المواصفات</div>
@@ -513,8 +548,18 @@ function GameView({ out, id, shareToken }) {
 
 function WorksheetView({ out, showAnswers, setShowAnswers }) {
   const w = normalizeWorksheet(out);
+  const ready = worksheetReadiness(out);
   return (
     <>
+      {!ready.ready && (
+        <div className="card" style={{ padding: 12, marginBottom: 10, background: '#FFF7E6', border: '1px solid #F2D9A0' }}>
+          <div className="sec-title" style={{ margin: '0 0 6px' }}>قبل ما تطبع: {ar(ready.gaps.length)} حاجة محتاجة مراجعة</div>
+          <ul style={{ paddingInlineStart: 18, margin: 0, lineHeight: 1.9 }}>
+            {ready.gaps.map((g, i) => <li key={i}>{g}</li>)}
+          </ul>
+        </div>
+      )}
+      {ready.teacherNote ? <p className="help" style={{ marginBottom: 8 }}>{ready.teacherNote}</p> : null}
       {w.instructions ? <Section title="التعليمات">{w.instructions}</Section> : null}
 
       {w.total > 0 && (

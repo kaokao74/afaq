@@ -5,7 +5,7 @@ import { usePrefs } from '@/lib/usePrefs';
 import { GRADES, SUBJECTS, ar } from '@/lib/format';
 import StoryScene from '@/components/StoryScene';
 import { bidiDeep } from '@/lib/bidi';
-import { normalizeStory } from '@/lib/story-depth';
+import { normalizeStory, storyReadiness } from '@/lib/story-depth';
 
 // ===========================================================
 // حكاية متحركة من موضوع الدرس — نداء موديل واحد، والمشاهد بترسم بـSVG
@@ -56,6 +56,7 @@ export default function StoriesPage() {
 
   const scene = story?.scenes?.[idx];
   const depth = story ? normalizeStory(story) : null;
+  const ready = story ? storyReadiness(story) : null;
 
   return (
     <>
@@ -100,6 +101,14 @@ export default function StoriesPage() {
               <div className="h">{story.title}</div>
               <span className="fs11 muted">مشهد {ar(idx + 1)} من {ar(story.scenes.length)}</span>
             </div>
+            {ready && !ready.ready && (
+              <div className="fs11 mb8" style={{ background: '#FFF7E6', border: '1px solid #F2D9A0', borderRadius: 10, padding: 10, lineHeight: 1.9 }}>
+                <b>قبل ما تحكي: {ar(ready.gaps.length)} حاجة محتاجة مراجعة</b>
+                <ul style={{ paddingInlineStart: 18, margin: '6px 0 0' }}>
+                  {ready.gaps.slice(0, 6).map((g, i) => <li key={i}>{g}</li>)}
+                </ul>
+              </div>
+            )}
             {depth && (
               depth.total > 0 && depth.withAsk === 0 ? (
                 <div className="fs11 mb8" style={{ color: '#B93263', lineHeight: 1.9 }}>

@@ -13,7 +13,7 @@ export default async function ChatPage({ searchParams }) {
     supabase.from('curricula').select('id, title, subject, grade, status').order('created_at', { ascending: false }),
     supabase.from('conversations')
       .select('id, title, curriculum_id, page_from, page_to, updated_at')
-      .eq('user_id', user?.id || '')
+      .eq('user_id', user?.id || '00000000-0000-0000-0000-000000000000')
       .order('updated_at', { ascending: false })
       .limit(30),
   ]);

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { requireJSON, unavailableBody } from '@/lib/ai/guard';
 import { gradePrompt } from '@/lib/ai/prompts';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, refundRateLimit } from '@/lib/rate-limit';
 import { paperInputs, normalizeGrade, MAX_PAPERS, MAX_BYTES } from '@/lib/grading';
 
 export const runtime = 'nodejs';
@@ -71,6 +71,7 @@ export async function POST(request) {
       const inputs = await paperInputs(file);
 
       const quota = await checkRateLimit(supabase, 'generate');
+  const refund = () => refundRateLimit(supabase, 'generate');
       if (!quota.allowed) {
         papers.push({ fileName: name, error: quota.message, reason: quota.reason });
         continue;
@@ -88,7 +89,8 @@ export async function POST(request) {
         data = r.data;
         warning = r.warning || null;
       } catch (e) {
-        if (e.code === 'ai_unavailable') {
+        await refund();
+    if (e.code === 'ai_unavailable') {
           // مفيش تصحيح حقيقي: الورقة بتتعلّم كفشل، مش درجة صفر
           papers.push({ fileName: name, error: e.message, reason: 'quota_exhausted' });
           continue;

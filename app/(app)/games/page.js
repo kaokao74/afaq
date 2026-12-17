@@ -7,35 +7,8 @@ import { GRADES, SUBJECTS, ar } from '@/lib/format';
 import PageHead from '@/components/PageHead';
 import { MECHANICS, THEMES } from '@/lib/games/schema';
 import GamePlayer from '@/components/GamePlayer';
+import { parsePaste } from '@/lib/games/paste';
 
-// الصيغة اللي المعلم بيلصق بيها: سطر لكل عنصر، والجزءين بينهم |
-function parsePaste(text, mechanic) {
-  const lines = String(text || '').split('\n').map((l) => l.trim()).filter(Boolean);
-  if (mechanic === 'match' || mechanic === 'memory') {
-    const pairs = lines.map((l) => {
-      const [left, right] = l.split('|').map((x) => (x || '').trim());
-      return left && right ? { left, right } : null;
-    }).filter(Boolean);
-    return pairs.length ? [{ prompt: 'وصّل', pairs }] : [];
-  }
-  if (mechanic === 'order') {
-    return lines.map((l) => {
-      const [prompt, steps] = l.split('|');
-      const list = String(steps || '').split(/[,،]/).map((s) => s.trim()).filter(Boolean);
-      return prompt && list.length >= 2 ? { prompt: prompt.trim(), steps: list } : null;
-    }).filter(Boolean);
-  }
-  return lines.map((l) => {
-    const parts = l.split('|').map((x) => (x || '').trim());
-    const prompt = parts[0];
-    const rest = parts.slice(1);
-    if (!prompt || !rest.length) return null;
-    if (mechanic === 'tf') return { prompt, answer: rest[0] === 'صح' || rest[0].toLowerCase() === 'true' ? 'صح' : 'خطأ' };
-    if (mechanic === 'build') return { prompt, answer: rest[0] };
-    if (rest.length === 1) return { prompt, options: [rest[0], 'مش متأكد', 'ولا واحد', 'كلهم'], answer: rest[0] };
-    return { prompt, options: rest.slice(0, 4), answer: rest[0] };
-  }).filter(Boolean);
-}
 
 // صيغة الجمع العربي الصح
 function itemsLabel(n) {
@@ -54,6 +27,8 @@ const PLACEHOLDER = {
   sort: '١/٢ يساوي ٢/٤ | صح\nالمقام صفر | خطأ',
   order: 'رتّب خطوات التبسيط | نكتب الكسر، ندور على رقم مشترك، نقسم، نتأكد',
   build: 'كوّن تعريف الكسر المتكافئ | كسور مختلفة الشكل متساوية القيمة',
+  cards: 'ما اسم الجسم الذي يصدر الضوء بنفسه؟ | جسم مضيء\nانكسار الضوء | تغيّر اتجاه الضوء بين وسطين شفافين',
+  escape: 'إيه الفرق بين الطقس والمناخ؟ | الطقس حالة الجو في يوم، والمناخ متوسطها على سنين | الطقس في الصحرا بس | الطقس مابيتغيّرش | كلمة المتوسط هي المفتاح',
 };
 
 export default function GamesPage() {
@@ -63,6 +38,14 @@ export default function GamesPage() {
   const [text, setText] = useState('');
   const [timer, setTimer] = useState(30);
   const [count, setCount] = useState(8);
+  const [cols, setCols] = useState(3);
+  const [bet, setBet] = useState('off');
+  const [cats, setCats] = useState(4);
+  const [wordMode, setWordMode] = useState('all');
+  const [rows, setRows] = useState(3);
+  const [locks, setLocks] = useState(5);
+  const [minutes, setMinutes] = useState(6);
+  const [hints, setHints] = useState(3);
   const [theme, setTheme] = useState('pink');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -132,8 +115,19 @@ export default function GamesPage() {
     }
   }
 
-  const items = parsePaste(text, mechanic);
-  const spec = { title: title || 'لعبة الدرس', mechanic, settings: { count, timer, theme }, items };
+  const parsed = parsePaste(text, mechanic);
+  const items = parsed.items;
+  const pasteErrors = parsed.errors;
+  const settings = mechanic === 'cards'
+    ? { count, cols, timer: 0, theme, pointsMode: 'level', bet, teams: ['الفريق الأول', 'الفريق الثاني'] }
+    : mechanic === 'words'
+      ? { count, timer: 0, theme, mode: wordMode, gridSize: 11, lives: 5 }
+      : mechanic === 'quiz'
+      ? { count, timer: 0, theme, categories: cats, rows, doubleTiles: 2 }
+      : mechanic === 'escape'
+      ? { count, timer: 0, theme, locks, minutes, hints }
+      : { count, timer, theme };
+  const spec = { title: title || 'لعبة الدرس', mechanic, settings, items };
 
   async function create() {
     setBusy(true); setError(''); setMade(null);
@@ -141,7 +135,7 @@ export default function GamesPage() {
       const res = await fetch('/api/games', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mechanic, title, items, settings: { count, timer, theme }, subject: prefs.subject, grade: prefs.grade }),
+        body: JSON.stringify({ mechanic, title, items, settings, subject: prefs.subject, grade: prefs.grade }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setError(data.action ? `${data.error} — ${data.action}` : (data.error || 'ماحصلش إنشاء اللعبة')); return; }
@@ -228,6 +222,14 @@ export default function GamesPage() {
           <label className="label">المحتوى (سطر لكل عنصر، والجزءين بينهم |)</label>
           <textarea className="textarea" rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder={PLACEHOLDER[mechanic] || ''} />
           <span className="help">{itemsLabel(items.length)} · مثال: {PLACEHOLDER[mechanic]?.split('\n')[0]}</span>
+          {pasteErrors.length > 0 && (
+            <div className="err" style={{ marginTop: 8 }}>
+              <b>{pasteErrors.length} سطر محتاج تصليح:</b>
+              <ul style={{ paddingInlineStart: 18, margin: '6px 0 0' }}>
+                {pasteErrors.slice(0, 5).map((e, i) => <li key={i}>السطر {e.line}: {e.message}</li>)}
+              </ul>
+            </div>
+          )}
         </div>
 
         <div className="field">
@@ -241,6 +243,79 @@ export default function GamesPage() {
             {GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
         </div>
+
+        {mechanic === 'cards' && (
+          <div className="field">
+            <label className="label">لوحة الكروت</label>
+            <div className="chips" style={{ marginBottom: 8 }}>
+              {[5, 10, 15, 20, 25, 30].map((n) => (
+                <button key={n} type="button" className={`chip ${count === n ? 'on' : ''}`} onClick={() => setCount(n)}>{ar(n)} كرت</button>
+              ))}
+            </div>
+            <div className="chips">
+              {[2, 3, 4].map((c) => (
+                <button key={c} type="button" className={`chip ${cols === c ? 'on' : ''}`} onClick={() => setCols(c)}>{ar(c)} أعمدة</button>
+              ))}
+            </div>
+            <div className="chips" style={{ marginTop: 8 }}>
+              {[['off', 'بلا رهان'], ['choice', 'رهان باختيار'], ['full', 'رهان كامل']].map(([v, label]) => (
+                <button key={v} type="button" className={`chip ${bet === v ? 'on' : ''}`} onClick={() => setBet(v)}>{label}</button>
+              ))}
+            </div>
+            <span className="help">كل كرت نقاطه = مستواه (٥ ← ٥ نقط، ٣٠ ← ٣٠ نقطة)، والمستويات بتتوزّع بالتساوي. الرهان: الفريق يخاطر قبل كشف الإجابة، صح بياخد الرهان وغلط بيخصمه (مابينزلش تحت الصفر).</span>
+          </div>
+        )}
+
+        {mechanic === 'words' && (
+          <div className="field">
+            <label className="label">ألعاب الكلمات</label>
+            <div className="chips">
+              {[['all', 'التلاتة مع بعض'], ['search', 'بحث عن الكلمة'], ['guess', 'خمّن الكلمة'], ['crossword', 'كلمات متقاطعة']].map(([v, label]) => (
+                <button key={v} type="button" className={`chip ${wordMode === v ? 'on' : ''}`} onClick={() => setWordMode(v)}>{label}</button>
+              ))}
+            </div>
+            <span className="help">الكلمة بتتاخد من إجابة السؤال والتعريف من نص السؤال. المتقاطعة بتبني شبكة تقاطعات حقيقية.</span>
+          </div>
+        )}
+
+        {mechanic === 'quiz' && (
+          <div className="field">
+            <label className="label">لوحة المسابقات</label>
+            <div className="chips" style={{ marginBottom: 8 }}>
+              {[3, 4, 5, 6].map((n) => (
+                <button key={n} type="button" className={`chip ${cats === n ? 'on' : ''}`} onClick={() => setCats(n)}>{ar(n)} فئات</button>
+              ))}
+            </div>
+            <div className="chips">
+              {[2, 3, 4, 5].map((n) => (
+                <button key={n} type="button" className={`chip ${rows === n ? 'on' : ''}`} onClick={() => setRows(n)}>{ar(n)} صفوف</button>
+              ))}
+            </div>
+            <span className="help">كل خلية سؤال بقيمة متصاعدة، وفيها خليتين مضاعفة ×٢. الفريق يختار خلية والمعلم يقرأ ويكشف.</span>
+          </div>
+        )}
+
+        {mechanic === 'escape' && (
+          <div className="field">
+            <label className="label">غرفة الهروب</label>
+            <div className="chips" style={{ marginBottom: 8 }}>
+              {[3, 4, 5, 6].map((n) => (
+                <button key={n} type="button" className={`chip ${locks === n ? 'on' : ''}`} onClick={() => setLocks(n)}>{ar(n)} أقفال</button>
+              ))}
+            </div>
+            <div className="chips" style={{ marginBottom: 8 }}>
+              {[5, 6, 8, 10].map((n) => (
+                <button key={n} type="button" className={`chip ${minutes === n ? 'on' : ''}`} onClick={() => setMinutes(n)}>{ar(n)} دقايق</button>
+              ))}
+            </div>
+            <div className="chips">
+              {[0, 1, 3].map((n) => (
+                <button key={n} type="button" className={`chip ${hints === n ? 'on' : ''}`} onClick={() => setHints(n)}>{n === 0 ? 'بلا تلميحات' : `${ar(n)} تلميحات`}</button>
+              ))}
+            </div>
+            <span className="help">كل قفل سؤال، والإجابة الصح بتكشف رقم من كود الخروج. أول اختيار في السطر هو الصح.</span>
+          </div>
+        )}
 
         <div className="field">
           <label className="label">إعدادات اللعبة</label>

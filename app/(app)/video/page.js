@@ -17,13 +17,13 @@ export default async function VideoPage() {
       .from('generations')
       .select('id, kind, title, subject, grade, output, created_at')
       .eq('kind', 'lesson')
-      .eq('user_id', user?.id || '')
+      .eq('user_id', user?.id || '00000000-0000-0000-0000-000000000000')
       .order('created_at', { ascending: false })
       .limit(40),
     supabase
       .from('lesson_videos')
       .select('id, title, lesson, subject, grade, provider, video_key, created_at')
-      .eq('user_id', user?.id || '')
+      .eq('user_id', user?.id || '00000000-0000-0000-0000-000000000000')
       .order('created_at', { ascending: false })
       .limit(40),
   ]);

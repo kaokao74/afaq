@@ -304,7 +304,9 @@ export default function VideoStudio({ lessons, ttsReady }) {
           <label className="label">اختار خطة الدرس</label>
           <select className="select" value={lessonId} onChange={(e) => setLessonId(e.target.value)} disabled={state === 'working'}>
             {lessons.map((l) => (
-              <option key={l.id} value={l.id}>{l.title}</option>
+              <option key={l.id} value={l.id}>
+                {l.title}{l.subject ? ` — ${l.subject}` : ''}{l.grade ? ` · ${l.grade}` : ''}{l.created_at ? ` · ${String(l.created_at).slice(0, 10)}` : ''}
+              </option>
             ))}
           </select>
         </div>
@@ -321,6 +323,9 @@ export default function VideoStudio({ lessons, ttsReady }) {
         </label>
 
         <div className="vstudio-actions">
+          <p className="help" style={{ marginTop: 10, marginBottom: 6 }}>
+            البناء بيحصل في المتصفح: سيب الصفحة مفتوحة والنت شغال لحد ما الفيديو يخلص. لو قفلت التاب أو النت قطع، البناء بيقف.
+          </p>
           <button className="btn" onClick={generate} disabled={state === 'working' || !lesson}>
             {state === 'working' ? <><span className="spinner" /> بيتبني…</> : 'ولّد الفيديو'}
           </button>

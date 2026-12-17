@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { getOrCreateScript } from '@/lib/lesson-script';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, refundRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -28,6 +28,7 @@ export async function POST(request) {
   if (gen.kind !== 'lesson') return NextResponse.json({ error: 'الفيديو بيتبني من خطة درس بس' }, { status: 400 });
 
   const quota = await checkRateLimit(supabase, 'generate');
+  const refund = () => refundRateLimit(supabase, 'generate');
   if (!quota.allowed) {
     return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
   }
@@ -35,6 +36,7 @@ export async function POST(request) {
   const { slides, model, warning, cached } = await getOrCreateScript(supabase, gen);
 
   if (!slides?.length) {
+    await refund();
     return NextResponse.json({
       error: 'مقدرناش نجهّز شرح صالح للدرس دلوقتي، فمش هنعمل فيديو من غير شرح.',
       warning: warning || null,
