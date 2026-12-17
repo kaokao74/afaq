@@ -120,11 +120,16 @@ export default function ImportBundle({ curricula = [] }) {
         </select>
 
         <input
-          className="input"
+          id="bundle-file"
           type="file"
           accept="application/json,.json"
+          style={{ display: 'none' }}
           onChange={(e) => { setFile(e.target.files?.[0] || null); setSummary(null); setDone(null); setError(''); setLines([]); }}
         />
+        <label htmlFor="bundle-file" className="chip" style={{ cursor: 'pointer', display: 'inline-block', justifySelf: 'start' }}>
+          {file ? 'غيّر ملف الحزمة' : 'اختار ملف الحزمة (json)'}
+        </label>
+        {file && <span className="help">{file.name}</span>}
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button className="btn" style={{ flex: 1, minWidth: 140 }} disabled={!file || busy === 'review'} onClick={review}>

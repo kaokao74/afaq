@@ -93,7 +93,7 @@ export default async function WorkPage({ params }) {
         </div>
         <ExportBar id={gen.id} kind={gen.kind} />
         <div className="help" style={{ textAlign: 'center', paddingBottom: 12 }}>
-          Word بينزل .docx، وPowerPoint بينزل عرض .pptx جاهز للتعديل.
+          وورد بينزل ملف .docx، وبوربوينت بينزل عرض .pptx جاهز للتعديل.
           PDF بيفتح صفحة طباعة، اختار من نافذة الطباعة «حفظ كـPDF».
         </div>
         </div>

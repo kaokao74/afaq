@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import PageHead from '@/components/PageHead';
 import { usePrefs } from '@/lib/usePrefs';
 import { LEVELS, textStats } from '@/lib/text-levels';
+import { ar } from '@/lib/format';
 
 export default function LevelsPage() {
   const [prefs] = usePrefs();
@@ -98,9 +99,9 @@ export default function LevelsPage() {
                 <div className="between" style={{ alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <b>{item.label || lv.label}</b>
                   <span className="chips">
-                    <span className="chip">{st.words} كلمة</span>
-                    <span className="chip">{st.sentences} جملة</span>
-                    <span className="chip">متوسط الجملة {st.avgSentence}</span>
+                    <span className="chip">{ar(st.words)} كلمة</span>
+                    <span className="chip">{ar(st.sentences)} جملة</span>
+                    <span className="chip">متوسط الجملة {ar(st.avgSentence)}</span>
                     <button className="chip" type="button" onClick={() => copy(item.text, lv.id)}>
                       {copied === lv.id ? 'اتنسخ' : 'انسخ'}
                     </button>
@@ -112,7 +113,7 @@ export default function LevelsPage() {
             );
           })}
           {data.pages && data.pages.length > 0 && (
-            <p className="help">صفحات الكتاب: {data.pages.join(' · ')}</p>
+            <p className="help">صفحات الكتاب: {data.pages.map((n) => ar(n)).join(' · ')}</p>
           )}
         </>
       )}

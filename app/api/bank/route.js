@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { busyBody, isTimeoutError } from '@/lib/ai/budget';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { resolveCurriculum, searchCurriculum, listIndexedCurricula, availableLine } from '@/lib/retrieval';
 import { runJSON } from '@/lib/ai';
@@ -22,7 +23,7 @@ const CHUNK = 20;
 const MAX_CALLS = 3;
 const MIN_ACCEPT = 0.6; // أقل من ٦٠٪ من المطلوب = محاولة تكميل
 
-export async function POST(request) {
+async function handle(request, box) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
 
@@ -89,6 +90,8 @@ export async function POST(request) {
 
   // ---------- ٢) الحصة: وحدة واحدة للبنك كله ----------
   const quota = await checkRateLimit(supabase, 'generate');
+  const refund = () => refundRateLimit(supabase, 'generate');
+  if (box) box.refund = refund;
   if (!quota.allowed) {
     return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
   }
@@ -180,4 +183,24 @@ export async function POST(request) {
       ? `طلع ${norm.questions.length} سؤال من ${want} — الباقي اتكرر أو كان ناقص، فمتحفظش.`
       : null,
   });
+}
+
+// أي استثناء غير متوقع: استرجاع الحصة (لو اتخصمت) ورد عربي واضح — مش 500 صامت
+export async function POST(request) {
+  const box = { refund: null };
+  try {
+    return await handle(request, box);
+  } catch (e) {
+    console.error('[afaq] unhandled route error:', (e && e.stack) || (e && e.message) || e);
+    let refunded = false;
+    try {
+      if (typeof box.refund === 'function') refunded = Boolean(await box.refund());
+    } catch (re) {
+      console.error('[afaq] refund after crash failed:', re && re.message);
+    }
+    return NextResponse.json({
+      ...busyBody({ timedOut: isTimeoutError(e), refunded }),
+      detail: String((e && e.message) || e).slice(0, 200),
+    }, { status: 503 });
+  }
 }

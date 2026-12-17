@@ -111,6 +111,8 @@ export async function POST(request) {
         answer: hit.answer,
         sources: hit.sources,
         noSource: !hit.sources.length,
+        consulted: (hit.sources || []).map((x) => Number(x.page)).filter(Boolean),
+        sourceNote: !hit.sources.length ? 'الإجابة دي مش من نص المنهج — الموديل جاوب من معرفة عامة، فراجعها قبل ما تستخدمها في الحصة.' : null,
         pageScope: conv.page_from || conv.page_to ? { from: conv.page_from, to: conv.page_to } : null,
         provider: 'cache',
         cached: true,
@@ -177,6 +179,11 @@ export async function POST(request) {
   }
 
   const noSource = result.text.includes(NOT_FOUND) || !pages.length;
+  // الصفحات اللي اتقرأت فعلًا — بتتعرض للمعلم حتى لو الموديل مذكرش رقم الصفحة
+  const consulted = pages.map((p) => Number(p.page_number)).filter(Boolean).slice(0, 6);
+  const sourceNote = noSource
+    ? 'الإجابة دي مش من نص المنهج — الموديل جاوب من معرفة عامة، فراجعها قبل ما تستخدمها في الحصة.'
+    : null;
   const sources = noSource
     ? []
     : pages.slice(0, 3).map((p) => ({
@@ -207,6 +214,8 @@ export async function POST(request) {
     answer: result.text,
     sources,
     noSource,
+    consulted,
+    sourceNote,
     pageScope: conv.page_from || conv.page_to ? { from: conv.page_from, to: conv.page_to } : null,
     provider: result.provider,
     cached: false,

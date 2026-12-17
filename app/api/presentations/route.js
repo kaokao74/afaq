@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { busyBody, isTimeoutError } from '@/lib/ai/budget';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { resolveCurriculum, searchCurriculum } from '@/lib/retrieval';
 import { requireJSON, unavailableBody, looksLikeDemoPayload } from '@/lib/ai/guard';
@@ -31,18 +32,22 @@ const SLIDES_MS = 25000;
 
 // أي حاجة تحصل جوه، الرد لازم يكون JSON برسالة — ممنوع جسم فاضي
 export async function POST(request) {
+  const box = { refund: null };
   try {
-    return await handle(request);
+    return await handle(request, box);
   } catch (e) {
-    console.error('[afaq] presentations:', e?.message || e);
-    return NextResponse.json({
-      error: 'مقدرناش نجهّز العرض دلوقتي. جرّب تاني بعد شوية.',
-      reason: 'presentations_failed',
-    }, { status: 500 });
+    console.error('[afaq] presentations:', (e && e.stack) || (e && e.message) || e);
+    let refunded = false;
+    try {
+      if (typeof box.refund === 'function') refunded = Boolean(await box.refund());
+    } catch (re) {
+      console.error('[afaq] refund after presentations crash failed:', re && re.message);
+    }
+    return NextResponse.json({ ...busyBody({ timedOut: isTimeoutError(e), refunded }), detail: String((e && e.message) || e).slice(0, 200) }, { status: 503 });
   }
 }
 
-async function handle(request) {
+async function handle(request, box) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
 
@@ -92,6 +97,8 @@ async function handle(request) {
     }
 
     const quota = await checkRateLimit(supabase, 'generate');
+  const refund = () => refundRateLimit(supabase, 'generate');
+  if (box) box.refund = refund;
     let deck = null;
     let cached = false;
 

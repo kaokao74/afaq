@@ -71,7 +71,8 @@ export async function POST(request) {
       subject: ctx.subject,
       grade: ctx.grade,
       kind,
-      title: String(body.title || '').trim() || titleFromFile(body.fileName),
+      // اسم الملف الأصلي زي ما هو (بالعربي) هو اللي بيتحفظ ويتعرض للمستخدم
+      title: String(body.title || '').trim() || String(body.fileName || '').trim() || titleFromFile(body.fileName),
       storage_path: path,
       mime_type: String(body.mimeType || '').trim() || null,
       byte_size: size || null,

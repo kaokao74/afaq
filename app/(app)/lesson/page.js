@@ -11,7 +11,7 @@ import { LESSON_TEMPLATES, templateOf } from '@/lib/lesson-depth';
 export default function LessonPage() {
   const router = useRouter();
   const [prefs, save] = usePrefs();
-  const { busy, error, errorNext, generate } = useGenerate();
+  const { busy, retrying, error, errorNext, generate } = useGenerate();
   const [lesson, setLesson] = useState('');
   const [duration, setDuration] = useState('45');
   const [template, setTemplate] = useState('standard');
@@ -163,7 +163,7 @@ export default function LessonPage() {
               setLocalError('');
               generate('lesson', { lesson: String(lesson).trim(), duration: Number(duration), notes, template, templateSections: templateOf(template).sections, subject: prefs.subject, grade: prefs.grade });
             }}>
-            {busy ? 'بيحضّر…' : 'حضّر الدرس'}
+            {retrying ? 'الخدمة مشغولة — بيحاول تاني…' : busy ? 'بيحضّر…' : 'حضّر الدرس'}
           </button>
 
           <div className="card" style={{ padding: 12, marginTop: 14 }}>
@@ -173,13 +173,17 @@ export default function LessonPage() {
               التحضير بيتوسم «من ورقك» لأنه من ورقك مش من الكتاب. الصورة مش بتتخزن.
             </p>
             <input
-              className="input"
+              id="paper-file"
               type="file"
               accept="image/*"
               capture="environment"
               onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) previewPaper(f); e.target.value = ''; }}
               disabled={paperBusy}
+              style={{ display: 'none' }}
             />
+            <label htmlFor="paper-file" className="btn ghost" style={{ cursor: paperBusy ? 'default' : 'pointer', display: 'inline-flex' }}>
+              {paperBusy ? 'بقرا الورق…' : (paperText ? 'صوّر ورقة تانية' : 'صوّر ورقة من الكاميرا')}
+            </label>
             {paperBusy && <p className="help" style={{ marginTop: 8 }}>بقرا الورق… (ممكن تاخد لحد ٤٠ ثانية)</p>}
             {paperRead && (
               <p className="help" style={{ marginTop: 8 }}>

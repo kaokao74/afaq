@@ -29,18 +29,19 @@ test('الحد الأقصى لكل نوع', () => {
   assert.equal(maxBytesFor('nope'), 0);
 });
 
-test('الاسم الآمن لاتيني وثابت لنفس الملف', () => {
+test('الاسم الآمن لاتيني، وبيحفظ الامتداد، وكل مرة بياخد جزء عشوائي', () => {
   const a = safeName('درس المناخ.pptx');
   assert.match(a, /^[a-zA-Z0-9-]+\.pptx$/);
-  assert.equal(a, safeName('درس المناخ.pptx'));
-  assert.notEqual(safeName('درس.pptx'), safeName('درس تاني.pptx'), 'أسماء مختلفة = مسارات مختلفة');
   assert.match(safeName('ملف عربي.pdf'), /\.pdf$/);
+  assert.notEqual(safeName('درس المناخ.pptx'), safeName('درس المناخ.pptx'), 'جزء عشوائي عشان مفيش تصادم');
+  assert.equal(safeName('درس المناخ.pptx', () => 0.5), safeName('درس المناخ.pptx', () => 0.5));
 });
 
-test('مسار التخزين جوه فولدر المستخدم', () => {
+test('مسار التخزين جوه فولدر المستخدم و ASCII بالكامل', () => {
   const p = storagePath({ userId: 'u-1', curriculumId: 'c-1', lessonKey: 'مناخ-مصر', fileName: 'a.mp4' });
-  assert.match(p, /^u-1\/c-1\/lesson-[a-z0-9]+\/[a-zA-Z0-9]+-[a-z0-9]+\.mp4$/);
+  assert.match(p, /^u-1\/c-1\/lesson-[a-z0-9]+\/[a-z0-9-]+\.mp4$/);
   assert.equal(storagePath({ userId: '', curriculumId: 'c', lessonKey: 'l', fileName: 'a.mp4' }), null);
+  assert.equal(/^[A-Za-z0-9._\/-]+$/.test(p), true, p);
 });
 
 test('العنوان والمصدر', () => {

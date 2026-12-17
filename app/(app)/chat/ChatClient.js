@@ -315,7 +315,7 @@ export default function ChatClient({ curricula, conversations, conversation, ini
       // رد فاضي مش إجابة: ميتعرضش في الشات
       if (!answer) throw new Error('مقدرناش نجيب رد دلوقتي. جرّب تاني.');
 
-      setMessages((m) => [...m, { role: 'assistant', content: answer, sources: data.sources || [], warning: data.warning }]);
+      setMessages((m) => [...m, { role: 'assistant', content: answer, sources: data.sources || [], warning: data.warning, noSource: Boolean(data.noSource), consulted: data.consulted || [], sourceNote: data.sourceNote || null }]);
       setHint(data.contextHint || null);
 
       // لو المستخدم فعّل «اقرأ الردود»، بنقرا الرد الجديد
@@ -676,6 +676,14 @@ export default function ChatClient({ curricula, conversations, conversation, ini
                   <Link href={`/lesson?lesson=${encodeURIComponent(lastQuestion)}`} className="chip">اعملها خطة درس</Link>
                   <Link href={`/game?lesson=${encodeURIComponent(lastQuestion)}`} className="chip">لعبة عليها</Link>
                 </div>
+              )}
+              {m.noSource && (
+                <div className="help" style={{ marginTop: 8, color: '#B54708' }}>
+                  {m.sourceNote || 'الإجابة دي مش من نص المنهج — راجعها قبل ما تستخدمها.'}
+                </div>
+              )}
+              {!m.noSource && m.consulted && m.consulted.length > 0 && (
+                <div className="help" style={{ marginTop: 8 }}>اتقرأ من الكتاب: صفحة {m.consulted.join(' · ')}</div>
               )}
               {m.warning && <div className="help" style={{ marginTop: 8, color: '#B54708' }}>{m.warning}</div>}
             </div>

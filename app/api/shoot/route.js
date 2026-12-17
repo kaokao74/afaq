@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { busyBody, isTimeoutError } from '@/lib/ai/budget';
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { runJSON } from '@/lib/ai';
 import { lessonPrompt } from '@/lib/ai/prompts';
@@ -16,7 +17,7 @@ export const maxDuration = 60;
 // أسرع طريق للمعلم اللي معاه الكتاب ورقه: مصوّرة، مش PDF.
 // ===========================================================
 
-export async function POST(request) {
+async function handle(request, box) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
 
@@ -41,6 +42,8 @@ export async function POST(request) {
 
   const supabase = await createClient();
   const quota = await checkRateLimit(supabase, 'generate');
+  const refund = () => refundRateLimit(supabase, 'generate');
+  if (box) box.refund = refund;
   if (!quota.allowed) return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
 
   // ---------- ١) قراءة الصور ----------
@@ -117,4 +120,24 @@ export async function POST(request) {
     chars: merged.chars,
     warning: unread ? `قرأت ${merged.count} صفحة من ${images.length}.` : null,
   });
+}
+
+// أي استثناء غير متوقع: استرجاع الحصة (لو اتخصمت) ورد عربي واضح — مش 500 صامت
+export async function POST(request) {
+  const box = { refund: null };
+  try {
+    return await handle(request, box);
+  } catch (e) {
+    console.error('[afaq] unhandled route error:', (e && e.stack) || (e && e.message) || e);
+    let refunded = false;
+    try {
+      if (typeof box.refund === 'function') refunded = Boolean(await box.refund());
+    } catch (re) {
+      console.error('[afaq] refund after crash failed:', re && re.message);
+    }
+    return NextResponse.json({
+      ...busyBody({ timedOut: isTimeoutError(e), refunded }),
+      detail: String((e && e.message) || e).slice(0, 200),
+    }, { status: 503 });
+  }
 }

@@ -78,9 +78,18 @@ export default function MediaPage() {
       if (!signRes.ok) { setError(signed.error || 'ماحصلش تجهيز الرفع'); setBusy(false); return; }
 
       const supabase = createBrowserClient();
+      // اسم الملف اللي بيتبعت مع الرفع لازم ASCII — التخزين بيرفض الأسماء العربية
+      const ascii = typeof File !== 'undefined'
+        ? new File([file], uploadFileName(signed.path), { type: file.type || 'application/octet-stream' })
+        : file;
       const { error: upErr } = await supabase.storage.from('media')
-        .uploadToSignedUrl(signed.path, signed.token, file, { contentType: file.type || 'application/octet-stream' });
-      if (upErr) { setError(`الرفع للتخزين فشل: ${upErr.message}`); setBusy(false); return; }
+        .uploadToSignedUrl(signed.path, signed.token, ascii, { contentType: file.type || 'application/octet-stream' });
+      if (upErr) {
+        console.error('[afaq] media upload:', upErr.message);
+        setError(uploadErrorMessage(upErr.message));
+        setBusy(false);
+        return;
+      }
 
       const confRes = await fetch('/api/media', {
         method: 'POST',

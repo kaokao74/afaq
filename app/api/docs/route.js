@@ -3,7 +3,7 @@ import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import { resolveCurriculum, searchCurriculum, listIndexedCurricula, availableLine } from '@/lib/retrieval';
 import { runJSON } from '@/lib/ai';
 import { isFallback, unavailableBody } from '@/lib/ai/guard';
-import { busyBody } from '@/lib/ai/budget';
+import { busyBody, isTimeoutError } from '@/lib/ai/budget';
 import { checkRateLimit, refundRateLimit } from '@/lib/rate-limit';
 import { DOC_IDS, docPrompt, normalizeDoc, docsNote } from '@/lib/docs';
 
@@ -12,7 +12,7 @@ export const maxDuration = 60;
 
 // مستند صفّي واحد: تذكرة خروج، رسالة لولي أمر، روبرك، أو ورقة عمل سريعة.
 // كل مستند بياخد توليد واحد بس، وبيتحفظ في «أعمالي» عشان يتصدّر ويتعتمد.
-export async function POST(request) {
+async function handle(request, box) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
 
@@ -46,6 +46,7 @@ export async function POST(request) {
 
   const quota = await checkRateLimit(supabase, 'generate');
   const refund = () => refundRateLimit(supabase, 'generate');
+  if (box) box.refund = refund;
   if (!quota.allowed) {
     return NextResponse.json({ error: quota.message, reason: quota.reason }, { status: 429 });
   }
@@ -113,4 +114,24 @@ export async function POST(request) {
     grounded,
     provider: result.provider,
   });
+}
+
+// أي استثناء غير متوقع: استرجاع الحصة (لو اتخصمت) ورد عربي واضح — مش 500 صامت
+export async function POST(request) {
+  const box = { refund: null };
+  try {
+    return await handle(request, box);
+  } catch (e) {
+    console.error('[afaq] unhandled route error:', (e && e.stack) || (e && e.message) || e);
+    let refunded = false;
+    try {
+      if (typeof box.refund === 'function') refunded = Boolean(await box.refund());
+    } catch (re) {
+      console.error('[afaq] refund after crash failed:', re && re.message);
+    }
+    return NextResponse.json({
+      ...busyBody({ timedOut: isTimeoutError(e), refunded }),
+      detail: String((e && e.message) || e).slice(0, 200),
+    }, { status: 503 });
+  }
 }

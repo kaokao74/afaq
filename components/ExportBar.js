@@ -17,9 +17,9 @@ export default function ExportBar({ id, kind }) {
   const btn = { flex: 1, minWidth: 120, textAlign: 'center' };
   return (
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingBottom: 8 }}>
-      {has.includes('docx') && <a className="btn" style={btn} href={`/api/export/docx?id=${id}`}>Word</a>}
+      {has.includes('docx') && <a className="btn" style={btn} href={`/api/export/docx?id=${id}`}>وورد</a>}
       {has.includes('pdf') && <a className="btn ghost" style={btn} href={`/print/${id}`} target="_blank" rel="noreferrer">PDF / طباعة A4</a>}
-      {has.includes('pptx') && <a className="btn ghost" style={btn} href={`/api/export/pptx?id=${id}`}>PowerPoint</a>}
+      {has.includes('pptx') && <a className="btn ghost" style={btn} href={`/api/export/pptx?id=${id}`}>بوربوينت</a>}
       {has.includes('csv') && <a className="btn ghost" style={btn} href={`/api/export/csv?id=${id}`}>CSV</a>}
     </div>
   );

@@ -443,16 +443,23 @@ button { cursor: pointer; }
 @media (max-width: 899px) {
   .app-frame { grid-template-columns: 1fr; }
   .sidebar { display: none; }
+  /* الشريط السفلي: صف بيتزحلق أفقيًا، وكل عنصر ليه عرضه الكامل */
   .nav {
-    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    display: flex; flex-wrap: nowrap; align-items: stretch; gap: 2px;
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
     position: sticky; bottom: 0; z-index: 30;
     background: rgba(255,255,255,.94); backdrop-filter: blur(14px);
-    border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line); padding: 6px 4px calc(10px + env(safe-area-inset-bottom));
   }
+  .nav::-webkit-scrollbar { display: none; }
+  /* كل التسع شاشات لازم يبانوا على ٣٦٠px من غير سكرول: العناصر بتتوزّع بالتساوي */
   .nav a {
-    display: grid; justify-items: center; gap: 3px; padding: 6px 2px;
-    font-size: 10.5px; font-weight: 600; color: var(--muted); border-radius: 10px;
+    flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden;
+    display: grid; justify-items: center; gap: 2px; padding: 6px 1px 9px; line-height: 1.25;
+    font-size: 10px; font-weight: 600; color: var(--muted); border-radius: 10px;
   }
+  .nav a svg { width: 20px; height: 20px; }
   .nav a.on { color: var(--pink); }
   .nav a.on svg { color: var(--pink); }
   .page-title { font-size: 20px; }
@@ -1098,10 +1105,11 @@ button { cursor: pointer; }
 [data-theme="dark"] input[type="file"]::file-selector-button { background: var(--pink-50); color: var(--pink-600); border: 0; border-radius: 8px; padding: 6px 10px; font: inherit; margin-inline-end: 8px; cursor: pointer; }
 input[type="file"]::file-selector-button { background: var(--pink-50); color: var(--pink-600); border: 0; border-radius: 8px; padding: 6px 10px; font: inherit; margin-inline-end: 8px; cursor: pointer; }
 
-/* شريط الموبايل: كل الشاشات، وبيتزحلق لو مفيش مساحة */
-.nav { overflow-x: auto; scrollbar-width: none; }
-.nav::-webkit-scrollbar { display: none; }
-.nav a { flex: 0 0 auto; min-width: 56px; }
+/* الشريط السفلي: لو الشاشة أضيق من ٣٤٠px بس، بيتزحلق أفقيًا كخطة بديلة */
+@media (max-width: 340px) {
+  .nav a { flex: 0 0 auto; min-width: 46px; font-size: 9px; }
+}
+
 
 /* صفحة الطالب */
 .pub-teacher { margin: 0 0 6px; font-size: 12px; color: var(--pink-600); font-weight: 700; }
@@ -1441,7 +1449,8 @@ input[type="file"]::file-selector-button { background: var(--pink-50); color: va
    خريطة المنهج — جدول دروس × أنواع
    =========================================================== */
 .cov-wrap { overflow-x: auto; margin-top: 12px; }
-.cov-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.cov-table { border-collapse: collapse; width: auto; min-width: 100%; font-size: 13px; }
+.cov-table th:not(:first-child), .cov-table td:not(:first-child) { min-width: 74px; }
 .cov-table th, .cov-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: center; white-space: nowrap; }
 .cov-table th:first-child, .cov-table td:first-child { text-align: start; min-width: 160px; white-space: normal; }
 .cov-table th { background: var(--pink-50); color: var(--pink-600); font-size: 12px; font-weight: 700; }
@@ -1522,4 +1531,16 @@ input[type="file"]::file-selector-button { background: var(--pink-50); color: va
     z-index: 5;
   }
   .chat-send { width: 44px; height: 44px; }
+}
+
+/* ===========================================================
+   جدول التغطية على الموبايل: كل الأعمدة تبان من غير سكرول
+   (لازم يبقى بعد قواعد .cov-table الأصلية)
+   =========================================================== */
+@media (max-width: 430px) {
+  .cov-table { font-size: 11.5px; }
+  .cov-table th, .cov-table td { padding: 4px 5px; }
+  .cov-table th:first-child, .cov-table td:first-child { min-width: 92px; }
+  .cov-table th:not(:first-child), .cov-table td:not(:first-child) { min-width: 40px; }
+  .cov-table th { font-size: 11px; }
 }

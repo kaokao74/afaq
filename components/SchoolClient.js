@@ -100,7 +100,7 @@ export default function SchoolClient({ teacher = '', school: initial = '', total
             <div className="field" style={{ flex: '0 1 170px', margin: 0 }}>
               <label className="label" htmlFor="school-year">السنة الدراسية</label>
               <select id="school-year" className="select" value={year} onChange={(e) => setYear(e.target.value)}>
-                {yearOptions().map((y) => <option key={y} value={y}>{y}</option>)}
+                {yearOptions().map((y) => <option key={y} value={y}>{ar(y)}</option>)}
               </select>
             </div>
             <div className="field" style={{ flex: '0 1 170px', margin: 0 }}>

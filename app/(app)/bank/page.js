@@ -111,13 +111,17 @@ export default function BankPage() {
               الأسئلة بتتولد من النص اللي في الصورة بس. الصورة بتتقري على السيرفر وبتتمسح بعد المعالجة — مش بتتخزن ولا بتترفع لمكان دائم.
             </p>
             <input
-              className="input"
+              id="bank-photo"
               type="file"
               accept="image/*"
               capture="environment"
               onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) fromPhoto(f); e.target.value = ''; }}
               disabled={photoBusy}
+              style={{ display: 'none' }}
             />
+            <label htmlFor="bank-photo" className="btn ghost" style={{ cursor: photoBusy ? 'default' : 'pointer', display: 'inline-flex' }}>
+              {photoBusy ? 'بقرا الصورة…' : 'صوّر صفحة من الكاميرا'}
+            </label>
             {photoBusy && <p className="help" style={{ marginTop: 8 }}>بقرا الصورة وأجهّز الأسئلة… (ممكن تاخد لحد ٤٠ ثانية)</p>}
             {photoRead && (
               <p className="help" style={{ marginTop: 8 }}>

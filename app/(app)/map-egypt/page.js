@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import PageHead from '@/components/PageHead';
 import { buildEgyptMapHtml, GOVERNORATES, countByRegion, REGIONS } from '@/lib/egypt-map';
+import { ar } from '@/lib/format';
 
 export default function MapEgyptPage() {
   const html = useMemo(() => buildEgyptMapHtml({ title: 'محافظات مصر', sub: 'اضغط على أي محافظة تشوف اسمها وعاصمتها' }), []);
@@ -13,7 +14,7 @@ export default function MapEgyptPage() {
       <div className="card" style={{ padding: 12, marginBottom: 10 }}>
         <div className="chips">
           {REGIONS.map((r) => (
-            <span className="chip" key={r.key}>{r.key}: {counts[r.key]}</span>
+            <span className="chip" key={r.key}>{r.key}: {ar(counts[r.key])}</span>
           ))}
           <Link className="chip" href="/lab">أدوات المواد</Link>
         </div>

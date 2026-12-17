@@ -305,7 +305,7 @@ export default function VideoStudio({ lessons, ttsReady }) {
           <select className="select" value={lessonId} onChange={(e) => setLessonId(e.target.value)} disabled={state === 'working'}>
             {lessons.map((l) => (
               <option key={l.id} value={l.id}>
-                {l.title}{l.subject ? ` — ${l.subject}` : ''}{l.grade ? ` · ${l.grade}` : ''}{l.created_at ? ` · ${String(l.created_at).slice(0, 10)}` : ''}
+                {l.title}{l.subject ? ` — ${l.subject}` : ''}{l.grade ? ` · ${l.grade}` : ''}{l.created_at ? ` · ${ar(String(l.created_at).slice(0, 10))}` : ''}
               </option>
             ))}
           </select>
@@ -350,7 +350,7 @@ export default function VideoStudio({ lessons, ttsReady }) {
         )}
         {result && (
           <div className="ok" style={{ marginTop: 12 }}>
-            الفيديو جاهز: {result.name} — {result.mb} ميجا، {ar(result.seconds)} ثانية.
+            الفيديو جاهز: {ar(result.name)} — {ar(result.mb)} ميجا، {ar(result.seconds)} ثانية.
             {result.ext === 'webm' && ' المتصفح ده مابيدعمش MP4، فالملف طلع WebM وبيتشغّل عادي في واتساب والموبايل.'}
             {result.audioSkipped === 'quota' && (
               <div style={{ marginTop: 6 }}>

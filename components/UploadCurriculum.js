@@ -106,9 +106,12 @@ export default function UploadCurriculum({ defaultOpen = false, title = 'ارف�
           throw new Error('السيرفر مارجّعش لينك رفع صالح: ' + JSON.stringify(signed.data).slice(0, 160));
         }
         const supabase = createBrowserClient();
+        const asciiFile = typeof File !== 'undefined'
+          ? new File([file], uploadFileName(signed.data.path), { type: file.type || 'application/pdf' })
+          : file;
         const { error: upErr } = await supabase.storage
           .from('curricula')
-          .uploadToSignedUrl(signed.data.path, signed.data.token, file, {
+          .uploadToSignedUrl(signed.data.path, signed.data.token, asciiFile, {
             contentType: file.type || 'application/pdf',
           });
         if (upErr) throw new Error('رفع الملف للتخزين فشل: ' + upErr.message);
@@ -173,8 +176,12 @@ export default function UploadCurriculum({ defaultOpen = false, title = 'ارف�
 
       {open && (
         <div style={{ marginTop: 14 }}>
-          <input type="file" accept=".pdf,.docx,.txt" className="input"
+          <input id="cur-file" type="file" accept=".pdf,.docx,.txt" style={{ display: 'none' }}
             onChange={(e) => { setFile(e.target.files?.[0] || null); setStatus(''); setError(''); }} />
+          <label htmlFor="cur-file" className="chip" style={{ cursor: 'pointer', display: 'inline-block' }}>
+            {file ? 'غيّر ملف المنهج' : 'اختار ملف المنهج (pdf أو docx أو txt)'}
+          </label>
+          {file && <span className="help" style={{ marginInlineStart: 8 }}>{file.name}</span>}
 
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             <select className="select" value={subject} onChange={(e) => setSubject(e.target.value)}>

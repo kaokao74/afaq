@@ -183,10 +183,10 @@ export default function GamesPage() {
         <div className="card mb12">
           <div className="row-between mb8">
             <div className="h fs15">محتوى جاهز</div>
-            <span style={{ display: "flex", gap: 6 }}><Link href="/games/library" className="chip">مكتبة الألعاب</Link><Link href="/games/quizshow" className="chip">Quiz Show</Link></span>
+            <span style={{ display: "flex", gap: 6 }}><Link href="/games/library" className="chip">مكتبة الألعاب</Link><Link href="/games/quizshow" className="chip">مسابقة الفصل</Link></span>
           </div>
           <p className="fs12 muted" style={{ marginTop: 0, lineHeight: 2 }}>
-            مكتبة فيها محتوى لكل مادة تشغّلها على طول، أو استورد أسئلتك من ملف Excel، أو هات أسئلة من امتحان/لعبة محفوظة في أعمالك.
+            مكتبة فيها محتوى لكل مادة تشغّلها على طول، أو استورد أسئلتك من ملف إكسل (xlsx)، أو هات أسئلة من امتحان/لعبة محفوظة في أعمالك.
           </p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button className="btn sm ghost" type="button" onClick={() => fileRef.current?.click()} disabled={importBusy}>
