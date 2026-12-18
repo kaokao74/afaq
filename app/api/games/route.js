@@ -52,7 +52,7 @@ export async function POST(request) {
     token,
     generation_id: gen.id,
     owner_id: user.id,
-    allow_submit: false,
+    allow_submit: true,
     expires_at: null,
   });
 

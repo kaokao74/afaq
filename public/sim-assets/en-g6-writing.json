@@ -1,0 +1,24 @@
+{
+ "order": 600,
+ "subject": "اللغة الإنجليزية",
+ "grades": [
+  "السادس الابتدائي"
+ ],
+ "lesson": "Jobs that Help the Community",
+ "about": "مصطلحات الكتابة اللي في Glossary سادس، بمعانيها المطبوعة.",
+ "keywords": [
+  "opinion writing",
+  "fact",
+  "reason"
+ ],
+ "tags": [],
+ "template": "quiz",
+ "page": 35,
+ "matches": [
+  "jobs\\ that\\ help\\ the\\ community",
+  "let\\ s\\ help\\ our\\ community",
+  "story\\ time\\ the\\ proud\\ rose",
+  "a\\ biography\\ of\\ an\\ egyptian\\ hero",
+  "think\\ and\\ create\\ let\\ s\\ solve\\ a\\ community\\ problem"
+ ]
+}

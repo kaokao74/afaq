@@ -1,0 +1,112 @@
+{
+ "id": "en-g5u4-places",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الخامس الابتدائي",
+ "grades": [
+  "الخامس الابتدائي"
+ ],
+ "template": "classify",
+ "order": 513,
+ "page": 61,
+ "dir": "ltr",
+ "title": "مفردات الوحدة ٤",
+ "subtitle": "My Community",
+ "lesson": "Places in Our Community",
+ "about": "كلمات الوحدة من جدول Scope and Sequence في كتاب الخامس الابتدائي، متصنّفة في مجموعات.",
+ "prompt": "الكلمة دي إيه؟",
+ "hint": "الكلمة دي إيه؟",
+ "controlsTitle": "السلال",
+ "keywords": [
+  "restaurant",
+  "bakery",
+  "barn",
+  "community center"
+ ],
+ "matches": [
+  "places\\ in\\ our\\ community",
+  "egyptian\\ villages",
+  "multiply\\ it\\ with\\ words",
+  "writing\\ the\\ new\\ administrative\\ capital",
+  "think\\ and\\ create\\ research"
+ ],
+ "buckets": [
+  {
+   "name": "مكان بياكل",
+   "hint": "بنشتري منه أكل"
+  },
+  {
+   "name": "مكان ترفيه",
+   "hint": "بنروحه نتسلى"
+  },
+  {
+   "name": "مكان في الريف",
+   "hint": "برة المدينة"
+  },
+  {
+   "name": "مكان عام",
+   "hint": "في وسط البلد"
+  }
+ ],
+ "items": [
+  {
+   "t": "restaurant",
+   "b": 0,
+   "why": "مطعم."
+  },
+  {
+   "t": "coffee shop",
+   "b": 0,
+   "why": "قهوة."
+  },
+  {
+   "t": "bakery",
+   "b": 0,
+   "why": "فرن."
+  },
+  {
+   "t": "supermarket",
+   "b": 0,
+   "why": "سوبر ماركت."
+  },
+  {
+   "t": "club",
+   "b": 1,
+   "why": "نادي."
+  },
+  {
+   "t": "theme park",
+   "b": 1,
+   "why": "مدينة ملاهي."
+  },
+  {
+   "t": "community center",
+   "b": 1,
+   "why": "مركز شباب/مجتمع."
+  },
+  {
+   "t": "field",
+   "b": 2,
+   "why": "حقل."
+  },
+  {
+   "t": "cottage",
+   "b": 2,
+   "why": "بيت ريفي صغير."
+  },
+  {
+   "t": "barn",
+   "b": 2,
+   "why": "مخزن زرع."
+  },
+  {
+   "t": "main square",
+   "b": 3,
+   "why": "الميدان الرئيسي."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب يقرا الكلمة بصوت عالي قبل ما يصنّفها."
+ ],
+ "source": "كتاب اللغة الإنجليزية — الصف الخامس الابتدائي، الترم الأول، الوحدة 4: My Community — عمود Vocabulary في جدول Scope and Sequence."
+}

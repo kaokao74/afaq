@@ -15,7 +15,7 @@ test('كل محاكاة في السجل ليها ملفها ولها عنوان 
   for (const sim of SIMS) {
     assert.ok(sim.id && sim.file && sim.title, `سطر ناقص: ${JSON.stringify(sim)}`);
     assert.ok(existsSync(`public/sim-assets/${sim.file}`), `الملف مش موجود: ${sim.file}`);
-    assert.ok(['علوم', 'رياضيات', 'دراسات اجتماعية'].includes(sim.subject), `مادة غريبة: ${sim.subject}`);
+    assert.ok(['علوم', 'رياضيات', 'دراسات اجتماعية', 'لغة عربية', 'اللغة الإنجليزية', 'لغة إنجليزية', 'حاسب آلي', 'مهارات'].includes(sim.subject), `مادة غريبة: ${sim.subject}`);
     assert.ok(simGrades(sim).length >= 1, `مفيش صف لـ ${sim.id}`);
     assert.ok(sim.about && sim.about.length > 10, `شرح قصير لـ ${sim.id}`);
   }
@@ -144,4 +144,4 @@ test('كل ملف على الديسك ليه صفوف ومادة (مفيش مح�
   assert.equal(files.length, SIMS.length, 'فيه ملف HTML مش داخل السجل');
 });
 
-const GRADE_OK = ['علوم', 'رياضيات', 'دراسات اجتماعية', 'لغة عربية', 'لغة إنجليزية', 'حاسب آلي', 'مهارات'];
+const GRADE_OK = ['علوم', 'رياضيات', 'دراسات اجتماعية', 'لغة عربية', 'اللغة الإنجليزية', 'لغة إنجليزية', 'حاسب آلي', 'مهارات'];

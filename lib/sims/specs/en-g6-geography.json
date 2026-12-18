@@ -1,0 +1,102 @@
+{
+ "id": "en-g6-geography",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "السادس الابتدائي",
+ "grades": [
+  "السادس الابتدائي"
+ ],
+ "template": "classify",
+ "order": 608,
+ "page": 20,
+ "dir": "ltr",
+ "title": "مصطلحات الجغرافيا",
+ "lesson": "Caring for Plants",
+ "about": "كلمات الجغرافيا من Glossary سادس، متصنّفة: شكل أرضي، ولا مسطح مياه، ولا أداة.",
+ "prompt": "المصطلح ده إيه؟",
+ "hint": "الجبل والوادي أشكال أرضية، والنهر والمحيط مسطحات مياه.",
+ "controlsTitle": "المجموعات",
+ "keywords": [
+  "geography",
+  "continent",
+  "desert",
+  "river"
+ ],
+ "matches": [
+  "caring\\ for\\ plants",
+  "how\\ s\\ the\\ weather\\ in\\ your\\ city",
+  "the\\ wonderful\\ nile\\ river",
+  "unforgettable\\ trip\\ to\\ wadi\\ el\\ rayan",
+  "think\\ and\\ create\\ my\\ egyptian\\ wildlife\\ snapshot"
+ ],
+ "buckets": [
+  {
+   "name": "شكل أرضي",
+   "hint": "بيرتفع أو ينخفض"
+  },
+  {
+   "name": "مسطح مياه",
+   "hint": "فيه مياه"
+  },
+  {
+   "name": "أداة أو مفهوم",
+   "hint": "بنستخدمه للدراسة"
+  }
+ ],
+ "items": [
+  {
+   "t": "continent",
+   "b": 0,
+   "why": "A large area of land like Africa or Asia."
+  },
+  {
+   "t": "desert",
+   "b": 0,
+   "why": "A dry area with very little rain."
+  },
+  {
+   "t": "valley",
+   "b": 0,
+   "why": "A low area of land between hills or mountains."
+  },
+  {
+   "t": "mountain",
+   "b": 0,
+   "why": "A high area of land that rises above the land around it."
+  },
+  {
+   "t": "island",
+   "b": 0,
+   "why": "Land that is surrounded by water."
+  },
+  {
+   "t": "river",
+   "b": 1,
+   "why": "A large stream of water that flows across land."
+  },
+  {
+   "t": "ocean",
+   "b": 1,
+   "why": "A very large body of salt water."
+  },
+  {
+   "t": "map",
+   "b": 2,
+   "why": "A drawing that shows the features of an area."
+  },
+  {
+   "t": "landmark",
+   "b": 2,
+   "why": "A famous or important place or object."
+  },
+  {
+   "t": "capital city",
+   "b": 2,
+   "why": "The main city where the government is."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "افتح خريطة مصر وحدد أشكال أرضية ومسطحات مياه."
+ ],
+ "source": "Glossary ص١٠٧–١١١ (Geography and Culture) — الصف السادس الابتدائي."
+}

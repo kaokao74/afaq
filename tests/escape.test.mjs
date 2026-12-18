@@ -1,67 +1,63 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildEscapeHtml, normalizeEscape, escapeCode } from '../lib/games/escape-html.js';
-import { gameToEscape, stageFromQuestion } from '../lib/games/escape-adapter.js';
-import { specFor, specHash, DEFAULT_SPECS } from '../lib/prebuild.js';
-import { buildGameHtml } from '../lib/game-html.js';
+import { escapeSettings, buildEscapeQuestions, buildLocks, LOCK_SPOTS, lockChoices, applyEscapeAnswer, escapeSummary } from '../lib/games/escape.js';
 
-const game = (n = 5) => ({
-  title: 'غرفة الهروب: مناخ مصر',
-  mechanic: 'escape',
-  settings: { locks: 5, minutes: 6, hints: 3 },
-  questions: Array.from({ length: n }, (_, i) => ({
-    q: `سؤال رقم ${i + 1} عن مناخ مصر`,
-    options: ['الإجابة الصح', 'خطأ واحد', 'خطأ اتنين'],
-    answer: 0,
-    why: `تلميح ${i + 1}`,
-  })),
+const items = (n) => Array.from({ length: n }, (_, i) => ({ prompt: `سؤال ${i + 1}`, answer: `إجابة ${i + 1}` }));
+const baseState = (totalLocks, attemptsLeft = 3) => ({ open: [], attemptsLeft, score: 0, correct: 0, wrong: 0, done: false, escaped: false, totalLocks });
+
+test('إعدادات الغرفة بتتقصّ على حدود معقولة', () => {
+  const s = escapeSettings({ settings: { count: 40, attempts: 9, levelMin: 30, levelMax: 5 } });
+  assert.equal(s.count, 8);
+  assert.equal(s.attempts, 5);
+  assert.deepEqual(s.range, { min: 5, max: 30 });
 });
 
-test('كل قفل إله إجابة واحدة معلّمة صح', () => {
-  const { normalized } = gameToEscape(game(), {});
-  assert.equal(normalized.stages.length, 5);
-  for (const st of normalized.stages) {
-    assert.equal(st.choices.filter((c) => c.correct).length, 1, 'إجابة صح واحدة بس');
-  }
+test('كل قفل ليه سؤال بمستوى من الرينج ونقط = المستوى', () => {
+  const qs = buildEscapeQuestions({ settings: { count: 5, levelMin: 10, levelMax: 20 }, items: items(5) });
+  assert.equal(qs.length, 5);
+  assert.ok(qs.every((q) => q.level >= 10 && q.level <= 20 && q.points === q.level));
 });
 
-test('سؤال من غير إجابة معروفة بيتشال مش بياخد الأول غلط', () => {
-  assert.equal(stageFromQuestion({ q: 'سؤال', options: ['أ', 'ب'], answer: 9 }, 0), null);
-  assert.equal(stageFromQuestion({ q: 'سؤال', options: ['أ'], answer: 0 }, 0), null);
-  const byText = stageFromQuestion({ q: 'سؤال طويل كفاية', options: ['النيل', 'الأمازون'], answer: 'النيل' }, 0);
-  assert.equal(byText.choices[0].correct, true);
+test('الأقفال على الحيطة ومفيش اتنين على نفس النقطة', () => {
+  const locks = buildLocks(5);
+  assert.equal(locks.length, 5);
+  locks.forEach((l) => {
+    assert.ok(l.x > 0.1 && l.x < 0.9);
+    assert.ok(l.y > 0.1 && l.y < 0.95);
+  });
+  assert.equal(new Set(locks.map((l) => `${l.x}:${l.y}`)).size, locks.length);
+  assert.ok(LOCK_SPOTS.length >= 8);
 });
 
-test('عدد الأقفال بيتحدد من الإعدادات وبين ٣ و٦', () => {
-  assert.equal(gameToEscape(game(10), {}, { locks: 3 }).normalized.stages.length, 3);
-  assert.equal(gameToEscape(game(10), {}, { locks: 9 }).normalized.stages.length, 6);
-  assert.equal(gameToEscape(game(2), {}, { locks: 5 }).normalized.stages.length, 3, 'أقل من ٣ بيتكرر لحد ٣');
+test('الاختيارات فيها الصح مرة واحدة و٤ عناصر', () => {
+  const qs = buildEscapeQuestions({ settings: { count: 5 }, items: items(5) });
+  qs.forEach((q, i) => {
+    const ch = lockChoices(q, qs, i);
+    assert.equal(ch.length, 4);
+    assert.equal(ch.filter((c) => c === q.answer).length, 1);
+  });
 });
 
-test('الوقت والتلميحات بيتحولوا للثواني', () => {
-  const { normalized } = gameToEscape(game(), {}, { locks: 5, minutes: 8, hints: 1 });
-  assert.equal(normalized.settings.timeLimitSec, 480);
-  assert.equal(normalized.settings.hintsTotal, 1);
+test('الصح بيفتح القفل، والغلط بيضيّع محاولة، وكل الأقفال = هروب', () => {
+  let s = baseState(2, 3);
+  s = applyEscapeAnswer(s, { lockIndex: 0, correct: true, points: 10 });
+  assert.deepEqual(s.open, [0]);
+  assert.equal(s.score, 10);
+  assert.equal(s.done, false);
+  s = applyEscapeAnswer(s, { lockIndex: 1, correct: false, points: 10 });
+  assert.equal(s.attemptsLeft, 2);
+  assert.equal(s.wrong, 1);
+  s = applyEscapeAnswer(s, { lockIndex: 1, correct: true, points: 15 });
+  assert.equal(s.done, true);
+  assert.equal(s.escaped, true);
+  assert.equal(s.score, 25);
 });
 
-test('كود الخروج بيتكوّن من أرقام المراحل', () => {
-  const { normalized } = gameToEscape(game(5), {}, { locks: 5 });
-  const code = escapeCode(normalized.stages);
-  assert.equal(String(code).replace(/\D/g, '').length, 5);
-});
-
-test('اللعبة أوفلاين ومفيش أي طلب شبكة', () => {
-  const html = buildGameHtml(game(), { subject: 'دراسات', grade: 'الخامس' });
-  assert.equal((html.match(/(src|href)=["']https?:/g) || []).length, 0);
-  assert.match(html, /dir="rtl"/);
-  assert.match(html, /__ESCAPE__/);
-});
-
-test('غرفة الهروب في بصمة المواصفات بعدد الأقفال', () => {
-  const a = specFor('game', { gameType: 'escape', locks: 5 });
-  const b = specFor('game', { gameType: 'escape', locks: 3 });
-  assert.equal(a.locks, 5);
-  assert.notEqual(specHash(a), specHash(b));
-  assert.equal(specFor('game', { gameType: 'mcq', count: 8 }).locks, undefined);
-  assert.equal(specHash(specFor('game', { gameType: 'mcq', count: 8 })), specHash(DEFAULT_SPECS.game));
+test('خلاص المحاولات = خروج من غير هروب', () => {
+  let s = baseState(2, 1);
+  s = applyEscapeAnswer(s, { lockIndex: 0, correct: false, points: 5 });
+  assert.equal(s.done, true);
+  assert.equal(s.escaped, false);
+  const sum = escapeSummary({ score: 0, correct: 0, total: 2, attemptsLeft: 0, escaped: false });
+  assert.equal(sum.stars, 0);
 });

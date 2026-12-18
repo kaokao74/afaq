@@ -7,8 +7,11 @@
     "build": "next build",
     "start": "next start",
     "test": "node tests/run.mjs",
-    "prebuild": "node scripts/gen-sims-manifest.mjs",
-    "sims:manifest": "node scripts/gen-sims-manifest.mjs"
+    "prebuild": "node scripts/gen-sims-manifest.mjs && node scripts/sims-build.mjs",
+    "sims:manifest": "node scripts/gen-sims-manifest.mjs",
+    "sims:build": "node scripts/sims-build.mjs",
+    "sims:plan": "node scripts/sims-plan.mjs",
+    "sims:coverage": "node scripts/sims-coverage.mjs"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",
@@ -23,6 +26,7 @@
     "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "three": "^0.187.0",
     "xlsx": "^0.18.5"
   }
 }

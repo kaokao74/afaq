@@ -3,7 +3,15 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/usePrefs';
 import PageHead from '@/components/PageHead';
+import FullscreenBox from '@/components/FullscreenBox';
 import { buildBoardHtml } from '@/lib/board/board-html';
+
+/* ===========================================================
+   سبورة الدرس — ١٨ ديسمبر
+   التغيير اللي المستخدم طلبه: زرار تكبير واحد واضح، دوسة تبقى
+   السبورة بطول الشاشة، ودوسة ترجع. الزرار فوق السبورة على طول،
+   واسم الدرس اتلمّ في سطر واحد عشان السبورة تاخد أكبر مساحة.
+   =========================================================== */
 
 export default function BoardPage() {
   const [prefs] = usePrefs();
@@ -23,22 +31,45 @@ export default function BoardPage() {
 
   return (
     <>
-      <PageHead title="سبورة الدرس" sub="اكتب وارسم قدام الفصل — بتتحفظ في المتصفح وتشتغل أوفلاين" />
-      <div className="card" style={{ padding: 12, marginBottom: 10 }}>
-        <div className="chips">
-          <input className="input" value={lesson} onChange={(e) => setLesson(e.target.value)} placeholder="اسم الدرس (الاسم الافتراضي للسبورة)" style={{ maxWidth: 320 }} />
+      <PageHead
+        title="سبورة الدرس"
+        sub="اكتب وارسم قدام الفصل. دوس «كبّر السبورة» تبقى بطول الشاشة، والحفظ بيحصل لوحده."
+      />
+
+      <details className="board-setup">
+        <summary>
+          اسم السبورة: <b>{lesson || 'سبورة الدرس'}</b>
+        </summary>
+        <div className="chips" style={{ marginTop: 10 }}>
+          <input
+            className="input"
+            value={lesson}
+            onChange={(e) => setLesson(e.target.value)}
+            placeholder="اسم الدرس"
+            aria-label="اسم الدرس"
+            style={{ maxWidth: 320 }}
+          />
           <Link className="chip" href="/lesson-status">حالة الدرس</Link>
         </div>
-        <span className="help">كل درس له سبورته: نفس الاسم = نفس السبورة. الحفظ تلقائي في المتصفح.</span>
-      </div>
-      {ready && (
-        <iframe
-          title="سبورة الدرس"
-          srcDoc={html}
-          style={{ width: '100%', height: 'calc(100dvh - 190px)', border: '1px solid var(--line)', borderRadius: 14, background: '#fff' }}
-          sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"
-        />
-      )}
+        <span className="help">كل درس له سبورته: نفس الاسم = نفس السبورة، والحفظ تلقائي في المتصفح.</span>
+      </details>
+
+      <FullscreenBox
+        buttonLabel="كبّر السبورة"
+        exitLabel="رجوع للصفحة"
+        wide
+        stageHeight="calc(100dvh - 240px)"
+      >
+        {ready ? (
+          <iframe
+            title="سبورة الدرس"
+            srcDoc={html}
+            allow="fullscreen"
+            style={{ width: '100%', height: '100%', border: 0, background: '#fff', display: 'block' }}
+            sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"
+          />
+        ) : null}
+      </FullscreenBox>
     </>
   );
 }

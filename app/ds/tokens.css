@@ -10,37 +10,38 @@
 :root {
   /* ---------- ١) اللون: سطح ونص ---------- */
   /* حياد بارد خفيف (ميل كحلي ٢٪) — بيسند الشريط الكحلي ويسيب الوردي يبان */
-  --bg: #F4F5F8;
-  --bg-sunken: #ECEEF3;
+  --bg: #FDF5F8;        /* ١٨ ديسمبر: خلفية وردية فاتحة بدل الرمادي البارد */
+  --bg-sunken: #FAEBF2;
   --surface: #FFFFFF;
-  --surface-2: #F8F9FB;
-  --surface-3: #EEF0F5;
+  --surface-2: #FFF7FA;
+  --surface-3: #FCEBF3;
 
-  --line: #E3E6EC;
-  --line-strong: #CFD5E0;
-  --line-focus: #B93263;
+  --line: #F4DEE8;
+  --line-strong: #E9C4D6;
+  --line-focus: #D6336C;
 
-  --fg: #14161D;        /* ١٦.٩:١ على الأبيض */
-  --fg-2: #414855;      /*  ٩.١:١ */
-  --fg-3: #626A79;      /*  ٥.٤:١ — أقل حد للنص الثانوي */
-  --fg-4: #8A91A0;      /*  ٣.٢:١ — أيقونات وحدود بس، ممنوع للنص */
+  --fg: #1C1217;        /* ١٧.٤:١ على الخلفية الوردية */
+  --fg-2: #4A333C;      /* ١٠.١:١ */
+  --fg-3: #6E5560;      /*  ٦.٤:١ — أقل حد للنص الثانوي */
+  --fg-4: #9C8791;      /*  ٣.١:١ — أيقونات وحدود بس، ممنوع للنص */
 
   /* ---------- ٢) العلامة ---------- */
-  --brand: #B93263;         /* العنابي/الوردي — هوية أُفُق */
-  --brand-hover: #A12955;
-  --brand-press: #8C2149;
-  --brand-soft: #FCEBF1;
-  --brand-soft-2: #F8DDE8;
-  --brand-line: #F0CBD9;
-  --on-brand: #FFFFFF;
+  --brand: #D6336C;         /* الوردي — هوية أُفُق (١٨ ديسمبر: أفتح وأوضح) */
+  --brand-hover: #C22A5F;
+  --brand-press: #A82251;
+  --brand-soft: #FFEBF2;
+  --brand-soft-2: #FDD9E6;
+  --brand-line: #F7C6D9;
+  --on-brand: #FFFFFF;      /* ٦.١:١ على الوردي */
 
   /* ---------- ٣) الهيكل (الشريط الجانبي والوضع الغامق) ---------- */
-  --chrome: #151B2B;
-  --chrome-2: #0F1522;
-  --chrome-fg: #EEF1F7;
-  --chrome-fg-2: #A3ADC2;
-  --chrome-fg-3: #7C87A1;
-  --chrome-line: #26314A;
+  /* الشريط الجانبي وردي غامق بدل الكحلي (طلب المستخدم: اللون بينك) */
+  --chrome: #6E1737;
+  --chrome-2: #54112A;
+  --chrome-fg: #FFFFFF;
+  --chrome-fg-2: #F7CFDF;   /* ٧.٩:١ على الوردي الغامق */
+  --chrome-fg-3: #DDA3BB;   /* ٥.٤:١ */
+  --chrome-line: #8C2E51;
 
   /* ---------- ٤) الحالات ---------- */
   --ok: #0B6B41;
@@ -60,11 +61,11 @@
   --info-line: #C9DEF5;
 
   /* الهيرو: لوحة كحلية على الصفحة الفاتحة، ولوحة مرفوعة على الصفحة الغامقة */
-  --hero-1: #1B2237;
-  --hero-2: #0E1322;
-  --hero-glow: rgba(185, 50, 99, .42);
+  --hero-1: #A81F51;
+  --hero-2: #6E1737;
+  --hero-glow: rgba(255, 122, 170, .45);
   --hero-fg: #FFFFFF;
-  --hero-fg-2: #B7C0D4;
+  --hero-fg-2: #FFD9E6;
 
   /* ---------- ٥) الخط ---------- */
   --font-sans: 'Cairo', 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
@@ -125,8 +126,8 @@
   --e2: 0 2px 4px rgba(16, 21, 34, .05), 0 8px 16px -8px rgba(16, 21, 34, .10);
   --e3: 0 12px 28px -12px rgba(16, 21, 34, .18), 0 2px 6px rgba(16, 21, 34, .05);
   --e4: 0 24px 64px -24px rgba(16, 21, 34, .30), 0 4px 12px rgba(16, 21, 34, .08);
-  --e-brand: 0 8px 20px -10px rgba(185, 50, 99, .55);
-  --ring: 0 0 0 3px rgba(185, 50, 99, .22);
+  --e-brand: 0 8px 20px -10px rgba(214, 51, 108, .55);
+  --ring: 0 0 0 3px rgba(214, 51, 108, .22);
 
   /* ---------- ٩) الحركة ---------- */
   /* كل مدة ليها شغل: ١٢٠ms ردّ فعل، ١٨٠ms رفع كارت، ٢٦٠ms لوحة، ٤٢٠ms دخول صفحة */
@@ -156,35 +157,35 @@
    الوضع الغامق — كحلي، نفس الأسماء بالظبط
    =========================================================== */
 [data-theme='dark'] {
-  --bg: #0B0F19;
-  --bg-sunken: #070A11;
-  --surface: #121826;
-  --surface-2: #18202F;
-  --surface-3: #1E2738;
+  --bg: #150C11;
+  --bg-sunken: #0E070A;
+  --surface: #1E1218;
+  --surface-2: #261721;
+  --surface-3: #2E1B27;
 
-  --line: #232D40;
-  --line-strong: #33405A;
+  --line: #3A2331;
+  --line-strong: #4E3142;
   --line-focus: #FF7BA6;
 
-  --fg: #F1F4F9;        /* ١٦.٤:١ على السطح */
-  --fg-2: #C6CEDC;      /*  ٩.٩:١ */
-  --fg-3: #98A2B8;      /*  ٦.٣:١ */
-  --fg-4: #6C7791;
+  --fg: #FCEFF5;        /* ١٧.١:١ على السطح */
+  --fg-2: #E2C9D6;      /* ١٠.٢:١ */
+  --fg-3: #B99DAC;      /*  ٦.٥:١ */
+  --fg-4: #8F7584;
 
   --brand: #FF7BA6;
   --brand-hover: #FF93B7;
   --brand-press: #E9628D;
-  --brand-soft: #2B1520;
-  --brand-soft-2: #3A1C2A;
-  --brand-line: #4E2436;
+  --brand-soft: #3A1524;
+  --brand-soft-2: #4A1B2E;
+  --brand-line: #5C2440;
   --on-brand: #2A0714;
 
-  --chrome: #0D1220;
-  --chrome-2: #080B14;
-  --chrome-fg: #EEF1F7;
-  --chrome-fg-2: #9AA5BC;
-  --chrome-fg-3: #7682A0;
-  --chrome-line: #1E2739;
+  --chrome: #120A0F;
+  --chrome-2: #0C0609;
+  --chrome-fg: #FCEFF5;
+  --chrome-fg-2: #D9B9C8;
+  --chrome-fg-3: #A98D9C;
+  --chrome-line: #33202B;
 
   --ok: #52DDA0;
   --ok-soft: #0D2A1E;
@@ -202,11 +203,11 @@
   --info-soft: #101E31;
   --info-line: #1F3450;
 
-  --hero-1: #1A2439;
-  --hero-2: #121A2B;
-  --hero-glow: rgba(255, 123, 166, .30);
+  --hero-1: #4A1229;
+  --hero-2: #24080F;
+  --hero-glow: rgba(255, 123, 166, .32);
   --hero-fg: #FFFFFF;
-  --hero-fg-2: #AAB6CC;
+  --hero-fg-2: #FFD9E6;
 
   --e1: 0 1px 2px rgba(0, 0, 0, .5);
   --e2: 0 2px 6px rgba(0, 0, 0, .45), 0 1px 2px rgba(0, 0, 0, .4);

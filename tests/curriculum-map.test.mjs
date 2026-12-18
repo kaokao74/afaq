@@ -5,11 +5,11 @@ import {
   allLessons, mapStats, searchLessons, lessonHref, gradeFull, gradeShort, TYPE_AR,
 } from '../lib/curriculum-map.js';
 
-test('الخريطة ١٨ كتاب و٥٦١ عنصر', () => {
+test('الخريطة ٢١ كتاب و٦٧٢ عنصر', () => {
   const s = mapStats();
-  assert.equal(s.books, 18);
-  assert.equal(s.lessons, 561);
-  assert.deepEqual(Object.keys(s.bySubject).sort(), ['رياضيات', 'علوم', 'لغة عربية', 'دراسات اجتماعية'].sort());
+  assert.equal(s.books, 21);
+  assert.equal(s.lessons, 672);
+  assert.deepEqual(Object.keys(s.bySubject).sort(), ['رياضيات', 'علوم', 'لغة عربية', 'دراسات اجتماعية', 'اللغة الإنجليزية'].sort());
 });
 
 test('كل كتاب له مادة وصف ومحتوى مطابق', () => {

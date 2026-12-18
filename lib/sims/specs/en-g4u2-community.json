@@ -1,0 +1,138 @@
+{
+ "id": "en-g4u2-community",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الرابع الابتدائي",
+ "grades": [
+  "الرابع الابتدائي"
+ ],
+ "template": "classify",
+ "order": 501,
+ "page": 23,
+ "dir": "ltr",
+ "title": "مفردات الوحدة ٢",
+ "subtitle": "My Community",
+ "lesson": "Helping the Community",
+ "about": "كلمات الوحدة من جدول Scope and Sequence في كتاب الرابع الابتدائي، متصنّفة في مجموعات.",
+ "prompt": "الكلمة دي إيه؟",
+ "hint": "الأسماء العامة في سلة، وأسماء العلم في سلة لوحدها.",
+ "controlsTitle": "السلال",
+ "keywords": [
+  "community",
+  "neighbor",
+  "culture",
+  "festival"
+ ],
+ "matches": [
+  "helping\\ the\\ community",
+  "community\\ problems\\ and\\ solutions",
+  "egypt\\ my\\ culture",
+  "writing\\ a\\ diary\\ entry",
+  "think\\ and\\ create\\ a\\ poster"
+ ],
+ "buckets": [
+  {
+   "name": "فعل",
+   "hint": "حاجة بنعملها"
+  },
+  {
+   "name": "اسم",
+   "hint": "مكان أو شخص أو فكرة"
+  },
+  {
+   "name": "اسم علم",
+   "hint": "اسم بلد أو مكان معروف"
+  }
+ ],
+ "items": [
+  {
+   "t": "collect",
+   "b": 0,
+   "why": "بنجمع حاجات."
+  },
+  {
+   "t": "volunteer",
+   "b": 0,
+   "why": "بنتطوّع."
+  },
+  {
+   "t": "feed",
+   "b": 0,
+   "why": "بنطعم."
+  },
+  {
+   "t": "harvest",
+   "b": 0,
+   "why": "بنحصد الزرع."
+  },
+  {
+   "t": "community",
+   "b": 1,
+   "why": "المجتمع اللي حوالينا."
+  },
+  {
+   "t": "neighbor",
+   "b": 1,
+   "why": "الجار."
+  },
+  {
+   "t": "neighborhood",
+   "b": 1,
+   "why": "الحتة اللي بنسكن فيها."
+  },
+  {
+   "t": "solution",
+   "b": 1,
+   "why": "الحل."
+  },
+  {
+   "t": "trash bin",
+   "b": 1,
+   "why": "سلة الزبالة."
+  },
+  {
+   "t": "traffic",
+   "b": 1,
+   "why": "المرور وزحمة الطريق."
+  },
+  {
+   "t": "culture",
+   "b": 1,
+   "why": "الثقافة."
+  },
+  {
+   "t": "festival",
+   "b": 1,
+   "why": "المهرجان."
+  },
+  {
+   "t": "turban",
+   "b": 1,
+   "why": "العمامة."
+  },
+  {
+   "t": "sugarcane",
+   "b": 1,
+   "why": "قصب السكر."
+  },
+  {
+   "t": "train station",
+   "b": 1,
+   "why": "محطة القطر."
+  },
+  {
+   "t": "history",
+   "b": 1,
+   "why": "التاريخ."
+  },
+  {
+   "t": "Nubia",
+   "b": 2,
+   "why": "اسم منطقة في جنوب مصر."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب يقرا الكلمة بصوت عالي قبل ما يصنّفها."
+ ],
+ "source": "كتاب اللغة الإنجليزية — الصف الرابع الابتدائي، الترم الأول، الوحدة 2: My Community — عمود Vocabulary في جدول Scope and Sequence."
+}

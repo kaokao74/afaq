@@ -12,7 +12,7 @@ import Icon from './Icon';
 
 const GROUPS = [
   {
-    label: 'الأساس',
+    label: 'أساسي',
     items: [
       { href: '/home', icon: 'home', label: 'الرئيسية' },
       { href: '/chat', icon: 'chat', label: 'المساعد' },
@@ -20,42 +20,22 @@ const GROUPS = [
     ],
   },
   {
-    label: 'التحضير',
+    label: 'أدوات المعلم',
     items: [
       { href: '/lesson', icon: 'lesson', label: 'تحضير درس' },
-      { href: '/shoot', icon: 'book', label: 'صوّر الدرس' },
-      { href: '/map', icon: 'map', label: 'دروس المنهج' },
-      { href: '/plan', icon: 'chart', label: 'خطة المنهج' },
-      { href: '/curricula', icon: 'library', label: 'المناهج' },
-    ],
-  },
-  {
-    label: 'التقييم',
-    items: [
-      { href: '/bank', icon: 'exam', label: 'بنك الأسئلة' },
-      { href: '/exam', icon: 'worksheet', label: 'اختبار' },
-      { href: '/worksheet', icon: 'print', label: 'ورقة عمل' },
-      { href: '/grade', icon: 'check', label: 'تصحيح أوراق' },
-    ],
-  },
-  {
-    label: 'الفصل',
-    items: [
-      { href: '/games', icon: 'game', label: 'ألعاب الدرس' },
-      { href: '/classroom', icon: 'clock', label: 'وضع الفصل' },
-      { href: '/board', icon: 'spark', label: 'سبورة الدرس' },
-      { href: '/stories', icon: 'bulb', label: 'حكاية متحركة' },
-      { href: '/presentations', icon: 'slides', label: 'عرض PowerPoint' },
+      { href: '/exam', icon: 'exam', label: 'امتحان' },
+      { href: '/games', icon: 'game', label: 'ألعاب' },
       { href: '/sims', icon: 'target', label: 'المحاكيات' },
+      { href: '/board', icon: 'spark', label: 'السبورة' },
+      { href: '/presentations', icon: 'slides', label: 'عرض' },
     ],
   },
   {
-    label: 'المكتبة والحساب',
+    label: 'مكتبتي',
     items: [
-      { href: '/library/community', icon: 'users', label: 'مكتبة المعلمين' },
-      { href: '/library', icon: 'library', label: 'مكتبة المحتوى' },
+      { href: '/curricula', icon: 'library', label: 'المناهج' },
+      { href: '/library', icon: 'works', label: 'مكتبة المحتوى' },
       { href: '/media', icon: 'video', label: 'مكتبة الميديا' },
-      { href: '/docs', icon: 'copy', label: 'مستندات صفّية' },
       { href: '/school', icon: 'users', label: 'المدرسة' },
       { href: '/account', icon: 'user', label: 'حسابي' },
     ],
@@ -65,7 +45,7 @@ const GROUPS = [
 const TABS = [
   { href: '/home', icon: 'home', label: 'الرئيسية' },
   { href: '/chat', icon: 'chat', label: 'المساعد' },
-  { href: '/games', icon: 'game', label: 'ألعاب' },
+  { href: '/board', icon: 'spark', label: 'السبورة' },
   { href: '/works', icon: 'works', label: 'أعمالي' },
 ];
 
@@ -87,6 +67,10 @@ function NavContent({ name, role, pathname, onNavigate }) {
       </Link>
 
       <nav className="nav__sections" aria-label="التنقّل الرئيسي">
+        <Link href="/home#tools" className="nav__item" onClick={onNavigate}>
+          <Icon name="search" size={17} />
+          <span>كل الأدوات</span>
+        </Link>
         {GROUPS.map((g) => (
           <div key={g.label} className="nav__group">
             <span className="nav__group-label">{g.label}</span>

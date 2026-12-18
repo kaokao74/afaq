@@ -1,0 +1,141 @@
+{
+ "id": "en-g5u5-resources",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الخامس الابتدائي",
+ "grades": [
+  "الخامس الابتدائي"
+ ],
+ "template": "classify",
+ "order": 514,
+ "page": 77,
+ "dir": "ltr",
+ "title": "مفردات الوحدة ٥",
+ "subtitle": "Our World, Our Resources",
+ "lesson": "The Gifts of Nature",
+ "about": "كلمات الوحدة من جدول Scope and Sequence في كتاب الخامس الابتدائي، متصنّفة في مجموعات.",
+ "prompt": "الكلمة دي إيه؟",
+ "hint": "المورد الطبيعي في سلة لوحده، وباقي الكلمات حسب نوعها.",
+ "controlsTitle": "السلال",
+ "keywords": [
+  "Gifts of Nature",
+  "natural resources",
+  "minerals"
+ ],
+ "matches": [
+  "the\\ gifts\\ of\\ nature",
+  "metals\\ and\\ minerals\\ in\\ our\\ world",
+  "story\\ time\\ just\\ a\\ little\\ bigger",
+  "writing\\ who\\ am\\ i",
+  "think\\ and\\ create\\ a\\ poster"
+ ],
+ "buckets": [
+  {
+   "name": "مورد طبيعي",
+   "hint": "من الطبيعة"
+  },
+  {
+   "name": "شيء أو مصطلح",
+   "hint": "حاجة بنشوفها"
+  },
+  {
+   "name": "صفة",
+   "hint": "بتوصف"
+  },
+  {
+   "name": "فعل أو حال",
+   "hint": "طريقة عمل"
+  }
+ ],
+ "items": [
+  {
+   "t": "sunlight",
+   "b": 0,
+   "why": "ضوء الشمس."
+  },
+  {
+   "t": "water",
+   "b": 0,
+   "why": "مياه."
+  },
+  {
+   "t": "soil",
+   "b": 0,
+   "why": "تربة."
+  },
+  {
+   "t": "fossil fuel",
+   "b": 0,
+   "why": "وقود حفري."
+  },
+  {
+   "t": "minerals",
+   "b": 0,
+   "why": "معادن."
+  },
+  {
+   "t": "wind",
+   "b": 0,
+   "why": "رياح."
+  },
+  {
+   "t": "natural resources",
+   "b": 0,
+   "why": "موارد طبيعية."
+  },
+  {
+   "t": "cotton",
+   "b": 0,
+   "why": "قطن."
+  },
+  {
+   "t": "electricity",
+   "b": 1,
+   "why": "كهرباء."
+  },
+  {
+   "t": "cargo",
+   "b": 1,
+   "why": "شحنة."
+  },
+  {
+   "t": "digger",
+   "b": 1,
+   "why": "حفار."
+  },
+  {
+   "t": "path",
+   "b": 1,
+   "why": "مسار."
+  },
+  {
+   "t": "load",
+   "b": 1,
+   "why": "حمل."
+  },
+  {
+   "t": "fertile",
+   "b": 2,
+   "why": "خصبة."
+  },
+  {
+   "t": "thick",
+   "b": 2,
+   "why": "سميك."
+  },
+  {
+   "t": "give up",
+   "b": 3,
+   "why": "يستسلم."
+  },
+  {
+   "t": "cheerfully",
+   "b": 3,
+   "why": "بمرح."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب يقرا الكلمة بصوت عالي قبل ما يصنّفها."
+ ],
+ "source": "كتاب اللغة الإنجليزية — الصف الخامس الابتدائي، الترم الأول، الوحدة 5: Our World, Our Resources — عمود Vocabulary في جدول Scope and Sequence."
+}

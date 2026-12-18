@@ -1,0 +1,90 @@
+{
+ "id": "en-g6-suffixes",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "السادس الابتدائي",
+ "grades": [
+  "السادس الابتدائي"
+ ],
+ "template": "quiz",
+ "order": 604,
+ "page": 69,
+ "title": "لواحق -er",
+ "lesson": "A Trip Through Time",
+ "about": "كل الكلمات دي بتخلص بـ er ومعناها «شخص بيعمل حاجة»، والمعاني مطبوعة في الكتاب.",
+ "hint": "الكلمة دي معناها إيه في الكتاب؟",
+ "controlsTitle": "الأسئلة",
+ "keywords": [
+  "suffix",
+  "farmer",
+  "builder"
+ ],
+ "matches": [
+  "a\\ trip\\ through\\ time",
+  "a\\ dream\\ comes\\ true",
+  "story\\ time\\ the\\ bundle\\ of\\ sticks",
+  "egypt\\ goes\\ green",
+  "think\\ and\\ create\\ a\\ display\\ board\\ about\\ an\\ object\\ in\\ the\\ grand\\ egyptian\\ museum"
+ ],
+ "questions": [
+  {
+   "stem": "farmer",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "A person who grows crops or raises animals.",
+    "To make or grow something.",
+    "A place where products are made."
+   ],
+   "a": 0,
+   "why": "farmer: A person who grows crops or raises animals."
+  },
+  {
+   "stem": "helper",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "A type of business that makes things in factories.",
+    "A person who gives help.",
+    "A soft, white fiber grown in fields and used to make clothes."
+   ],
+   "a": 1,
+   "why": "helper: A person who gives help."
+  },
+  {
+   "stem": "cleaner",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "To make or grow something.",
+    "To make something using machines in a factory.",
+    "A person who cleans places or things."
+   ],
+   "a": 2,
+   "why": "cleaner: A person who cleans places or things."
+  },
+  {
+   "stem": "baker",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "A person who bakes bread or cakes.",
+    "A place where products are made.",
+    "A type of business that makes things in factories."
+   ],
+   "a": 0,
+   "why": "baker: A person who bakes bread or cakes."
+  },
+  {
+   "stem": "builder",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "A soft, white fiber grown in fields and used to make clothes.",
+    "A person who builds homes or buildings.",
+    "To make something using machines in a factory."
+   ],
+   "a": 1,
+   "why": "builder: A person who builds homes or buildings."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "المعاني مطبوعة في Glossary الكتاب، فخلّي الطالب يرجع للكتاب لو احتاج."
+ ],
+ "source": "Glossary ص١٠٧–١١١ من كتاب اللغة الإنجليزية — الصف السادس الابتدائي، الترم الأول، الوحدة 5."
+}

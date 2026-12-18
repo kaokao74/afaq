@@ -1,0 +1,65 @@
+{
+ "id": "en-spell-crocodile",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الخامس الابتدائي",
+ "grades": [
+  "الخامس الابتدائي"
+ ],
+ "template": "order",
+ "style": "words",
+ "dir": "ltr",
+ "order": 523,
+ "page": 7,
+ "title": "تهجّي كلمة crocodile",
+ "lesson": "Life Along The Nile",
+ "about": "رتّب الحروف بالترتيب الصح لتكوين الكلمة. الحروف مخلوطة.",
+ "prompt": "رتّب الحروف لتكوين كلمة من الوحدة ١.",
+ "hint": "فيه cr في الأول وdile في الآخر.",
+ "controlsTitle": "مساعدات",
+ "okNote": "الكلمة هي: crocodile",
+ "keywords": [
+  "crocodile",
+  "crocodile"
+ ],
+ "matches": [
+  "life\\ along\\ the\\ nile",
+  "food\\ in\\ the\\ hot\\ desert",
+  "story\\ time\\ the\\ giving\\ tree",
+  "writing\\ let\\ s\\ make\\ a\\ recipe",
+  "think\\ and\\ create\\ a\\ flyer"
+ ],
+ "items": [
+  {
+   "t": "c"
+  },
+  {
+   "t": "r"
+  },
+  {
+   "t": "o"
+  },
+  {
+   "t": "c"
+  },
+  {
+   "t": "o"
+  },
+  {
+   "t": "d"
+  },
+  {
+   "t": "i"
+  },
+  {
+   "t": "l"
+  },
+  {
+   "t": "e"
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب ينطق الحروف واحد واحد قبل الترتيب."
+ ],
+ "source": "كلمة من عمود Vocabulary في كتاب الخامس الابتدائي، الوحدة 1."
+}

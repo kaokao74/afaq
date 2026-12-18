@@ -1,5 +1,6 @@
 import { createClient, getCurrentUser } from '@/lib/supabase/server';
 import PresentationsClient from '@/components/PresentationsClient';
+import '@/app/ds/deck-figure.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'عروض PowerPoint — أُفُق' };

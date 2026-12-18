@@ -1,0 +1,151 @@
+{
+ "id": "en-g4u3-animals",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الرابع الابتدائي",
+ "grades": [
+  "الرابع الابتدائي"
+ ],
+ "template": "classify",
+ "order": 502,
+ "page": 39,
+ "dir": "ltr",
+ "title": "مفردات الوحدة ٣",
+ "subtitle": "Animals In Our World",
+ "lesson": "Let's Meet the Animals!",
+ "about": "كلمات الوحدة من جدول Scope and Sequence في كتاب الرابع الابتدائي، متصنّفة في مجموعات.",
+ "prompt": "الكلمة دي إيه؟",
+ "hint": "الحيوان في سلة، والمكان اللي بيعيش فيه في سلة تانية.",
+ "controlsTitle": "السلال",
+ "keywords": [
+  "animals",
+  "forest",
+  "endangered"
+ ],
+ "matches": [
+  "let\\ s\\ meet\\ the\\ animals",
+  "taking\\ care\\ of\\ animals",
+  "story\\ time\\ the\\ old\\ lion\\ and\\ the\\ fox",
+  "writing\\ a\\ research\\ report",
+  "think\\ and\\ create\\ a\\ collage"
+ ],
+ "buckets": [
+  {
+   "name": "حيوان",
+   "hint": "كائن حي"
+  },
+  {
+   "name": "مكان",
+   "hint": "فين بنلاقيه"
+  },
+  {
+   "name": "فعل",
+   "hint": "حاجة بيعملها"
+  },
+  {
+   "name": "صفة",
+   "hint": "بتوصف"
+  }
+ ],
+ "items": [
+  {
+   "t": "elephant",
+   "b": 0,
+   "why": "فيل."
+  },
+  {
+   "t": "monkey",
+   "b": 0,
+   "why": "قرد."
+  },
+  {
+   "t": "giraffe",
+   "b": 0,
+   "why": "زرافة."
+  },
+  {
+   "t": "zebra",
+   "b": 0,
+   "why": "حمار وحشي."
+  },
+  {
+   "t": "bear",
+   "b": 0,
+   "why": "دب."
+  },
+  {
+   "t": "birds",
+   "b": 0,
+   "why": "طيور."
+  },
+  {
+   "t": "Arabian Leopard",
+   "b": 0,
+   "why": "فهد عربي."
+  },
+  {
+   "t": "dugong",
+   "b": 0,
+   "why": "عروس البحر."
+  },
+  {
+   "t": "forest",
+   "b": 1,
+   "why": "غابة."
+  },
+  {
+   "t": "park",
+   "b": 1,
+   "why": "حديقة عامة."
+  },
+  {
+   "t": "cave",
+   "b": 1,
+   "why": "كهف."
+  },
+  {
+   "t": "hunt",
+   "b": 2,
+   "why": "بيصطاد."
+  },
+  {
+   "t": "catch",
+   "b": 2,
+   "why": "بيمسك."
+  },
+  {
+   "t": "pretend",
+   "b": 2,
+   "why": "بيتظاهر."
+  },
+  {
+   "t": "learn",
+   "b": 2,
+   "why": "بيتعلم."
+  },
+  {
+   "t": "lay down",
+   "b": 2,
+   "why": "بيرقد."
+  },
+  {
+   "t": "safe",
+   "b": 3,
+   "why": "في أمان."
+  },
+  {
+   "t": "weak",
+   "b": 3,
+   "why": "ضعيف."
+  },
+  {
+   "t": "endangered",
+   "b": 3,
+   "why": "مهدد بالانقراض."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب يقرا الكلمة بصوت عالي قبل ما يصنّفها."
+ ],
+ "source": "كتاب اللغة الإنجليزية — الصف الرابع الابتدائي، الترم الأول، الوحدة 3: Animals In Our World — عمود Vocabulary في جدول Scope and Sequence."
+}

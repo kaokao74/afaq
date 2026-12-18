@@ -30,6 +30,13 @@ function gradeOne(kind, o, answers) {
         rows.push({ i, given, right: norm(given) === norm(q.answer), model: q.answer || '' });
       }
     });
+  } else if (kind === 'game' && Array.isArray(o?.spec?.items)) {
+    // ألعاب المعلم (من /games): العناصر في spec.items والإجابة في answer
+    o.spec.items.forEach((it, i) => {
+      const given = answers[i] ?? '';
+      const model = String(it.answer ?? '');
+      rows.push({ i, given, right: norm(given) === norm(model), model });
+    });
   } else if (kind === 'game' && o.type !== 'match') {
     (o.questions || []).forEach((q, i) => {
       const given = answers[i] ?? '';

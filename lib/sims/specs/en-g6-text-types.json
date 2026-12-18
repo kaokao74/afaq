@@ -1,0 +1,92 @@
+{
+ "id": "en-g6-text-types",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "السادس الابتدائي",
+ "grades": [
+  "السادس الابتدائي"
+ ],
+ "template": "classify",
+ "order": 605,
+ "page": 7,
+ "dir": "ltr",
+ "title": "أنواع النصوص",
+ "lesson": "A day in Egypt",
+ "about": "كل نوع كتابة ليه شكل ومصطلحاته. صنّف المصطلح تحت نوعه.",
+ "prompt": "المصطلح ده تبع أي نوع كتابة؟",
+ "hint": "اسأل: النص بيحكي قصة، ولا بيشرح معلومات، ولا عن حياة شخص؟",
+ "controlsTitle": "الأنواع",
+ "keywords": [
+  "narrative",
+  "informational",
+  "biography",
+  "text types"
+ ],
+ "matches": [
+  "a\\ day\\ in\\ egypt",
+  "ras\\ mohamed\\ national\\ park",
+  "around\\ egypt",
+  "a\\ day\\ in\\ my\\ school",
+  "think\\ and\\ create\\ making\\ a\\ poster\\ about\\ daily\\ life\\ in\\ a\\ governorate"
+ ],
+ "buckets": [
+  {
+   "name": "سردي (narrative)",
+   "hint": "بيحكي قصة أو تجربة"
+  },
+  {
+   "name": "معلوماتي (informational)",
+   "hint": "بيشرح حقائق"
+  },
+  {
+   "name": "سيرة (biography)",
+   "hint": "عن حياة شخص"
+  }
+ ],
+ "items": [
+  {
+   "t": "personal narrative",
+   "b": 0,
+   "why": "A story about a real event or experience from the writer's own life."
+  },
+  {
+   "t": "fictional narrative",
+   "b": 0,
+   "why": "A made-up story with characters, setting, and plot."
+  },
+  {
+   "t": "descriptive writing",
+   "b": 0,
+   "why": "Writing that uses sensory details to describe a person, place, or thing."
+  },
+  {
+   "t": "informational text",
+   "b": 1,
+   "why": "Writing that provides real facts in a story-like or explanatory format."
+  },
+  {
+   "t": "topic sentence",
+   "b": 1,
+   "why": "The sentence that tells what a paragraph is about."
+  },
+  {
+   "t": "biography",
+   "b": 2,
+   "why": "A true story about someone's life, written by another person."
+  },
+  {
+   "t": "timeline",
+   "b": 2,
+   "why": "A sequence of events listed in chronological order."
+  },
+  {
+   "t": "factual details",
+   "b": 2,
+   "why": "True information used to support a biography."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "اقرا أول سطر من كل نوع وقارن."
+ ],
+ "source": "Glossary ص١٠٧–١١١ — الصف السادس الابتدائي، الترم الأول."
+}

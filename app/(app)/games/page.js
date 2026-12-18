@@ -7,6 +7,7 @@ import { GRADES, SUBJECTS, ar } from '@/lib/format';
 import PageHead from '@/components/PageHead';
 import { MECHANICS, THEMES } from '@/lib/games/schema';
 import GamePlayer from '@/components/GamePlayer';
+import FullscreenBox from '@/components/FullscreenBox';
 import { parsePaste } from '@/lib/games/paste';
 
 
@@ -31,6 +32,32 @@ const PLACEHOLDER = {
   escape: 'إيه الفرق بين الطقس والمناخ؟ | الطقس حالة الجو في يوم، والمناخ متوسطها على سنين | الطقس في الصحرا بس | الطقس مابيتغيّرش | كلمة المتوسط هي المفتاح',
 };
 
+// رسم صغير لكل نوع لعبة — عشان الأنواع تبان منتج، مش أزرار.
+const ART = {
+  tap: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="12" cy="12" r="8.4" /><path d="m8.4 12.2 2.6 2.6 4.6-5.2" /></svg>,
+  tf: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M4 7h7M4 12h5M4 17h7" /><path d="m14.5 7.5 2 2 4-4.5" /><path d="m14.5 16 2 2 4-4.5" /></svg>,
+  match: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><rect x="3" y="4.5" width="7" height="6" rx="1.6" /><rect x="14" y="13.5" width="7" height="6" rx="1.6" /><path d="M10 7.5h4a3 3 0 0 1 3 3v3M14 16.5h-4a3 3 0 0 1-3-3v-3" /></svg>,
+  sort: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M4 6h6v12H4zM14 6h6v12h-6z" /><path d="M7 12h0M17 12h0" /></svg>,
+  order: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M4 7h10M4 12h7M4 17h10" /><path d="m18 5 2 2-2 2M20 15l-2 2 2 2" /></svg>,
+  memory: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><rect x="3.5" y="4" width="7" height="9" rx="1.6" /><rect x="13.5" y="11" width="7" height="9" rx="1.6" /><path d="M7 8.5h0M17 15.5h0" /></svg>,
+  build: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><rect x="3" y="4" width="6" height="6" rx="1.4" /><rect x="11" y="4" width="6" height="6" rx="1.4" /><rect x="7" y="14" width="10" height="6" rx="1.4" /></svg>,
+  cards: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><rect x="6.5" y="4" width="9" height="13" rx="2" transform="rotate(-8 11 10.5)" /><rect x="9.5" y="6.5" width="9" height="13" rx="2" /><path d="M12.5 12h3M12.5 15h3" /></svg>,
+  escape: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><rect x="5" y="10" width="14" height="10" rx="2.4" /><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" /><path d="M12 14v2" /></svg>,
+  words: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M4 6h5v5H4zM9 11h5v5H9zM14 6h6v5h-6z" /><path d="M6.5 8.5h0M11.5 13.5h0" /></svg>,
+  race: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M6 21V4" /><path d="M6 4h11l-2.2 3.6L17 11H6z" /><path d="M9.5 4v7M13 4v7M6 6.4h11M6 8.6h11" /></svg>,
+  space: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M12 3c3 2.4 4.5 5.6 4.5 9l-2.2 3h-4.6l-2.2-3C7.5 8.6 9 5.4 12 3z" /><circle cx="12" cy="9.4" r="1.5" /><path d="M9.7 18.6 8 21l2.6-.9M14.3 18.6 16 21l-2.6-.9" /></svg>,
+  platformer: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 19h6M12 15h6M4 11h5" /><path d="M9 19V8a2 2 0 0 1 2-2h1" /><circle cx="17" cy="8" r="2" /><path d="M3 21h18" /></svg>,
+  map: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z" /><path d="M9 4v13.5M15 6.5V20" /></svg>,
+  escape3d: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><rect x="3" y="4" width="18" height="16" rx="2" /><rect x="7" y="10" width="5" height="6" rx="1.2" /><path d="M9.5 10V8.6a1.4 1.4 0 0 1 2.8 0V10" /><path d="M16 9h2M16 13h2" /></svg>,
+  tower: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M7 21V7l4-2v16" /><path d="M11 5l6 2-6 2.2" /><path d="M3 21h18" /><path d="M15 21v-4h4v4" /></svg>,
+};
+const ACC = {
+  tap: '#B93263', tf: '#1F7A5C', match: '#2B5FA8', sort: '#8A5300', order: '#6B3FA0',
+  memory: '#0E7C7B', build: '#A85B08', cards: '#B93263', escape: '#A3221A', words: '#1F5FA8',
+  race: '#D6336C', space: '#D6336C',
+  platformer: '#D6336C', map: '#D6336C', escape3d: '#D6336C', tower: '#D6336C',
+};
+
 export default function GamesPage() {
   const [prefs, save] = usePrefs();
   const [mechanic, setMechanic] = useState('tap');
@@ -38,7 +65,9 @@ export default function GamesPage() {
   const [text, setText] = useState('');
   const [timer, setTimer] = useState(30);
   const [count, setCount] = useState(8);
-  const [cols, setCols] = useState(3);
+  const [cols, setCols] = useState(2);
+  const [levelMin, setLevelMin] = useState(5);
+  const [levelMax, setLevelMax] = useState(30);
   const [bet, setBet] = useState('off');
   const [cats, setCats] = useState(4);
   const [wordMode, setWordMode] = useState('all');
@@ -119,7 +148,7 @@ export default function GamesPage() {
   const items = parsed.items;
   const pasteErrors = parsed.errors;
   const settings = mechanic === 'cards'
-    ? { count, cols, timer: 0, theme, pointsMode: 'level', bet, teams: ['الفريق الأول', 'الفريق الثاني'] }
+    ? { count, cols, levelMin, levelMax, timer: 0, theme, pointsMode: 'level', bet, teams: ['الفريق الأول', 'الفريق الثاني'] }
     : mechanic === 'words'
       ? { count, timer: 0, theme, mode: wordMode, gridSize: 11, lives: 5 }
       : mechanic === 'quiz'
@@ -169,7 +198,15 @@ export default function GamesPage() {
     return (
       <>
         <div className="head"><button className="chip" onClick={() => setPreview(false)}>رجوع</button><span className="brand">معاينة اللعبة</span></div>
-        <GamePlayer spec={spec} />
+        {/* زرار واحد يكبّر اللعبة على شاشة الفصل (اللعبة بترسم جوه الصفحة، مفيش إطار) */}
+        <FullscreenBox
+          buttonLabel="كبّر اللعبة"
+          exitLabel="رجوع للصفحة"
+          wide
+          stageHeight="70dvh"
+        >
+          <GamePlayer spec={spec} />
+        </FullscreenBox>
       </>
     );
   }
@@ -180,15 +217,27 @@ export default function GamesPage() {
       <div className="body">
         <PageHead title="ألعاب من محتواك" sub="اختار نوع اللعبة، الصق محتواك، وابعت اللينك للطلاب." />
 
+        <div className="quick-row">
+          <Link href="/games/cards" className="quick">
+            <span className="quick-ic" style={{ background: '#B9326314', color: '#B93263' }}>{ART.cards}</span>
+            <span className="quick-t"><b>كروت الدرس</b><i>لوحة بمستويات ونقط</i></span>
+          </Link>
+          <Link href="/games/library" className="quick">
+            <span className="quick-ic" style={{ background: '#0E7C7B14', color: '#0E7C7B' }}>{ART.tap}</span>
+            <span className="quick-t"><b>مكتبة الألعاب</b><i>محتوى جاهز لكل مادة</i></span>
+          </Link>
+          <Link href="/games/quizshow" className="quick">
+            <span className="quick-ic" style={{ background: '#2B5FA814', color: '#2B5FA8' }}>{ART.words}</span>
+            <span className="quick-t"><b>مسابقة الفصل</b><i>لوحة فئات وفرق</i></span>
+          </Link>
+          <Link href="/games/crossword" className="quick">
+            <span className="quick-ic" style={{ background: '#8A530014', color: '#8A5300' }}>{ART.build}</span>
+            <span className="quick-t"><b>كلمات متقاطعة</b><i>شبكة من درسك</i></span>
+          </Link>
+        </div>
+
         <div className="card mb12">
-          <div className="row-between mb8">
-            <div className="h fs15">محتوى جاهز</div>
-            <span style={{ display: "flex", gap: 6, flexWrap: 'wrap' }}>
-              <Link href="/games/library" className="chip">مكتبة الألعاب</Link>
-              <Link href="/games/quizshow" className="chip">مسابقة الفصل</Link>
-              <Link href="/games/crossword" className="chip">كلمات متقاطعة</Link>
-            </span>
-          </div>
+          <div className="h fs15 mb8">محتوى جاهز</div>
           <p className="fs12 muted" style={{ marginTop: 0, lineHeight: 2 }}>
             مكتبة فيها محتوى لكل مادة تشغّلها على طول، أو استورد أسئلتك من ملف إكسل (xlsx)، أو هات أسئلة من امتحان/لعبة محفوظة في أعمالك.
           </p>
@@ -210,9 +259,20 @@ export default function GamesPage() {
 
         <div className="field">
           <label className="label">نوع اللعبة</label>
-          <div className="chips">
+          <div className="gtiles">
             {Object.entries(MECHANICS).filter(([k]) => k !== 'quiz').map(([k, v]) => (
-              <button key={k} className={`chip ${mechanic === k ? 'on' : ''}`} onClick={() => setMechanic(k)} type="button">{v.label}</button>
+              <button
+                key={k}
+                type="button"
+                className={`gtile ${mechanic === k ? 'on' : ''}`}
+                onClick={() => setMechanic(k)}
+                aria-pressed={mechanic === k}
+              >
+                <span className="gtile-art" style={{ background: `${ACC[k] || '#B93263'}14`, color: ACC[k] || '#B93263' }}>{ART[k]}</span>
+                <span className="gtile-nm">{v.label}</span>
+                <span className="gtile-hi">{v.hint}</span>
+                <span className="gtile-on-dot" />
+              </button>
             ))}
           </div>
         </div>
@@ -260,6 +320,23 @@ export default function GamesPage() {
               {[2, 3, 4].map((c) => (
                 <button key={c} type="button" className={`chip ${cols === c ? 'on' : ''}`} onClick={() => setCols(c)}>{ar(c)} أعمدة</button>
               ))}
+            </div>
+            <div className="chips" style={{ marginTop: 8 }}>
+              <span className="chip ghost">من مستوى</span>
+              {[5, 10, 15, 20, 25, 30].map((n) => (
+                <button key={`mn${n}`} type="button" className={`chip ${levelMin === n ? 'on' : ''}`}
+                  onClick={() => { setLevelMin(n); if (n >= levelMax) setLevelMax(Math.min(30, n + 5)); }}>{ar(n)}</button>
+              ))}
+            </div>
+            <div className="chips" style={{ marginTop: 6 }}>
+              <span className="chip ghost">لأعلى مستوى</span>
+              {[5, 10, 15, 20, 25, 30].map((n) => (
+                <button key={`mx${n}`} type="button" className={`chip ${levelMax === n ? 'on' : ''}`}
+                  onClick={() => { setLevelMax(n); if (n <= levelMin) setLevelMin(Math.max(5, n - 5)); }}>{ar(n)}</button>
+              ))}
+            </div>
+            <div style={{ marginTop: 10 }}>
+              <Link href="/games/cards" className="btn sm ghost">افتح استوديو الكروت (رينج ومعاينة ولينك)</Link>
             </div>
             <div className="chips" style={{ marginTop: 8 }}>
               {[['off', 'بلا رهان'], ['choice', 'رهان باختيار'], ['full', 'رهان كامل']].map(([v, label]) => (

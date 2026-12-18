@@ -1,0 +1,90 @@
+{
+ "id": "en-g6-writing",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "السادس الابتدائي",
+ "grades": [
+  "السادس الابتدائي"
+ ],
+ "template": "quiz",
+ "order": 600,
+ "page": 35,
+ "title": "مصطلحات الكتابة",
+ "lesson": "Jobs that Help the Community",
+ "about": "مصطلحات الكتابة اللي في Glossary سادس، بمعانيها المطبوعة.",
+ "hint": "الكلمة دي معناها إيه في الكتاب؟",
+ "controlsTitle": "الأسئلة",
+ "keywords": [
+  "opinion writing",
+  "fact",
+  "reason"
+ ],
+ "matches": [
+  "jobs\\ that\\ help\\ the\\ community",
+  "let\\ s\\ help\\ our\\ community",
+  "story\\ time\\ the\\ proud\\ rose",
+  "a\\ biography\\ of\\ an\\ egyptian\\ hero",
+  "think\\ and\\ create\\ let\\ s\\ solve\\ a\\ community\\ problem"
+ ],
+ "questions": [
+  {
+   "stem": "opinion writing",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "A kind of writing where the writer shares what they think and why.",
+    "The sentence that tells what a paragraph is about.",
+    "The reason the writer is sharing the information."
+   ],
+   "a": 0,
+   "why": "opinion writing: A kind of writing where the writer shares what they think and why."
+  },
+  {
+   "stem": "fact",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "What a paragraph or story is mostly about.",
+    "Something that is true and can be proven.",
+    "Information that supports the main idea."
+   ],
+   "a": 1,
+   "why": "fact: Something that is true and can be proven."
+  },
+  {
+   "stem": "opinion",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "The sentence that tells what a paragraph is about.",
+    "Words used to name or describe items in a picture or diagram.",
+    "What someone believes or feels about something."
+   ],
+   "a": 2,
+   "why": "opinion: What someone believes or feels about something."
+  },
+  {
+   "stem": "reason",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "A cause or explanation for something.",
+    "The reason the writer is sharing the information.",
+    "What a paragraph or story is mostly about."
+   ],
+   "a": 0,
+   "why": "reason: A cause or explanation for something."
+  },
+  {
+   "stem": "sentence starter",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "Information that supports the main idea.",
+    "A word or phrase that helps begin a sentence.",
+    "Words used to name or describe items in a picture or diagram."
+   ],
+   "a": 1,
+   "why": "sentence starter: A word or phrase that helps begin a sentence."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "المعاني مطبوعة في Glossary الكتاب، فخلّي الطالب يرجع للكتاب لو احتاج."
+ ],
+ "source": "Glossary ص١٠٧–١١١ من كتاب اللغة الإنجليزية — الصف السادس الابتدائي، الترم الأول، الوحدة 3."
+}

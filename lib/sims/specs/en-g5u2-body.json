@@ -1,0 +1,102 @@
+{
+ "id": "en-g5u2-body",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الخامس الابتدائي",
+ "grades": [
+  "الخامس الابتدائي"
+ ],
+ "template": "classify",
+ "order": 511,
+ "page": 25,
+ "dir": "ltr",
+ "title": "مفردات الوحدة ٢",
+ "subtitle": "My Healthy Body",
+ "lesson": "Sports for Better Health",
+ "about": "كلمات الوحدة من جدول Scope and Sequence في كتاب الخامس الابتدائي، متصنّفة في مجموعات.",
+ "prompt": "الكلمة دي إيه؟",
+ "hint": "العضو في سلة، والحالة في سلة، والمفهوم الصحي في سلة تالتة.",
+ "controlsTitle": "السلال",
+ "keywords": [
+  "Heart and Blood",
+  "muscels",
+  "healthy"
+ ],
+ "matches": [
+  "sports\\ for\\ better\\ health",
+  "my\\ habits\\ then\\ and\\ now",
+  "heart\\ and\\ blood",
+  "writing\\ life\\ savers\\ in\\ action",
+  "think\\ and\\ create\\ a\\ poster"
+ ],
+ "buckets": [
+  {
+   "name": "جزء من الجسم",
+   "hint": "عضو أو نسيج"
+  },
+  {
+   "name": "صفة أو حالة",
+   "hint": "بنتكلم عن الجسم"
+  },
+  {
+   "name": "فكرة صحية",
+   "hint": "مفهوم"
+  }
+ ],
+ "items": [
+  {
+   "t": "lungs",
+   "b": 0,
+   "why": "الرئتين."
+  },
+  {
+   "t": "muscels",
+   "b": 0,
+   "why": "العضلات — مكتوبة كده في الكتاب."
+  },
+  {
+   "t": "organ",
+   "b": 0,
+   "why": "عضو."
+  },
+  {
+   "t": "blood vessels",
+   "b": 0,
+   "why": "الأوعية الدموية."
+  },
+  {
+   "t": "fist",
+   "b": 0,
+   "why": "قبضة الإيد."
+  },
+  {
+   "t": "fit",
+   "b": 1,
+   "why": "لائق بدنيًا."
+  },
+  {
+   "t": "stressed",
+   "b": 1,
+   "why": "متوتر."
+  },
+  {
+   "t": "mental health",
+   "b": 2,
+   "why": "الصحة النفسية."
+  },
+  {
+   "t": "oxygen",
+   "b": 2,
+   "why": "الأكسجين."
+  },
+  {
+   "t": "nutrients",
+   "b": 2,
+   "why": "العناصر الغذائية."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب يقرا الكلمة بصوت عالي قبل ما يصنّفها."
+ ],
+ "source": "كتاب اللغة الإنجليزية — الصف الخامس الابتدائي، الترم الأول، الوحدة 2: My Healthy Body — عمود Vocabulary في جدول Scope and Sequence. كلمة muscels مطبوعة كده في الكتاب، ومصححنهاش."
+}

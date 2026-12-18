@@ -1,0 +1,23 @@
+{
+ "order": 523,
+ "subject": "اللغة الإنجليزية",
+ "grades": [
+  "الخامس الابتدائي"
+ ],
+ "lesson": "Life Along The Nile",
+ "about": "رتّب الحروف بالترتيب الصح لتكوين الكلمة. الحروف مخلوطة.",
+ "keywords": [
+  "crocodile",
+  "crocodile"
+ ],
+ "tags": [],
+ "template": "order",
+ "page": 7,
+ "matches": [
+  "life\\ along\\ the\\ nile",
+  "food\\ in\\ the\\ hot\\ desert",
+  "story\\ time\\ the\\ giving\\ tree",
+  "writing\\ let\\ s\\ make\\ a\\ recipe",
+  "think\\ and\\ create\\ a\\ flyer"
+ ]
+}

@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePrefs } from '@/lib/usePrefs';
 import { GRADES, SUBJECTS, ar } from '@/lib/format';
 import DeckSlide from '@/components/DeckSlide';
+import FullscreenBox from '@/components/FullscreenBox';
+import DeckPrintButton from '@/components/DeckPrint';
 import { normalizeSlides } from '@/lib/slides-depth';
 
 // ===========================================================
@@ -99,8 +101,7 @@ export default function PresentationsClient({ lessons = [] }) {
         <div className="card mb12">
           <div className="h mb8">جهّز عرض تشرح منه</div>
           <p className="fs12 muted" style={{ lineHeight: 2, marginTop: 0 }}>
-            العرض بيتجهّز من نص شرح الدرس نفسه اللي الفيديو بيستخدمه — يعني الشرح في الملاحظات كلام حقيقي تقوله للفصل،
-            ومش بتاخد من حصتك لو الدرس اتشرح قبل كده.
+            اختار درس، وهتلاقي سلايدات جاهزة وكلام تقوله في كل سلايد. تقدر تكبّر العرض على الشاشة، وتنزّله بوربوينت.
           </p>
 
           <div className="chips mb12">
@@ -183,9 +184,17 @@ export default function PresentationsClient({ lessons = [] }) {
             {cached && <div className="fs11 muted mb8">اتبنى من نص الشرح المحفوظ للدرس — من غير توليد جديد.</div>}
             {note && <div className="fs11 muted mb8">{note}</div>}
 
-            <div className="deck-stage">
-              {slide ? <DeckSlide slide={slide} deck={deck} /> : null}
-            </div>
+            <FullscreenBox
+              label="العرض"
+              note="دوس «كبّر العرض» تشرح منه وانت واقف قدام الفصل."
+              buttonLabel="كبّر العرض"
+              rotateHint="لفّ الموبايل بالعرض عشان السلايد تبان أكبر"
+              stageHeight="auto"
+            >
+              <div className="deck-stage">
+                {slide ? <DeckSlide slide={slide} deck={deck} /> : null}
+              </div>
+            </FullscreenBox>
 
             <div className="deck-nav">
               <button className="chip" onClick={() => setIdx((i) => Math.max(0, i - 1))} disabled={idx === 0}>السابق</button>
@@ -199,15 +208,18 @@ export default function PresentationsClient({ lessons = [] }) {
                 <div className="fs13" style={{ lineHeight: 2 }}>{slide?.notes || 'مفيش ملاحظات للسلايد ده.'}</div>
                 {slide?.image && (
                   <div className="fs12" style={{ marginTop: 8, color: '#8A6B77' }}>
-                    فكرة الصورة: {slide.image}
+                    {slide.figure ? 'الرسمة اللي على السلايد بتتولّد من محتواه' : 'فكرة الصورة'}: {slide.image}
                   </div>
                 )}
               </div>
             )}
 
-            <button className="btn ghost mt12" onClick={download} disabled={downloading}>
-              {downloading ? <><span className="spinner" /> بنزّل…</> : 'نزّل PowerPoint (.pptx)'}
-            </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} className="mt12">
+              <button className="btn ghost" onClick={download} disabled={downloading}>
+                {downloading ? <><span className="spinner" /> بنزّل…</> : 'نزّل PowerPoint (.pptx)'}
+              </button>
+              <DeckPrintButton deck={deck} />
+            </div>
             {meta?.teacher && (
               <div className="fs11 muted mt8">هيتكتب على العرض: {meta.teacher}{meta.school ? ` — ${meta.school}` : ''}{meta.date ? ` — ${meta.date}` : ''}</div>
             )}

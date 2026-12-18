@@ -9,71 +9,92 @@ import Icon from '@/components/ds/Icon';
 import PageHead from '@/components/ds/PageHead';
 
 /* ===========================================================
-   الرئيسية — الصفحة المرجعية لنظام التصميم
+   الرئيسية — ١٨ ديسمبر
+   المستخدم (معلّم مش تقني) قال: «خلي الـUI بسيط على المعلم».
+   اللي اتغيّر:
+   • أول حاجة بيشوفها ٦ أزرار كبيرة بدل ٢٨ أداة مبعترة.
+   • الباقي كله تحت «كل الأدوات» مقسّم ٤ مجموعات مفهومة.
+   • كل زرار جنبه سطر واحد بيقول هو بيعمل إيه، بكلام عادي.
    نفس المنطق والـprops زي قبل: name / isAdmin / recent / packSource
-   اللي اتغيّر: التقسيم، الهيرو، وشبكة الأدوات بقت مجموعات قابلة للبحث.
    =========================================================== */
 
+/* الأزرار الستة اللي المعلم بيستخدمها كل يوم */
+const PRIMARY = [
+  { href: '/lesson', icon: 'lesson', title: 'حضّر درس', sub: 'خطة الحصة كاملة بالدقايق، تقراها في الفصل' },
+  { href: '/exam', icon: 'exam', title: 'امتحان أو أسئلة', sub: 'أسئلة من الدرس مع الإجابات النموذجية' },
+  { href: '/games', icon: 'game', title: 'لعبة للفصل', sub: 'الطلبة يلعبوا ويتنافسوا على السبورة' },
+  { href: '/presentations', icon: 'slides', title: 'عرض تشرح منه', sub: 'سلايدات وكلام تقوله، وتنزّله بوربوينت' },
+  { href: '/board', icon: 'spark', title: 'السبورة', sub: 'اكتب وارسم · دوس «كبّر» تبقى بطول الشاشة', brand: true },
+  { href: '/shoot', icon: 'book', title: 'صوّر صفحة من الكتاب', sub: 'صورة واحدة وتطلع لك خطة الدرس' },
+];
+
+/* كل الأدوات، مقسّمة أربع مجموعات بترتيب شغل المعلم */
 const GROUPS = [
   {
-    label: 'التحضير والشرح',
+    label: 'التحضير',
     hint: 'من اسم الدرس لمخرج جاهز',
     tools: [
-      { href: '/shoot', icon: 'book', title: 'صوّر الدرس', sub: 'من صور الكتاب لخطة جاهزة' },
-      { href: '/map', icon: 'map', title: 'دروس المنهج', sub: 'اختار الدرس من الفهرس الرسمي' },
       { href: '/lesson', icon: 'lesson', title: 'تحضير درس', sub: 'خطة كاملة بالدقايق' },
-      { href: '/plan', icon: 'chart', title: 'خطة المنهج', sub: 'توزيع الترم وهيكل الحصة' },
+      { href: '/shoot', icon: 'book', title: 'صوّر الدرس', sub: 'من صورة الكتاب لخطة جاهزة' },
+      { href: '/map', icon: 'map', title: 'دروس المنهج', sub: 'اختار الدرس من الفهرس' },
+      { href: '/plan', icon: 'chart', title: 'خطة المنهج', sub: 'توزيع الترم على الحصص' },
       { href: '/levels', icon: 'library', title: 'تدرّج النص', sub: 'نفس النص بثلاث مستويات قراءة' },
       { href: '/simplify', icon: 'bulb', title: 'تبسيط مفهوم', sub: 'بمستوى الصف' },
-      { href: '/presentations', icon: 'slides', title: 'عرض PowerPoint', sub: 'سلايدات وملاحظات شرح' },
-      { href: '/video', icon: 'video', title: 'فيديو شرح', sub: 'شرح بالصوت والصورة' },
     ],
   },
   {
-    label: 'التقييم',
+    label: 'الامتحان والدرجات',
     hint: 'أسئلة ودرجات وورق',
     tools: [
-      { href: '/bank', icon: 'exam', title: 'بنك أسئلة الدرس', sub: 'مرتّب من الأسهل للأصعب' },
       { href: '/exam', icon: 'worksheet', title: 'أسئلة واختبار', sub: 'مع الإجابات النموذجية' },
+      { href: '/bank', icon: 'exam', title: 'بنك أسئلة الدرس', sub: 'مرتّب من الأسهل للأصعب' },
       { href: '/worksheet', icon: 'print', title: 'ورقة عمل', sub: 'جاهزة للطبع' },
       { href: '/grade', icon: 'check', title: 'تصحيح أوراق', sub: 'درجة لكل طالب' },
-      { href: '/docs', icon: 'copy', title: 'مستندات صفّية', sub: 'تذكرة خروج، رسالة، روبرك' },
+      { href: '/docs', icon: 'copy', title: 'مستندات صفّية', sub: 'تذكرة خروج ورسالة وروبرك' },
     ],
   },
   {
-    label: 'الفصل والألعاب',
-    hint: 'تشتغل على السبورة أو بكود',
+    label: 'الشرح والنشاط في الفصل',
+    hint: 'حاجات تعرضها على شاشة الفصل',
     tools: [
-      { href: '/game', icon: 'game', title: 'لعبة للدرس', sub: 'تفاعلية على السبورة' },
-      { href: '/games/cube', icon: 'star', title: 'لعبة المكعّب', sub: 'مكعّب 3D يتلعب على السبورة' },
-      { href: '/classroom', icon: 'clock', title: 'وضع الفصل', sub: 'مؤقّت واختيار طالب ومجموعات' },
-      { href: '/board', icon: 'spark', title: 'سبورة الدرس', sub: 'اكتب وارسم قدام الفصل' },
+      { href: '/presentations', icon: 'slides', title: 'عرض PowerPoint', sub: 'سلايدات وملاحظات شرح' },
+      { href: '/video', icon: 'video', title: 'فيديو شرح', sub: 'شرح بالصوت والصورة' },
       { href: '/stories', icon: 'bulb', title: 'حكاية متحركة', sub: 'مشاهد متحركة للحصة' },
-      { href: '/sims', icon: 'spark', title: 'المحاكيات', sub: '٢٨ محاكاة تفاعلية لدروس المنهج' },
-      { href: '/works', icon: 'copy', title: 'أعمالي', sub: 'كل اللي ولّدته، محفوظ ويرجع بضغطة' },
+      { href: '/sims', icon: 'target', title: 'تجارب ومحاكاة', sub: '٢٨ محاكاة تفاعلية' },
+      { href: '/classroom', icon: 'clock', title: 'وضع الفصل', sub: 'مؤقّت واختيار طالب ومجموعات' },
     ],
   },
   {
-    label: 'المكتبة',
-    hint: 'محتوى جاهز تنسخه',
+    label: 'الألعاب',
+    hint: 'تتلعب على السبورة أو بكود للطلبة',
     tools: [
-      { href: '/library', icon: 'works', title: 'مكتبة المحتوى', sub: 'دروس جاهزة تنسخها مجانًا' },
-      { href: '/media', icon: 'video', title: 'مكتبة الميديا', sub: 'فيديو وعروض جاهزة للدرس' },
-      { href: '/prompts', icon: 'spark', title: 'مكتبة الأوامر', sub: 'جمل جاهزة تنسخها للمساعد' },
+      { href: '/games', icon: 'game', title: 'ألعاب الدرس', sub: 'مكتبة ألعاب كاملة' },
+      { href: '/game', icon: 'spark', title: 'لعبة سريعة', sub: 'لعبة من درس معيّن' },
+      { href: '/games/cube', icon: 'star', title: 'لعبة المكعّب', sub: 'مكعّب 3D على السبورة' },
+    ],
+  },
+  {
+    label: 'مكتبتي وإعداداتي',
+    hint: 'محتوى جاهز وإعدادات المدرسة',
+    tools: [
+      { href: '/works', icon: 'works', title: 'أعمالي', sub: 'كل اللي عملته محفوظ' },
+      { href: '/library', icon: 'works', title: 'مكتبة المحتوى', sub: 'دروس جاهزة تنسخها' },
+      { href: '/media', icon: 'video', title: 'مكتبة الميديا', sub: 'فيديو وعروض جاهزة' },
+      { href: '/prompts', icon: 'spark', title: 'مكتبة الأوامر', sub: 'جمل جاهزة للمساعد' },
       { href: '/coverage', icon: 'chart', title: 'خريطة المنهج', sub: 'الجاهز والناقص لكل درس' },
-    ],
-  },
-  {
-    label: 'المدرسة والمواد',
-    hint: 'إعدادات ورسائل وأدوات مادة',
-    tools: [
-      { href: '/school', icon: 'user', title: 'المدرسة', sub: 'اسم المدرسة والسنة والترم' },
-      { href: '/parents', icon: 'users', title: 'رسالة لولي الأمر', sub: 'تلات رسائل جاهزة بالعامية' },
-      { href: '/lab', icon: 'target', title: 'أدوات المواد', sub: 'محاكي علوم ولوحة رياضيات وخريطة' },
-      { href: '/map-egypt', icon: 'map', title: 'خريطة مصر', sub: '٢٧ محافظة — اضغط تشوف العاصمة' },
+      { href: '/school', icon: 'user', title: 'المدرسة', sub: 'الاسم والسنة والترم' },
+      { href: '/parents', icon: 'users', title: 'رسالة لولي الأمر', sub: 'تلات رسائل جاهزة' },
+      { href: '/lab', icon: 'target', title: 'أدوات المواد', sub: 'محاكي علوم ورياضيات وخريطة' },
+      { href: '/map-egypt', icon: 'map', title: 'خريطة مصر', sub: '٢٧ محافظة بالعواصم' },
     ],
   },
 ];
+
+const ALL_COUNT = (() => {
+  const seen = new Set();
+  for (const g of GROUPS) for (const t of g.tools) seen.add(t.href);
+  return seen.size;
+})();
 
 const KIND_AR = {
   lesson: 'تحضير', exam: 'اختبار', worksheet: 'ورقة عمل', game: 'لعبة',
@@ -85,9 +106,11 @@ export default function HomeClient({ name, isAdmin, recent = [], packSource = nu
   const resume = packResume(packSource);
   const [prefs, save] = usePrefs();
   const [q, setQ] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  // مجموعة واحدة مفتوحة في المرة: ٢٨ أداة مرة واحدة بتربك المعلم
+  const [openGroup, setOpenGroup] = useState(GROUPS[0].label);
 
   const first = (name || '').trim().split(/\s+/).slice(0, 2).join(' ');
-  const totalTools = GROUPS.reduce((n, g) => n + g.tools.length, 0);
 
   const groups = useMemo(() => {
     const needle = q.trim();
@@ -105,7 +128,7 @@ export default function HomeClient({ name, isAdmin, recent = [], packSource = nu
         <PageHead
           eyebrow={isAdmin ? 'حساب أدمن' : 'لوحة المعلم'}
           title={first ? `أهلاً يا ${first}` : 'أهلاً بيك'}
-          sub="اختار المادة والصف مرة واحدة، وبعدها كل أداة بتفتح على نفس الاختيار."
+          sub="اختار الصف والمادة مرة واحدة، وبعدها اضغط على اللي محتاجه."
           actions={
             <>
               <Link href="/works" className="btn btn--secondary">
@@ -120,29 +143,29 @@ export default function HomeClient({ name, isAdmin, recent = [], packSource = nu
           }
         />
 
-        {/* الهيرو: لوحة كحلية فيها الاختيار الأساسي — بدل صندوق وردي فاتح */}
+        {/* الهيرو: الاختيار الأساسي بس — من غير أرقام تشتّت */}
         <section className="hero">
           <div className="hero__main">
             <div className="hero__eyebrow">
               <Icon name="target" size={14} />
-              الصف والمادة اللي بتشتغل عليهم
+              بتدرّس إيه؟
             </div>
             <div>
               <h2 className="hero__title">{prefs.subject || 'اختار المادة'}</h2>
               <p className="hero__sub">
-                {prefs.grade ? `${prefs.grade} — كل الأدوات هتفتح على الاختيار ده` : 'اختار الصف من القائمة، وبعدها المادة.'}
+                {prefs.grade ? `${prefs.grade} — كل الأدوات بتفتح على الاختيار ده` : 'اختار الصف، وبعدها المادة.'}
               </p>
             </div>
 
             <div className="hero__controls">
-            <select
-              className="select"
-              aria-label="الصف"
-              value={prefs.grade}
-              onChange={(e) => save({ grade: e.target.value })}
-            >
-              {GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
-            </select>
+              <select
+                className="select"
+                aria-label="الصف"
+                value={prefs.grade}
+                onChange={(e) => save({ grade: e.target.value })}
+              >
+                {GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
+              </select>
               <div className="chips">
                 {SUBJECTS.map((s) => (
                   <button
@@ -160,16 +183,6 @@ export default function HomeClient({ name, isAdmin, recent = [], packSource = nu
           </div>
 
           <div className="hero__side">
-            <div className="hero__stats">
-              <div className="stat">
-                <span className="stat__value">{totalTools}</span>
-                <span className="stat__label">أداة تحضير</span>
-              </div>
-              <div className="stat">
-                <span className="stat__value">{recent.length}</span>
-                <span className="stat__label">عمل محفوظ</span>
-              </div>
-            </div>
             <div className="hero__usage"><UsageBar compact /></div>
           </div>
         </section>
@@ -222,13 +235,126 @@ export default function HomeClient({ name, isAdmin, recent = [], packSource = nu
           </section>
         )}
 
+        {/* أهم الأدوات: ستة أزرار كبيرة */}
+        <section className="section" id="tools">
+          <div className="section__head">
+            <div>
+              <h2 className="section__title">هتعمل إيه دلوقتي؟</h2>
+              <p className="section__hint">اختار حاجة واحدة بس — الباقي موجود تحت لو احتجته.</p>
+            </div>
+          </div>
+
+          {!recent.length && (
+            <div className="first-tip">
+              <Icon name="info" size={16} />
+              <span>أول مرة؟ اختار الصف والمادة، وبعدها اضغط على أي زرار — كل حاجة بتتحفظ لوحدها في «أعمالي».</span>
+            </div>
+          )}
+
+          <div className="primary-grid">
+            {PRIMARY.map((t) => (
+              <Link
+                key={t.href}
+                href={t.href}
+                className={'tool-card tool-card--lg' + (t.brand ? ' tool-card--brand' : '')}
+              >
+                <span className="tool-card__ico"><Icon name={t.icon} size={22} /></span>
+                <span className="tool-card__text">
+                  <span className="tool-card__title">{t.title}</span>
+                  <span className="tool-card__sub">{t.sub}</span>
+                </span>
+                <span className="tool-card__go"><Icon name="chevron" size={18} /></span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* كل الأدوات: مقفولة لحد ما يحتاجها */}
+        <section className="section">
+          <button
+            type="button"
+            className="btn btn--secondary all-tools__toggle"
+            aria-expanded={showAll}
+            onClick={() => setShowAll((v) => !v)}
+          >
+            <Icon name={showAll ? 'x' : 'plus'} size={16} />
+            {showAll ? 'اقفل كل الأدوات' : `كل الأدوات (${ALL_COUNT})`}
+          </button>
+
+          {showAll && (
+            <>
+              <div className="section__head">
+                <div>
+                  <h2 className="section__title">كل الأدوات</h2>
+                  <p className="section__hint">{ALL_COUNT} أداة في {GROUPS.length} مجموعات — كلها بتقرأ من نفس الكتاب المفهرس.</p>
+                </div>
+                <div className="input-wrap" style={{ width: 'min(100%, 260px)' }}>
+                  <span className="input-wrap__icon"><Icon name="search" size={16} /></span>
+                  <input
+                    className="input"
+                    style={{ paddingInlineStart: 38 }}
+                    placeholder="دوّر على أداة…"
+                    aria-label="دوّر على أداة"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {groups.map((g) => {
+                const searching = Boolean(q.trim());
+                const open = searching || openGroup === g.label;
+                return (
+                  <div key={g.label} className="group-fold" style={{ marginTop: 'var(--sp-2)' }}>
+                    <button
+                      type="button"
+                      className="group-fold__head"
+                      aria-expanded={open}
+                      onClick={() => setOpenGroup(open ? '' : g.label)}
+                    >
+                      <Icon name={open ? 'chevron' : 'plus'} size={16} />
+                      <span className="group-fold__title">{g.label}</span>
+                      <span className="group-fold__meta">{g.tools.length} أدوات · {g.hint}</span>
+                    </button>
+                    {open && (
+                      <div className="tool-grid">
+                        {g.tools.map((t) => (
+                          <Link key={t.href} href={t.href} className="tool-card">
+                            <span className="tool-card__ico"><Icon name={t.icon} size={18} /></span>
+                            <span className="tool-card__text">
+                              <span className="tool-card__title">{t.title}</span>
+                              <span className="tool-card__sub">{t.sub}</span>
+                            </span>
+                            <span className="tool-card__go"><Icon name="chevron" size={16} /></span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {shown === 0 && (
+                <div className="empty">
+                  <span className="empty__icon"><Icon name="search" size={22} /></span>
+                  <span className="empty__title">مفيش أداة بالاسم ده</span>
+                  <span className="empty__body">جرّب كلمة أقصر، زي «امتحان» أو «عرض» أو «لعبة».</span>
+                  <button type="button" className="btn btn--secondary btn--sm empty__action" onClick={() => setQ('')}>
+                    امسح البحث
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+
         {/* أول عمل */}
         {cards.length === 0 && !resume && (
           <section className="empty">
             <span className="empty__icon"><Icon name="spark" size={22} /></span>
             <span className="empty__title">لسه مفيش عمل محفوظ</span>
             <span className="empty__body">
-              ابدأ بأي أداة من تحت — أول مخرج بيتحفظ لوحده ويظهر هنا، وتقدر ترجعله في أي وقت.
+              ابدأ من «حضّر درس» فوق — أول مخرج بيتحفظ لوحده ويظهر هنا، وتقدر ترجعله في أي وقت.
             </span>
             <div className="empty__action row">
               <Link href="/lesson" className="btn btn--sm">تحضير أول درس</Link>
@@ -236,59 +362,6 @@ export default function HomeClient({ name, isAdmin, recent = [], packSource = nu
             </div>
           </section>
         )}
-
-        {/* الأدوات */}
-        <section className="section" id="tools">
-          <div className="section__head">
-            <div>
-              <h2 className="section__title">أدوات التحضير</h2>
-              <p className="section__hint">{totalTools} أداة في {GROUPS.length} مجموعات — كلها بتقرأ من نفس الكتاب المفهرس.</p>
-            </div>
-            <div className="input-wrap" style={{ width: 'min(100%, 260px)' }}>
-              <span className="input-wrap__icon"><Icon name="search" size={16} /></span>
-              <input
-                className="input"
-                style={{ paddingInlineStart: 38 }}
-                placeholder="دوّر على أداة…"
-                aria-label="دوّر على أداة"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-            </div>
-          </div>
-
-          {groups.map((g) => (
-            <div key={g.label} className="section" style={{ marginTop: 'var(--sp-4)' }}>
-              <div className="section__head">
-                <h3 className="t-h3">{g.label}</h3>
-                <span className="section__hint">{g.hint}</span>
-              </div>
-              <div className="tool-grid">
-                {g.tools.map((t) => (
-                  <Link key={t.href} href={t.href} className="tool-card">
-                    <span className="tool-card__ico"><Icon name={t.icon} size={18} /></span>
-                    <span className="tool-card__text">
-                      <span className="tool-card__title">{t.title}</span>
-                      <span className="tool-card__sub">{t.sub}</span>
-                    </span>
-                    <span className="tool-card__go"><Icon name="chevron" size={16} /></span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ))}
-
-          {shown === 0 && (
-            <div className="empty">
-              <span className="empty__icon"><Icon name="search" size={22} /></span>
-              <span className="empty__title">مفيش أداة بالاسم ده</span>
-              <span className="empty__body">جرّب كلمة أقصر، زي «امتحان» أو «عرض» أو «لعبة».</span>
-              <button type="button" className="btn btn--secondary btn--sm empty__action" onClick={() => setQ('')}>
-                امسح البحث
-              </button>
-            </div>
-          )}
-        </section>
 
         {/* المساعد */}
         <section className="card row--between" style={{ padding: 'var(--sp-5)' }}>

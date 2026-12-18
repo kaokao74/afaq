@@ -1,0 +1,147 @@
+{
+ "id": "en-g4u5-work",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الرابع الابتدائي",
+ "grades": [
+  "الرابع الابتدائي"
+ ],
+ "template": "classify",
+ "order": 504,
+ "page": 79,
+ "dir": "ltr",
+ "title": "مفردات الوحدة ٥",
+ "subtitle": "A Day at Work",
+ "lesson": "Different Jobs",
+ "about": "كلمات الوحدة من جدول Scope and Sequence في كتاب الرابع الابتدائي، متصنّفة في مجموعات.",
+ "prompt": "الكلمة دي إيه؟",
+ "hint": "الوظيفة في سلة، والفعل في سلة، والأداة اللي بيستخدمها في سلة تالتة.",
+ "controlsTitle": "السلال",
+ "keywords": [
+  "jobs",
+  "firefighter",
+  "carpenter"
+ ],
+ "matches": [
+  "different\\ jobs",
+  "jobs\\ i\\ love",
+  "story\\ time\\ the\\ lost\\ house",
+  "writing\\ non\\ fiction",
+  "think\\ and\\ create\\ origami\\ art"
+ ],
+ "buckets": [
+  {
+   "name": "وظيفة",
+   "hint": "شخص بيعمل شغل"
+  },
+  {
+   "name": "فعل",
+   "hint": "حاجة بيعملها"
+  },
+  {
+   "name": "أداة",
+   "hint": "حاجة بيستخدمها"
+  }
+ ],
+ "items": [
+  {
+   "t": "doctor",
+   "b": 0,
+   "why": "دكتور."
+  },
+  {
+   "t": "nurse",
+   "b": 0,
+   "why": "ممرض/ة."
+  },
+  {
+   "t": "teacher",
+   "b": 0,
+   "why": "مدرس."
+  },
+  {
+   "t": "engineer",
+   "b": 0,
+   "why": "مهندس."
+  },
+  {
+   "t": "firefighter",
+   "b": 0,
+   "why": "رجل إطفاء."
+  },
+  {
+   "t": "police officer",
+   "b": 0,
+   "why": "ضابط شرطة."
+  },
+  {
+   "t": "photographer",
+   "b": 0,
+   "why": "مصور."
+  },
+  {
+   "t": "voiceover actor",
+   "b": 0,
+   "why": "ممثل صوتي."
+  },
+  {
+   "t": "carpenter",
+   "b": 0,
+   "why": "نجار."
+  },
+  {
+   "t": "design",
+   "b": 1,
+   "why": "بيصمم."
+  },
+  {
+   "t": "build",
+   "b": 1,
+   "why": "بيبي."
+  },
+  {
+   "t": "repair",
+   "b": 1,
+   "why": "بيصلح."
+  },
+  {
+   "t": "save people",
+   "b": 1,
+   "why": "بينقذ ناس."
+  },
+  {
+   "t": "stop fires",
+   "b": 1,
+   "why": "بيطفي حرايق."
+  },
+  {
+   "t": "mentor",
+   "b": 1,
+   "why": "بيرشد حد."
+  },
+  {
+   "t": "hammer",
+   "b": 2,
+   "why": "شاكوش."
+  },
+  {
+   "t": "nail",
+   "b": 2,
+   "why": "مسمار."
+  },
+  {
+   "t": "board",
+   "b": 2,
+   "why": "لوح خشب."
+  },
+  {
+   "t": "puppets",
+   "b": 2,
+   "why": "عرايس."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب يقرا الكلمة بصوت عالي قبل ما يصنّفها."
+ ],
+ "source": "كتاب اللغة الإنجليزية — الصف الرابع الابتدائي، الترم الأول، الوحدة 5: A Day at Work — عمود Vocabulary في جدول Scope and Sequence."
+}

@@ -1,0 +1,62 @@
+{
+ "id": "en-spell-elephant",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الرابع الابتدائي",
+ "grades": [
+  "الرابع الابتدائي"
+ ],
+ "template": "order",
+ "style": "words",
+ "dir": "ltr",
+ "order": 521,
+ "page": 39,
+ "title": "تهجّي كلمة elephant",
+ "lesson": "Let's Meet the Animals!",
+ "about": "رتّب الحروف بالترتيب الصح لتكوين الكلمة. الحروف مخلوطة.",
+ "prompt": "رتّب الحروف لتكوين كلمة من الوحدة ٣.",
+ "hint": "ابدأ بـ e، وفيه ph في النص.",
+ "controlsTitle": "مساعدات",
+ "okNote": "الكلمة هي: elephant",
+ "keywords": [
+  "elephant",
+  "animals"
+ ],
+ "matches": [
+  "let\\ s\\ meet\\ the\\ animals",
+  "taking\\ care\\ of\\ animals",
+  "story\\ time\\ the\\ old\\ lion\\ and\\ the\\ fox",
+  "writing\\ a\\ research\\ report",
+  "think\\ and\\ create\\ a\\ collage"
+ ],
+ "items": [
+  {
+   "t": "e"
+  },
+  {
+   "t": "l"
+  },
+  {
+   "t": "e"
+  },
+  {
+   "t": "p"
+  },
+  {
+   "t": "h"
+  },
+  {
+   "t": "a"
+  },
+  {
+   "t": "n"
+  },
+  {
+   "t": "t"
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب ينطق الحروف واحد واحد قبل الترتيب."
+ ],
+ "source": "كلمة من عمود Vocabulary في كتاب الرابع الابتدائي، الوحدة 3."
+}

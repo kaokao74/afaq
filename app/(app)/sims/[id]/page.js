@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { simById, simUrl, simGrades, SIMS } from '@/lib/sims/manifest';
+import FullscreenBox from '@/components/FullscreenBox';
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
@@ -36,12 +37,22 @@ export default async function SimPage({ params }) {
           </p>
         </div>
 
-        <iframe
-          title={sim.title}
-          src={simUrl(sim)}
-          style={{ width: '100%', height: 'calc(100dvh - 240px)', minHeight: 420, border: 0, display: 'block', background: '#fff' }}
-          sandbox="allow-scripts allow-same-origin"
-        />
+        <div style={{ padding: '0 12px 16px' }}>
+          <FullscreenBox
+            label="المحاكاة"
+            note="كبّرها تعرضها للفصل على طول."
+            buttonLabel="كبّر المحاكاة"
+            stageHeight="calc(100dvh - 260px)"
+          >
+            <iframe
+              title={sim.title}
+              src={simUrl(sim)}
+              style={{ width: '100%', height: '100%', minHeight: 420, border: 0, display: 'block', background: '#fff' }}
+              sandbox="allow-scripts allow-same-origin"
+              allow="fullscreen"
+            />
+          </FullscreenBox>
+        </div>
       </div>
     </>
   );

@@ -1,0 +1,104 @@
+{
+ "id": "en-g5u6-earth",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الخامس الابتدائي",
+ "grades": [
+  "الخامس الابتدائي"
+ ],
+ "template": "classify",
+ "order": 515,
+ "page": 92,
+ "dir": "ltr",
+ "title": "مفردات الوحدة ٦",
+ "subtitle": "The Talking Earth (reader, by Jean Craighead George)",
+ "lesson": "Story Vocabulary",
+ "about": "كلمات الوحدة من جدول Scope and Sequence في كتاب الخامس الابتدائي، متصنّفة في مجموعات.",
+ "prompt": "الكلمة دي إيه؟",
+ "hint": "الكلمة دي إيه؟",
+ "controlsTitle": "السلال",
+ "keywords": [
+  "Talking Earth",
+  "Everglades",
+  "swamp"
+ ],
+ "matches": [
+  "story\\ vocabulary",
+  "definitions",
+  "story\\ the\\ talking\\ earth"
+ ],
+ "buckets": [
+  {
+   "name": "حيوان",
+   "hint": "كائن حي"
+  },
+  {
+   "name": "مكان",
+   "hint": "فين"
+  },
+  {
+   "name": "شيء",
+   "hint": "حاجة بنستخدمها"
+  },
+  {
+   "name": "كلمة تانية",
+   "hint": "باقي الكلمات"
+  }
+ ],
+ "items": [
+  {
+   "t": "alligator",
+   "b": 0,
+   "why": "تمساح أمريكي."
+  },
+  {
+   "t": "owl",
+   "b": 0,
+   "why": "بومة."
+  },
+  {
+   "t": "Everglades",
+   "b": 1,
+   "why": "مستنقعات إيفرجليدز."
+  },
+  {
+   "t": "swamp",
+   "b": 1,
+   "why": "مستنقع."
+  },
+  {
+   "t": "Naitonal Park",
+   "b": 1,
+   "why": "متنزه وطني — مكتوبة كده في الكتاب."
+  },
+  {
+   "t": "canoe",
+   "b": 2,
+   "why": "زورق."
+  },
+  {
+   "t": "shell",
+   "b": 2,
+   "why": "صدفة."
+  },
+  {
+   "t": "Earth",
+   "b": 3,
+   "why": "الأرض."
+  },
+  {
+   "t": "scientist",
+   "b": 3,
+   "why": "عالم."
+  },
+  {
+   "t": "splash",
+   "b": 3,
+   "why": "رشراش الماية."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب يقرا الكلمة بصوت عالي قبل ما يصنّفها."
+ ],
+ "source": "كتاب اللغة الإنجليزية — الصف الخامس الابتدائي، الترم الأول، الوحدة 6: The Talking Earth (reader, by Jean Craighead George) — عمود Vocabulary في جدول Scope and Sequence. كلمة Naitonal Park مطبوعة كده في الكتاب، ومصححنهاش."
+}

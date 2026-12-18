@@ -1,0 +1,90 @@
+{
+ "id": "en-g6-health",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "السادس الابتدائي",
+ "grades": [
+  "السادس الابتدائي"
+ ],
+ "template": "quiz",
+ "order": 602,
+ "page": 69,
+ "title": "مصطلحات الصحة",
+ "lesson": "A Trip Through Time",
+ "about": "كلمات الصحة واللياقة من Glossary سادس، بمعانيها المطبوعة.",
+ "hint": "الكلمة دي معناها إيه في الكتاب؟",
+ "controlsTitle": "الأسئلة",
+ "keywords": [
+  "health",
+  "fit",
+  "muscles"
+ ],
+ "matches": [
+  "a\\ trip\\ through\\ time",
+  "a\\ dream\\ comes\\ true",
+  "story\\ time\\ the\\ bundle\\ of\\ sticks",
+  "egypt\\ goes\\ green",
+  "think\\ and\\ create\\ a\\ display\\ board\\ about\\ an\\ object\\ in\\ the\\ grand\\ egyptian\\ museum"
+ ],
+ "questions": [
+  {
+   "stem": "fit",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "Being strong and healthy.",
+    "Feeling worried or anxious.",
+    "The organs in your chest that help you breathe."
+   ],
+   "a": 0,
+   "why": "fit: Being strong and healthy."
+  },
+  {
+   "stem": "mental health",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "Resting to refresh your body and mind.",
+    "Your emotional and psychological well-being.",
+    "Physical activity to stay strong and fit."
+   ],
+   "a": 1,
+   "why": "mental health: Your emotional and psychological well-being."
+  },
+  {
+   "stem": "hydrated",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "Feeling worried or anxious.",
+    "A good activity that keeps your body and mind well.",
+    "Having enough water in your body."
+   ],
+   "a": 2,
+   "why": "hydrated: Having enough water in your body."
+  },
+  {
+   "stem": "balanced diet",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "Eating a variety of foods to stay healthy.",
+    "The organs in your chest that help you breathe.",
+    "Resting to refresh your body and mind."
+   ],
+   "a": 0,
+   "why": "balanced diet: Eating a variety of foods to stay healthy."
+  },
+  {
+   "stem": "muscles",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "Physical activity to stay strong and fit.",
+    "The parts of your body that help you move.",
+    "A good activity that keeps your body and mind well."
+   ],
+   "a": 1,
+   "why": "muscles: The parts of your body that help you move."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "المعاني مطبوعة في Glossary الكتاب، فخلّي الطالب يرجع للكتاب لو احتاج."
+ ],
+ "source": "Glossary ص١٠٧–١١١ من كتاب اللغة الإنجليزية — الصف السادس الابتدائي، الترم الأول، الوحدة 5."
+}

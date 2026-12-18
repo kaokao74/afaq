@@ -1,0 +1,49 @@
+{
+ "id": "en-g6-problem-solution",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "السادس الابتدائي",
+ "grades": [
+  "السادس الابتدائي"
+ ],
+ "template": "order",
+ "style": "steps",
+ "dir": "ltr",
+ "order": 607,
+ "page": 7,
+ "title": "السبب والنتيجة والحل",
+ "lesson": "A day in Egypt",
+ "about": "في القصة: حاجة بتحصل (cause)، وبتعمل نتيجة (effect)، وبعدها بنلاقي حل (solution).",
+ "prompt": "رتّب: السبب، وبعده النتيجة، وبعدها الحل.",
+ "hint": "كل حاجة بتبدأ بسبب.",
+ "controlsTitle": "مساعدات",
+ "okNote": "cause ← effect ← solution.",
+ "keywords": [
+  "cause",
+  "effect",
+  "solution",
+  "problem"
+ ],
+ "matches": [
+  "a\\ day\\ in\\ egypt",
+  "ras\\ mohamed\\ national\\ park",
+  "around\\ egypt",
+  "a\\ day\\ in\\ my\\ school",
+  "think\\ and\\ create\\ making\\ a\\ poster\\ about\\ daily\\ life\\ in\\ a\\ governorate"
+ ],
+ "items": [
+  {
+   "t": "cause: The reason something happens in a story."
+  },
+  {
+   "t": "effect: The result of a cause or event."
+  },
+  {
+   "t": "solution: How the problem in a story or situation is solved."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "اسأل: ليه حصل كده؟ وبعدها: إيه اللي اتعمل؟"
+ ],
+ "source": "Glossary ص١٠٧–١١١ (Problem-Solution) — الصف السادس الابتدائي."
+}

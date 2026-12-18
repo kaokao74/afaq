@@ -4,6 +4,14 @@ import { buildRound, isCorrect, shuffle, THEMES, MECHANICS } from '@/lib/games/s
 import { ar } from '@/lib/format';
 import { bidiDeep } from '@/lib/bidi';
 import SpeakButton from '@/components/SpeakButton';
+import LessonCards from '@/components/LessonCards';
+import LessonRound from '@/components/LessonRound';
+import RaceGame3D from '@/components/RaceGame3D';
+import SpaceGame3D from '@/components/SpaceGame3D';
+import JumpGame3D from '@/components/JumpGame3D';
+import MapGame3D from '@/components/MapGame3D';
+import EscapeGame3D from '@/components/EscapeGame3D';
+import TowerGame3D from '@/components/TowerGame3D';
 import { normalizeTeams, emptyScores, addPoints, nextTurn, winnerLabel, pointsFor } from '@/lib/games/teams';
 
 // ===========================================================
@@ -149,10 +157,44 @@ export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false
     }, ok ? 550 : 1100);
   }
 
+  // كروت الدرس ليها مكوّنها الكامل: لوحة بمستويات، كرت سؤال، ونتيجة.
+  // بنمرّر نفس عقد onAnswer/onFinish عشان الغرف وتقارير المعلم تشتغل زيها.
+  if (mechanic === 'cards') {
+    return <LessonCards spec={round} onAnswer={onAnswer} onFinish={onFinish} autoStart={autoStart} />;
+  }
+  // سباق المعرفة: محرك ثلاثي الأبعاد، وبرضه بنفس عقد onAnswer/onFinish
+  if (mechanic === 'race') {
+    return <RaceGame3D spec={round} onAnswer={onAnswer} onFinish={onFinish} autoStart={autoStart} />;
+  }
+  // إجابات الفضاء: نفس المحرك، والاختيار بيتم بالضرب على الكويكب
+  if (mechanic === 'space') {
+    return <SpaceGame3D spec={round} onAnswer={onAnswer} onFinish={onFinish} autoStart={autoStart} />;
+  }
+  // مغامرة القفز: منصّات جانبية وبوابات أسئلة
+  if (mechanic === 'platformer') {
+    return <JumpGame3D spec={round} onAnswer={onAnswer} onFinish={onFinish} autoStart={autoStart} />;
+  }
+  // مستكشف الخرائط: لوح خريطة وعلامات أسئلة
+  if (mechanic === 'map') {
+    return <MapGame3D spec={round} onAnswer={onAnswer} onFinish={onFinish} autoStart={autoStart} />;
+  }
+  // غرفة الهروب: أقفال على الحيطة وكل قفل سؤال
+  if (mechanic === 'escape3d') {
+    return <EscapeGame3D spec={round} onAnswer={onAnswer} onFinish={onFinish} autoStart={autoStart} />;
+  }
+  // دفاع البرج: أعداء على طريق وكل عدو سؤال
+  if (mechanic === 'tower') {
+    return <TowerGame3D spec={round} onAnswer={onAnswer} onFinish={onFinish} autoStart={autoStart} />;
+  }
+  // الألعاب السريعة (صح/خطأ، صناديق، وصّل) بنفس لغة الكروت
+  if (mechanic === 'tf' || mechanic === 'sort' || mechanic === 'match') {
+    return <LessonRound spec={round} onAnswer={onAnswer} onFinish={onFinish} autoStart={autoStart} />;
+  }
+
   if (phase === 'intro') {
     return (
       <div ref={wrapRef} className={'gp' + (proj ? ' gp-proj' : '')} style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
-        <div className="gp-tools">
+        <div className="gp-tools" style={{ paddingInlineStart: 46 }}>
           <button className="gp-proj-btn" type="button" onClick={() => setProj(!proj)} aria-pressed={proj}>
             {proj ? 'خروج من وضع العرض' : 'وضع العرض'}
           </button>
@@ -181,7 +223,7 @@ export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false
     const win = teamMode ? winnerLabel(teams, scores) : null;
     return (
       <div ref={wrapRef} className={'gp' + (proj ? ' gp-proj' : '')} style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
-        <div className="gp-tools">
+        <div className="gp-tools" style={{ paddingInlineStart: 46 }}>
           <button className="gp-proj-btn" type="button" onClick={() => setProj(!proj)} aria-pressed={proj}>
             {proj ? 'خروج من وضع العرض' : 'وضع العرض'}
           </button>
@@ -238,7 +280,7 @@ export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false
 
   return (
     <div ref={wrapRef} className={'gp' + (proj ? ' gp-proj' : '')} style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
-      <div className="gp-tools">
+      <div className="gp-tools" style={{ paddingInlineStart: 46 }}>
         <button className="gp-proj-btn" type="button" onClick={() => setProj(!proj)} aria-pressed={proj}>
           {proj ? 'خروج من وضع العرض' : 'وضع العرض'}
         </button>

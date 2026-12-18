@@ -1,0 +1,59 @@
+{
+ "id": "en-spell-muscels",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الخامس الابتدائي",
+ "grades": [
+  "الخامس الابتدائي"
+ ],
+ "template": "order",
+ "style": "words",
+ "dir": "ltr",
+ "order": 524,
+ "page": 25,
+ "title": "تهجّي كلمة muscels",
+ "lesson": "Sports for Better Health",
+ "about": "رتّب الحروف بالترتيب الصح لتكوين الكلمة. الحروف مخلوطة.",
+ "prompt": "رتّب الحروف لتكوين كلمة من الوحدة ٢.",
+ "hint": "زي ما هي مطبوعة في الكتاب.",
+ "controlsTitle": "مساعدات",
+ "okNote": "الكلمة هي: muscels",
+ "keywords": [
+  "muscels",
+  "muscels"
+ ],
+ "matches": [
+  "sports\\ for\\ better\\ health",
+  "my\\ habits\\ then\\ and\\ now",
+  "heart\\ and\\ blood",
+  "writing\\ life\\ savers\\ in\\ action",
+  "think\\ and\\ create\\ a\\ poster"
+ ],
+ "items": [
+  {
+   "t": "m"
+  },
+  {
+   "t": "u"
+  },
+  {
+   "t": "s"
+  },
+  {
+   "t": "c"
+  },
+  {
+   "t": "e"
+  },
+  {
+   "t": "l"
+  },
+  {
+   "t": "s"
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب ينطق الحروف واحد واحد قبل الترتيب."
+ ],
+ "source": "كلمة من عمود Vocabulary في كتاب الخامس الابتدائي، الوحدة 2."
+}

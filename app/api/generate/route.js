@@ -12,7 +12,8 @@ import { normalizeTf } from '@/lib/questions';
 import { cleanExam, droppedMessage, missingCounts, shortExamMessage, topUpExam, dedupeIdeas, normalizeExamSpec, examTypeOf } from '@/lib/exam-quality';
 import { fixExamText } from '@/lib/typos';
 import { checkNumbers, numbersNote, applyRewrites } from '@/lib/number-check';
-import { ensureSteps } from '@/lib/lesson-depth';
+import { ensureSteps, cleanObjectives } from '@/lib/lesson-depth';
+import { lessonTerms, activityProblems, safeActivity, vagueSpots } from '@/lib/lesson-focus';
 import { lessonKey, contentHash, specHash, specFor, DEFAULT_SPECS, getPrepared, savePrepared } from '@/lib/prebuild';
 import { findNearby } from '@/lib/nearby';
 import { isFallback } from '@/lib/ai/guard';
@@ -83,8 +84,9 @@ async function rewriteUnsourced(output, { subject, grade, quota }) {
   }
 }
 
-function applyNumbers(output, currentWarning) {
-  const res = checkNumbers(output);
+function applyNumbers(output, currentWarning, pages = []) {
+  // بنمرر نص الكتاب: الرقم اللي موجود فيه بيفضل حتى لو الحقل مش عامل صفحة
+  const res = checkNumbers(output, { pages });
   const note = numbersNote(res);
   if (note) {
     console.error('[afaq] أرقام:', JSON.stringify({ removed: res.removed, conflicts: res.conflicts }).slice(0, 300));
@@ -331,7 +333,7 @@ async function handle(request, box) {
       const line = `أعدت صياغة ${ar(rw.rewrote)} جملة من غير أرقام لأنها مش مربوطة بصفحة من الكتاب.`;
       mixWarning = mixWarning ? `${mixWarning} ${line}` : line;
     }
-    const numbered = applyNumbers(output, mixWarning);
+    const numbered = applyNumbers(output, mixWarning, pages);
     output = numbered.output;
     mixWarning = numbered.warning;
     // فحص بنيوي: السؤال الناقص أو اللي اختياراته مابتكمّلوش نصه
@@ -376,6 +378,12 @@ async function handle(request, box) {
         output = fixExamText(top.output);
         const again = cleanExam(output);
         output = again.output;
+        // الإكمال ممكن يجيب سؤال بيسأل عن فكرة موجودة — التكرار بيتشال هنا كمان
+        const reDedupe = dedupeIdeas(output.questions || []);
+        if (reDedupe.dropped.length) {
+          output = { ...output, questions: reDedupe.kept };
+          console.warn('[afaq] أسئلة إضافية مكررة اتشالت:', JSON.stringify(reDedupe.dropped).slice(0, 200));
+        }
         stillMissing = missingCounts(output.questions || [], want);
         // «كمّلنا» بس لو النقص اتقفل فعلاً
         topUpNote = Object.keys(stillMissing).length ? null : 'كمّلنا الأسئلة الناقصة.';
@@ -401,9 +409,45 @@ async function handle(request, box) {
       const line = `أعدت صياغة ${ar(rw.rewrote)} جملة من غير أرقام لأنها مش مربوطة بصفحة من الكتاب.`;
       mixWarning = mixWarning ? `${mixWarning} ${line}` : line;
     }
-    const numbered = applyNumbers(output, mixWarning);
+    const numbered = applyNumbers(output, mixWarning, pages);
     output = numbered.output;
     mixWarning = numbered.warning;
+  }
+
+  // ---------- نظافة خطة الدرس ----------
+  if (kind === 'lesson') {
+    // ١) كلمة المستوى وسم منفصل، مش جزء من جملة الهدف
+    const obj = cleanObjectives(output.objectives);
+    if (obj.texts.length) output = { ...output, objectives: obj.texts, objectiveLevels: obj.levels };
+
+    // ٢) نشاط بره موضوع الدرس: بنستبدله بنشاط من مصطلحات الدرس نفسه
+    const terms = lessonTerms({ topic, pages });
+    const off = activityProblems(output, terms);
+    if (off.length) {
+      console.warn('[afaq] نشاط بره موضوع الدرس:', off.map((o) => o.path).join(','));
+      const safe = safeActivity(output, { lesson: topic });
+      if (off.some((o) => o.path === 'activity')) output = { ...output, activity: safe };
+      if (Array.isArray(output.activities)) {
+        const list = output.activities.slice();
+        for (const o of off) {
+          const m = o.path.match(/^activities\[(\d+)\]$/);
+          if (m) list[Number(m[1])] = safe;
+        }
+        output = { ...output, activities: list };
+      }
+      const line = 'النشاط اللي اتولد كان بيتكلم عن موضوع تاني، فحطيت نشاط من مصطلحات الدرس نفسه — راجعه قبل الحصة.';
+      mixWarning = mixWarning ? `${mixWarning} ${line}` : line;
+    }
+
+    // ٣) الشرح بيوصف أرقام بكلام عام والكتاب فيه الأرقام
+    const vg = vagueSpots(output, { pages });
+    if (vg.spots.length) {
+      const where = [...new Set(vg.figures.map((f) => f.page).filter(Boolean))];
+      const place = where.length ? `صفحة ${where.map((n) => ar(n)).join('، ')}` : 'نص الدرس';
+      const line = `الشرح بيوصف أرقام بكلام عام («محدد/معينة») والكتاب فيه الأرقام في ${place}: ${vg.figures.slice(0, 4).map((f) => f.raw).join('، ')}. راجع الشرح.`;
+      console.warn('[afaq] شرح vague:', JSON.stringify(vg.spots).slice(0, 300));
+      mixWarning = mixWarning ? `${mixWarning} ${line}` : line;
+    }
   }
 
   // الدرس: لو الأقسام الجديدة هي اللي رجعت، بنولّد steps منها للتصدير القديم

@@ -1,0 +1,92 @@
+/* ===========================================================
+   رسمة السلايد — تخطيط سلايد فيه نص ورسمة جنب بعض
+   (بيتحمّل من صفحة العروض، والنصوص والألوان كلها من نفس الثيم)
+   =========================================================== */
+.dk-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 1.4cqw;
+  margin: 1cqw 3.4cqw 0;
+}
+.dk-body > .dk-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* لما يبقى فيه رسمة: النص ياخد ٥٦٪ والرسمة الباقي */
+.dk-body.has-fig > .dk-text { flex: 0 0 56%; }
+.dk-body .dk-card,
+.dk-body .dk-rows,
+.dk-body .dk-cols,
+.dk-body .dk-termcard,
+.dk-body .dk-def,
+.dk-body .dk-examplebox,
+.dk-body .dk-agendalist { margin-inline: 0; }
+
+.dk-fig {
+  flex: 1 1 40%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 3.4cqw;
+}
+.dk-fig svg { width: 100%; height: auto; max-height: 100%; display: block; }
+
+/* الغلاف والختام: زخرفة في الركن، مش محتوى */
+.dk-fig-cover {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  width: 42cqw;
+  height: 82%;
+  margin: 0;
+  opacity: .9;
+}
+.dk-fig-end {
+  position: absolute;
+  inset-inline-start: 4cqw;
+  top: 2cqw;
+  width: 22cqw;
+  height: 22cqw;
+  margin: 0;
+}
+
+/* على الموبايل السلايد بتفضل بنفس التقسيم (نص + رسمة) لأن المعاينة
+   صورة مصغّرة من اللي هيتطبع — التقسيم بيفضل زي الورق بالظبط */
+@media (max-width: 560px) {
+  .dk-body.has-fig > .dk-text { flex: 0 0 58%; }
+  .dk-fig { flex: 1 1 38%; }
+}
+
+/* عنوان السلايد: قواعد الـ.dk محطوطة في @layer legacy، وreset الـh3
+   بره الطبقات بيلغي الهامش، فالعنوان كان بيلزق في حافة السلايد.
+   السطرين دول (بره أي طبقة) بيرجّعوا الهامش زي ما هو في ملف الـpptx. */
+.dk-title { margin: 1.6cqw 3.4cqw .6cqw; }
+.dk-examplebox p { margin: 0 0 1cqw; }
+
+/* ===========================================================
+   نصوص السلايد: مفيش قصّ ولا خروج عن حدود السلايد
+   - الـcqw بتتحسب على عرض السلايد نفسه (container على .dk) مهما
+     كان اللي حواليه، فمقاس الخط مش بيتغير لو الصفحة حطت السلايد
+     جوه صندوق أوسع أو أضيق.
+   - العنوان بيلتف على سطرين بدل ما يتقص، والكلمة الطويلة بتتكسر.
+   - عنوان طويل بيصغر درجة، عشان ميلاقش جسم السلايد.
+   =========================================================== */
+.dk { container-type: inline-size; }
+.dk-title {
+  margin: 1.6cqw 3.4cqw .6cqw;
+  max-width: 100%;
+  font-size: 3.6cqw;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.dk-title--l { font-size: 3.1cqw; }
+.dk-title--xl { font-size: 2.7cqw; }
+.dk-body > * { min-width: 0; }
+.dk-text, .dk-card, .dk-bulletslist li, .dk-examplebox p, .dk-fig { overflow-wrap: anywhere; }

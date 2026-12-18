@@ -1,0 +1,107 @@
+{
+ "id": "en-g5u3-weather",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الخامس الابتدائي",
+ "grades": [
+  "الخامس الابتدائي"
+ ],
+ "template": "classify",
+ "order": 512,
+ "page": 41,
+ "dir": "ltr",
+ "title": "مفردات الوحدة ٣",
+ "subtitle": "When Nature Changes",
+ "lesson": "Weather Wonders and Warnings!",
+ "about": "كلمات الوحدة من جدول Scope and Sequence في كتاب الخامس الابتدائي، متصنّفة في مجموعات.",
+ "prompt": "الكلمة دي إيه؟",
+ "hint": "الكلمة دي إيه؟",
+ "controlsTitle": "السلال",
+ "keywords": [
+  "storm",
+  "flood",
+  "drought",
+  "wildfire"
+ ],
+ "matches": [
+  "weather\\ wonders\\ and\\ warnings",
+  "extreme\\ weather\\ in\\ ancient\\ egypt",
+  "story\\ time\\ the\\ two\\ frogs",
+  "writing\\ once\\ upon\\ my\\ imagination",
+  "think\\ and\\ create\\ a\\ collage"
+ ],
+ "buckets": [
+  {
+   "name": "ظاهرة طبيعية",
+   "hint": "جو أو كارثة"
+  },
+  {
+   "name": "مكان",
+   "hint": "فين"
+  },
+  {
+   "name": "فعل",
+   "hint": "حاجة حصلت"
+  },
+  {
+   "name": "صفة أو حال",
+   "hint": "بتوصف"
+  }
+ ],
+ "items": [
+  {
+   "t": "storm",
+   "b": 0,
+   "why": "عاصفة."
+  },
+  {
+   "t": "flood",
+   "b": 0,
+   "why": "فيضان."
+  },
+  {
+   "t": "drought",
+   "b": 0,
+   "why": "جفاف."
+  },
+  {
+   "t": "wildfire",
+   "b": 0,
+   "why": "حريق غابات."
+  },
+  {
+   "t": "heatwave",
+   "b": 0,
+   "why": "موجة حر."
+  },
+  {
+   "t": "pond",
+   "b": 1,
+   "why": "بركة."
+  },
+  {
+   "t": "well",
+   "b": 1,
+   "why": "بئر."
+  },
+  {
+   "t": "leaped",
+   "b": 2,
+   "why": "نطّ."
+  },
+  {
+   "t": "safely",
+   "b": 3,
+   "why": "بأمان."
+  },
+  {
+   "t": "peaceful",
+   "b": 3,
+   "why": "هادي."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب يقرا الكلمة بصوت عالي قبل ما يصنّفها."
+ ],
+ "source": "كتاب اللغة الإنجليزية — الصف الخامس الابتدائي، الترم الأول، الوحدة 3: When Nature Changes — عمود Vocabulary في جدول Scope and Sequence."
+}

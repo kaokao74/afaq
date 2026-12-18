@@ -1,0 +1,134 @@
+{
+ "id": "en-g4u6-dresses",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الرابع الابتدائي",
+ "grades": [
+  "الرابع الابتدائي"
+ ],
+ "template": "classify",
+ "order": 505,
+ "page": 95,
+ "dir": "ltr",
+ "title": "مفردات الوحدة ٦",
+ "subtitle": "The Hundred Dresses (reader, by Eleanor Estes)",
+ "lesson": "Story Vocabulary",
+ "about": "كلمات الوحدة من جدول Scope and Sequence في كتاب الرابع الابتدائي، متصنّفة في مجموعات.",
+ "prompt": "الكلمة دي إيه؟",
+ "hint": "الكلمة دي إيه؟",
+ "controlsTitle": "السلال",
+ "keywords": [
+  "Hundred Dresses",
+  "bullying",
+  "apologize"
+ ],
+ "matches": [
+  "story\\ vocabulary",
+  "definitions",
+  "story\\ the\\ hundred\\ dresses"
+ ],
+ "buckets": [
+  {
+   "name": "شيء أو فكرة",
+   "hint": "حاجة في القصة"
+  },
+  {
+   "name": "مكان",
+   "hint": "فين"
+  },
+  {
+   "name": "فعل",
+   "hint": "حاجة بيعملها"
+  },
+  {
+   "name": "صفة",
+   "hint": "بتوصف"
+  }
+ ],
+ "items": [
+  {
+   "t": "Dress",
+   "b": 0,
+   "why": "فستان."
+  },
+  {
+   "t": "closet",
+   "b": 0,
+   "why": "دولاب."
+  },
+  {
+   "t": "drawings",
+   "b": 0,
+   "why": "رسومات."
+  },
+  {
+   "t": "medal",
+   "b": 0,
+   "why": "ميدالية."
+  },
+  {
+   "t": "sign",
+   "b": 0,
+   "why": "لافتة."
+  },
+  {
+   "t": "letter",
+   "b": 0,
+   "why": "خطاب."
+  },
+  {
+   "t": "competition",
+   "b": 0,
+   "why": "مسابقة."
+  },
+  {
+   "t": "winner",
+   "b": 0,
+   "why": "الفايز."
+  },
+  {
+   "t": "behavior",
+   "b": 0,
+   "why": "السلوك."
+  },
+  {
+   "t": "bullying",
+   "b": 0,
+   "why": "التنمر."
+  },
+  {
+   "t": "playground",
+   "b": 1,
+   "why": "فناء المدرسة."
+  },
+  {
+   "t": "announce",
+   "b": 2,
+   "why": "بيعلن."
+  },
+  {
+   "t": "notice",
+   "b": 2,
+   "why": "بيلاحظ."
+  },
+  {
+   "t": "apologize",
+   "b": 2,
+   "why": "بيعتهر."
+  },
+  {
+   "t": "popular",
+   "b": 3,
+   "why": "محبوب."
+  },
+  {
+   "t": "absent",
+   "b": 3,
+   "why": "غايب."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب يقرا الكلمة بصوت عالي قبل ما يصنّفها."
+ ],
+ "source": "كتاب اللغة الإنجليزية — الصف الرابع الابتدائي، الترم الأول، الوحدة 6: The Hundred Dresses (reader, by Eleanor Estes) — عمود Vocabulary في جدول Scope and Sequence."
+}

@@ -1,0 +1,25 @@
+{
+ "order": 607,
+ "subject": "اللغة الإنجليزية",
+ "grades": [
+  "السادس الابتدائي"
+ ],
+ "lesson": "A day in Egypt",
+ "about": "في القصة: حاجة بتحصل (cause)، وبتعمل نتيجة (effect)، وبعدها بنلاقي حل (solution).",
+ "keywords": [
+  "cause",
+  "effect",
+  "solution",
+  "problem"
+ ],
+ "tags": [],
+ "template": "order",
+ "page": 7,
+ "matches": [
+  "a\\ day\\ in\\ egypt",
+  "ras\\ mohamed\\ national\\ park",
+  "around\\ egypt",
+  "a\\ day\\ in\\ my\\ school",
+  "think\\ and\\ create\\ making\\ a\\ poster\\ about\\ daily\\ life\\ in\\ a\\ governorate"
+ ]
+}

@@ -1,0 +1,90 @@
+{
+ "id": "en-g6-environment",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "السادس الابتدائي",
+ "grades": [
+  "السادس الابتدائي"
+ ],
+ "template": "quiz",
+ "order": 601,
+ "page": 54,
+ "title": "مصطلحات البيئة والموارد",
+ "lesson": "Egypt: Past and Present",
+ "about": "كلمات المسؤولية البيئية من Glossary سادس، بمعانيها المطبوعة.",
+ "hint": "الكلمة دي معناها إيه في الكتاب؟",
+ "controlsTitle": "الأسئلة",
+ "keywords": [
+  "climate",
+  "pollution",
+  "recycle"
+ ],
+ "matches": [
+  "egypt\\ past\\ and\\ present",
+  "let\\ s\\ use\\ energy\\ wisely",
+  "gifts\\ from\\ under\\ the\\ ground",
+  "man\\ made\\ resources",
+  "think\\ and\\ create\\ the\\ high\\ dam"
+ ],
+ "questions": [
+  {
+   "stem": "climate",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "The usual weather in a place.",
+    "Things that are not needed and are thrown away.",
+    "To use something more than once."
+   ],
+   "a": 0,
+   "why": "climate: The usual weather in a place."
+  },
+  {
+   "stem": "pollution",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "To use less of something.",
+    "Dirty or harmful things in the air, water, or land.",
+    "To keep something safe from harm."
+   ],
+   "a": 1,
+   "why": "pollution: Dirty or harmful things in the air, water, or land."
+  },
+  {
+   "stem": "recycle",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "Things that are not needed and are thrown away.",
+    "The Earth getting hotter because of pollution.",
+    "To use things again instead of throwing them away."
+   ],
+   "a": 2,
+   "why": "recycle: To use things again instead of throwing them away."
+  },
+  {
+   "stem": "conserve",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "To save or use something carefully.",
+    "To use something more than once.",
+    "To use less of something."
+   ],
+   "a": 0,
+   "why": "conserve: To save or use something carefully."
+  },
+  {
+   "stem": "natural resources",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "To keep something safe from harm.",
+    "Things found in nature like water, trees, and sunlight.",
+    "The Earth getting hotter because of pollution."
+   ],
+   "a": 1,
+   "why": "natural resources: Things found in nature like water, trees, and sunlight."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "المعاني مطبوعة في Glossary الكتاب، فخلّي الطالب يرجع للكتاب لو احتاج."
+ ],
+ "source": "Glossary ص١٠٧–١١١ من كتاب اللغة الإنجليزية — الصف السادس الابتدائي، الترم الأول، الوحدة 4."
+}

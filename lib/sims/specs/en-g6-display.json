@@ -1,0 +1,90 @@
+{
+ "id": "en-g6-display",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "السادس الابتدائي",
+ "grades": [
+  "السادس الابتدائي"
+ ],
+ "template": "quiz",
+ "order": 603,
+ "page": 7,
+ "title": "مصطلحات لوحة العرض",
+ "lesson": "A day in Egypt",
+ "about": "مصطلحات لوحة العرض (Display Board) من Glossary سادس.",
+ "hint": "الكلمة دي معناها إيه في الكتاب؟",
+ "controlsTitle": "الأسئلة",
+ "keywords": [
+  "display board",
+  "title",
+  "paragraph"
+ ],
+ "matches": [
+  "a\\ day\\ in\\ egypt",
+  "ras\\ mohamed\\ national\\ park",
+  "around\\ egypt",
+  "a\\ day\\ in\\ my\\ school",
+  "think\\ and\\ create\\ making\\ a\\ poster\\ about\\ daily\\ life\\ in\\ a\\ governorate"
+ ],
+ "questions": [
+  {
+   "stem": "title",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "The name of a book, story, or display.",
+    "Clean and orderly.",
+    "Arranged in a clear and tidy way."
+   ],
+   "a": 0,
+   "why": "title: The name of a book, story, or display."
+  },
+  {
+   "stem": "label",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "The time and place where a story happens.",
+    "Words used to name or describe items in a picture or diagram.",
+    "A person or animal in a story."
+   ],
+   "a": 1,
+   "why": "label: Words used to name or describe items in a picture or diagram."
+  },
+  {
+   "stem": "paragraph",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "Clean and orderly.",
+    "The reason the writer is sharing the information.",
+    "A group of sentences that share a topic."
+   ],
+   "a": 2,
+   "why": "paragraph: A group of sentences that share a topic."
+  },
+  {
+   "stem": "main idea",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "What a paragraph or story is mostly about.",
+    "Arranged in a clear and tidy way.",
+    "The time and place where a story happens."
+   ],
+   "a": 0,
+   "why": "main idea: What a paragraph or story is mostly about."
+  },
+  {
+   "stem": "details",
+   "q": "إيه التعريف المطبوع للكلمة دي؟",
+   "options": [
+    "A person or animal in a story.",
+    "Information that supports the main idea.",
+    "The reason the writer is sharing the information."
+   ],
+   "a": 1,
+   "why": "details: Information that supports the main idea."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "المعاني مطبوعة في Glossary الكتاب، فخلّي الطالب يرجع للكتاب لو احتاج."
+ ],
+ "source": "Glossary ص١٠٧–١١١ من كتاب اللغة الإنجليزية — الصف السادس الابتدائي، الترم الأول، الوحدة 1."
+}

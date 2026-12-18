@@ -1,0 +1,65 @@
+{
+ "id": "en-spell-carpenter",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الرابع الابتدائي",
+ "grades": [
+  "الرابع الابتدائي"
+ ],
+ "template": "order",
+ "style": "words",
+ "dir": "ltr",
+ "order": 522,
+ "page": 79,
+ "title": "تهجّي كلمة carpenter",
+ "lesson": "Different Jobs",
+ "about": "رتّب الحروف بالترتيب الصح لتكوين الكلمة. الحروف مخلوطة.",
+ "prompt": "رتّب الحروف لتكوين كلمة من الوحدة ٥.",
+ "hint": "النجار بالإنجليزي carpenter.",
+ "controlsTitle": "مساعدات",
+ "okNote": "الكلمة هي: carpenter",
+ "keywords": [
+  "carpenter",
+  "jobs"
+ ],
+ "matches": [
+  "different\\ jobs",
+  "jobs\\ i\\ love",
+  "story\\ time\\ the\\ lost\\ house",
+  "writing\\ non\\ fiction",
+  "think\\ and\\ create\\ origami\\ art"
+ ],
+ "items": [
+  {
+   "t": "c"
+  },
+  {
+   "t": "a"
+  },
+  {
+   "t": "r"
+  },
+  {
+   "t": "p"
+  },
+  {
+   "t": "e"
+  },
+  {
+   "t": "n"
+  },
+  {
+   "t": "t"
+  },
+  {
+   "t": "e"
+  },
+  {
+   "t": "r"
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب ينطق الحروف واحد واحد قبل الترتيب."
+ ],
+ "source": "كلمة من عمود Vocabulary في كتاب الرابع الابتدائي، الوحدة 5."
+}

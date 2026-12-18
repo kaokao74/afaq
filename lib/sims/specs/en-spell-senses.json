@@ -1,0 +1,56 @@
+{
+ "id": "en-spell-senses",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الرابع الابتدائي",
+ "grades": [
+  "الرابع الابتدائي"
+ ],
+ "template": "order",
+ "style": "words",
+ "dir": "ltr",
+ "order": 520,
+ "page": 7,
+ "title": "تهجّي كلمة senses",
+ "lesson": "What are the Five Senses?",
+ "about": "رتّب الحروف بالترتيب الصح لتكوين الكلمة. الحروف مخلوطة.",
+ "prompt": "رتّب الحروف لتكوين كلمة من الوحدة ١.",
+ "hint": "الكلمة جمع، وبتنتهي بـ s.",
+ "controlsTitle": "مساعدات",
+ "okNote": "الكلمة هي: senses",
+ "keywords": [
+  "senses",
+  "five senses"
+ ],
+ "matches": [
+  "what\\ are\\ the\\ five\\ senses",
+  "my\\ healthy\\ habits",
+  "story\\ time\\ goha\\ s\\ great\\ meal",
+  "writing\\ sequence\\ words",
+  "think\\ and\\ create\\ a\\ presentation"
+ ],
+ "items": [
+  {
+   "t": "s"
+  },
+  {
+   "t": "e"
+  },
+  {
+   "t": "n"
+  },
+  {
+   "t": "s"
+  },
+  {
+   "t": "e"
+  },
+  {
+   "t": "s"
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب ينطق الحروف واحد واحد قبل الترتيب."
+ ],
+ "source": "كلمة من عمود Vocabulary في كتاب الرابع الابتدائي، الوحدة 1."
+}

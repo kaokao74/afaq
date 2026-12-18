@@ -1,0 +1,55 @@
+{
+ "id": "en-g6-story-parts",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "السادس الابتدائي",
+ "grades": [
+  "السادس الابتدائي"
+ ],
+ "template": "order",
+ "style": "steps",
+ "dir": "ltr",
+ "order": 606,
+ "page": 7,
+ "title": "أجزاء القصة",
+ "lesson": "Ras Mohamed National Park",
+ "about": "القصة بتبدأ بمكان وشخصيات، وبعدها أحداث، وذروة، وحل. رتّب الأجزاء.",
+ "prompt": "رتّب أجزاء القصة من الأول للآخر.",
+ "hint": "ابدأ بالمكان والشخصيات، وخلّي الحل في الآخر.",
+ "controlsTitle": "مساعدات",
+ "okNote": "المكان ← الشخصيات ← الأحداث ← الذروة ← الحل.",
+ "keywords": [
+  "plot",
+  "climax",
+  "resolution",
+  "story"
+ ],
+ "matches": [
+  "a\\ day\\ in\\ egypt",
+  "ras\\ mohamed\\ national\\ park",
+  "around\\ egypt",
+  "a\\ day\\ in\\ my\\ school",
+  "think\\ and\\ create\\ making\\ a\\ poster\\ about\\ daily\\ life\\ in\\ a\\ governorate"
+ ],
+ "items": [
+  {
+   "t": "setting: The time and place where a story happens."
+  },
+  {
+   "t": "character: A person or animal in a story."
+  },
+  {
+   "t": "plot: The sequence of events in a story."
+  },
+  {
+   "t": "climax: The most exciting or important moment in the story."
+  },
+  {
+   "t": "resolution: How the main problem in the story is solved."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "ارسم جبل القصة: بداية، صعود، قمة، نزول."
+ ],
+ "source": "Glossary ص١٠٧–١١١ (Fictional Narrative) — الصف السادس الابتدائي."
+}

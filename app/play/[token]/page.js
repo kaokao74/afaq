@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import GamePlayer from '@/components/GamePlayer';
+import PlayClient from './PlayClient';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'لعبة — أُفُق', robots: { index: false, follow: false } };
@@ -27,5 +27,5 @@ export default async function PlayPage({ params }) {
     );
   }
 
-  return <GamePlayer spec={spec} />;
+  return <PlayClient spec={spec} token={token} allowSubmit={Boolean(data?.allow_submit)} />;
 }

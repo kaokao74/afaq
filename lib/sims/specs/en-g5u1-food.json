@@ -1,0 +1,112 @@
+{
+ "id": "en-g5u1-food",
+ "subject": "اللغة الإنجليزية",
+ "gradesText": "الخامس الابتدائي",
+ "grades": [
+  "الخامس الابتدائي"
+ ],
+ "template": "classify",
+ "order": 510,
+ "page": 7,
+ "dir": "ltr",
+ "title": "مفردات الوحدة ١",
+ "subtitle": "Food, Nature, and Culture",
+ "lesson": "Life Along The Nile",
+ "about": "كلمات الوحدة من جدول Scope and Sequence في كتاب الخامس الابتدائي، متصنّفة في مجموعات.",
+ "prompt": "الكلمة دي إيه؟",
+ "hint": "الكلمة دي إيه؟",
+ "controlsTitle": "السلال",
+ "keywords": [
+  "crocodile",
+  "trunk",
+  "recipe",
+  "shade"
+ ],
+ "matches": [
+  "life\\ along\\ the\\ nile",
+  "food\\ in\\ the\\ hot\\ desert",
+  "story\\ time\\ the\\ giving\\ tree",
+  "writing\\ let\\ s\\ make\\ a\\ recipe",
+  "think\\ and\\ create\\ a\\ flyer"
+ ],
+ "buckets": [
+  {
+   "name": "حيوان",
+   "hint": "كائن حي"
+  },
+  {
+   "name": "جزء من الشجرة",
+   "hint": "من أجزاء النبات"
+  },
+  {
+   "name": "فعل",
+   "hint": "حاجة بيعملها"
+  },
+  {
+   "name": "شيء",
+   "hint": "حاجة بنشوفها"
+  }
+ ],
+ "items": [
+  {
+   "t": "crocodile",
+   "b": 0,
+   "why": "تمساح."
+  },
+  {
+   "t": "insects",
+   "b": 0,
+   "why": "حشرات."
+  },
+  {
+   "t": "trunk",
+   "b": 1,
+   "why": "جذع الشجرة."
+  },
+  {
+   "t": "crown",
+   "b": 1,
+   "why": "تاج الشجرة فوق."
+  },
+  {
+   "t": "branch",
+   "b": 1,
+   "why": "فرع."
+  },
+  {
+   "t": "hunt",
+   "b": 2,
+   "why": "بيصطاد."
+  },
+  {
+   "t": "care for",
+   "b": 2,
+   "why": "بيهتم بـ."
+  },
+  {
+   "t": "water weeds",
+   "b": 3,
+   "why": "نباتات مائية."
+  },
+  {
+   "t": "shade",
+   "b": 3,
+   "why": "الظل."
+  },
+  {
+   "t": "recipe",
+   "b": 3,
+   "why": "وصفة."
+  },
+  {
+   "t": "flyer",
+   "b": 3,
+   "why": "منشور."
+  }
+ ],
+ "whatif": [],
+ "teach": [
+  "خلّي الطالب يقرا الكلمة بصوت عالي قبل ما يصنّفها."
+ ],
+ "source": "كتاب اللغة الإنجليزية — الصف الخامس الابتدائي، الترم الأول، الوحدة 1: Food, Nature, and Culture — عمود Vocabulary في جدول Scope and Sequence."
+}
