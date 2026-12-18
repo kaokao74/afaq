@@ -19,7 +19,7 @@ const ITEMS = [
 export default function BottomNav() {
   const path = usePathname() || '';
   return (
-    <nav className="nav" aria-label="تنقّل">
+    <nav className="nav nav--mobile" aria-label="تنقّل">
       {ITEMS.map((it) => {
         const on = path === it.href || (it.href !== '/home' && path.startsWith(`${it.href}/`));
         return (

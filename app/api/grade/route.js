@@ -5,6 +5,7 @@ import { requireJSON, unavailableBody } from '@/lib/ai/guard';
 import { gradePrompt } from '@/lib/ai/prompts';
 import { checkRateLimit, refundRateLimit } from '@/lib/rate-limit';
 import { paperInputs, normalizeGrade, MAX_PAPERS, MAX_BYTES } from '@/lib/grading';
+import { maskStudentName, maskFileName } from '@/lib/grading/mask';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -82,11 +83,16 @@ async function handle(request, box) {
       let data;
       let warning = null;
       try {
+        // الاسم ما يوصلش للموديل: بنشيله من اسم الملف ومن نص الورقة،
+        // والمعلم لسه شايف الاسم الحقيقي في النتيجة.
+        const safeName = maskFileName(name);
+        const masked = maskStudentName(inputs.text || '');
+        const studentText = masked.text || inputs.text || '';
         const r = await requireJSON({
           kind: 'grade',
-          prompt: gradePrompt({ answerKey, studentText: inputs.text, fileName: name }),
+          prompt: gradePrompt({ answerKey, studentText, fileName: safeName }),
           images: inputs.images,
-          params: { file: name },
+          params: { file: safeName },
         });
         data = r.data;
         warning = r.warning || null;

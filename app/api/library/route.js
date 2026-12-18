@@ -1,91 +1,62 @@
 import { NextResponse } from 'next/server';
-import { createClient, getCurrentUser } from '@/lib/supabase/server';
-import { canCopy, kindName, previewLines } from '@/lib/library';
+import { createClient } from '@/lib/supabase/server';
+import { cardOf, LIBRARY_KINDS, KIND_AR } from '@/lib/library/items';
 
 export const runtime = 'nodejs';
+export const maxDuration = 30;
 
-const COLS = 'id, curriculum_id, lesson_key, lesson_title, kind, status, title, payload, sources';
+// ===========================================================
+// مكتبة المعلمين: بحث وفلترة
+// GET /api/library?q=&subject=&grade=&kind=&gameType=&sort=new|popular&page=1&limit=24
+// بتشتغل من غير تسجيل (anon) — المنشور بس هو اللي بيظهر.
+// ===========================================================
 
-async function loadItem(supabase, id) {
-  const { data } = await supabase.from('prebuild_items').select(COLS).eq('id', id).maybeSingle();
-  return data || null;
-}
+const str = (v) => {
+  const s = String(v ?? '').trim();
+  return s ? s.slice(0, 120) : null;
+};
 
-// معاينة قصيرة: بنبعت أول سطور بس، مش المخرج كله
 export async function GET(request) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
+  const { searchParams } = new URL(request.url);
+  const kind = str(searchParams.get('kind'));
+  const sort = searchParams.get('sort') === 'popular' ? 'popular' : 'new';
+  const page = Math.max(1, Math.min(200, Number(searchParams.get('page')) || 1));
+  const limit = Math.max(1, Math.min(60, Number(searchParams.get('limit')) || 24));
 
-  const id = new URL(request.url).searchParams.get('item');
-  if (!id) return NextResponse.json({ error: 'مفيش مخرج محدد.' }, { status: 400 });
+  if (kind && !LIBRARY_KINDS.includes(kind)) {
+    return NextResponse.json({ error: 'نوع العمل مش معروف.', kinds: KIND_AR }, { status: 400 });
+  }
 
   const supabase = await createClient();
-  const item = await loadItem(supabase, id);
-  if (!item) return NextResponse.json({ error: 'المخرج ده مش موجود في المكتبة.' }, { status: 404 });
-
-  return NextResponse.json({
-    id: item.id,
-    kind: item.kind,
-    kindAr: kindName(item.kind),
-    title: item.title || item.lesson_title || '',
-    preview: previewLines(item.kind, item.payload || {}),
+  const { data, error } = await supabase.rpc('library_search', {
+    p_query: str(searchParams.get('q')),
+    p_subject: str(searchParams.get('subject')),
+    p_grade: str(searchParams.get('grade')),
+    p_kind: kind,
+    p_game_type: str(searchParams.get('gameType')),
+    p_sort: sort,
+    p_limit: limit,
+    p_offset: (page - 1) * limit,
   });
-}
 
-// النسخ لشغلي: قراءة من المخزون وكتابة صف في أعماله — مفيش أي توليد ولا حصة
-export async function POST(request) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: 'مش مسجل دخول' }, { status: 401 });
-
-  let body = {};
-  try { body = await request.json(); } catch { return NextResponse.json({ error: 'طلب غير صالح' }, { status: 400 }); }
-  const id = String(body.itemId || '').trim();
-  if (!id) return NextResponse.json({ error: 'مفيش مخرج محدد.' }, { status: 400 });
-
-  const supabase = await createClient();
-  const item = await loadItem(supabase, id);
-  if (!item || item.status !== 'ready') {
-    return NextResponse.json({ error: 'المخرج ده مش جاهز في المكتبة.' }, { status: 404 });
-  }
-  if (!canCopy(item.kind)) {
-    return NextResponse.json({ error: 'النوع ده مش بيتحفظ في أعمالك. جرّب خطة درس أو امتحان أو لعبة أو ورقة عمل.' }, { status: 400 });
-  }
-
-  let subject = null;
-  let grade = null;
-  if (item.curriculum_id) {
-    const { data: cur } = await supabase
-      .from('curricula')
-      .select('subject, grade')
-      .eq('id', item.curriculum_id)
-      .maybeSingle();
-    subject = cur?.subject || null;
-    grade = cur?.grade || null;
-  }
-
-  const title = String(item.title || item.lesson_title || '').trim() || kindName(item.kind);
-  const row = {
-    user_id: user.id,
-    kind: item.kind,
-    title,
-    subject,
-    grade,
-    curriculum_id: item.curriculum_id || null,
-    inputs: { lesson: item.lesson_title || title, fromLibrary: item.id },
-    output: item.payload || {},
-    sources: item.sources || [],
-    model: 'library',
-  };
-
-  let { data: saved, error } = await supabase.from('generations').insert(row).select('id').single();
-  if (error && /warning/i.test(error.message)) {
-    const { warning: _w, ...legacy } = row;
-    ({ data: saved, error } = await supabase.from('generations').insert(legacy).select('id').single());
-  }
   if (error) {
-    console.error('[afaq] library copy:', error.message);
-    return NextResponse.json({ error: 'ماقدرتش أحفظ النسخة في أعمالك. جرّب تاني.' }, { status: 500 });
+    const missing = /function|does not exist|schema cache/i.test(error.message || '');
+    return NextResponse.json({
+      error: missing
+        ? 'مكتبة المعلمين لسه مش متجهزة. شغّل ملف supabase/migrations/2026-12-18_afaq_v113_backend.sql مرة واحدة في Supabase SQL Editor، وبعدها الصفحة هتشتغل.'
+        : `ماحصلش تحميل المكتبة: ${error.message}`,
+      items: [],
+      total: 0,
+    }, { status: missing ? 503 : 500 });
   }
 
-  return NextResponse.json({ id: saved?.id || null, title, kind: item.kind, kindAr: kindName(item.kind), free: true });
+  const items = (data?.items || []).map(cardOf);
+  return NextResponse.json({
+    items,
+    total: Number(data?.total) || 0,
+    page,
+    limit,
+    hasMore: page * limit < (Number(data?.total) || 0),
+    kinds: KIND_AR,
+  });
 }

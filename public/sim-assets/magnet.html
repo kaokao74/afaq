@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المغناطيسية — محاكاة تفاعلية</title>
+<style>
+:root{
+    --ink:#2b2340; --ink2:#544a70; --muted:#8a81a2;
+    --purple:#6c4bd1; --purple-d:#5334b6; --pink:#e2699f;
+    --line:#e8e1f6; --card:#ffffff; --bg:#f6f2fc;
+    --radius:18px;
+    --shadow:0 10px 28px rgba(74,50,140,.10), 0 2px 6px rgba(74,50,140,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Kufi Arabic", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 88% -12%, #fbe0ee 0%, rgba(251,224,238,0) 62%),
+      radial-gradient(900px 480px at 2% -6%, #e7dffc 0%, rgba(231,223,252,0) 58%),
+      var(--bg);
+    min-height:100vh; -webkit-text-size-adjust:100%; line-height:1.55;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 20px 34px}
+  @media (min-width:1560px){
+    .wrap{max-width:1500px;padding:28px 26px 42px}
+    .grid{grid-template-columns:minmax(0,1fr) 420px;gap:24px}
+    h1{font-size:38px} .sub{font-size:18px}
+    .now-title{font-size:26px} .now-desc{font-size:19px} .now-step{font-size:14px}
+    .btn{font-size:19px}
+    .ctrl-label{font-size:17px} .ctrl-val{font-size:14px}
+    .meter .v{font-size:27px} .side h2{font-size:17px} .hint{font-size:14px}
+    .whatif .q{font-size:19px} .whatif .a{font-size:16px}
+    footer.note{font-size:14px}
+  }
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--purple) 0%, #8a63e0 48%, var(--pink) 100%);
+    box-shadow:0 8px 18px rgba(108,75,209,.28);display:grid;place-items:center}
+  .logo svg{display:block}
+  .titles{flex:1 1 260px;min-width:0}
+  h1{margin:0;font-size:clamp(21px,2.2vw,31px);font-weight:800;letter-spacing:-.2px;line-height:1.25}
+  .sub{margin:2px 0 0;color:var(--ink2);font-size:clamp(13px,1.15vw,16px)}
+  .badge{background:#fff;border:1px solid var(--line);color:var(--purple-d);
+    border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;
+    box-shadow:0 2px 8px rgba(74,50,140,.06);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:start}
+  @media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .scene-card{padding:10px;overflow:hidden}
+  canvas{display:block;width:100%;aspect-ratio:1000 / 560;height:auto;border-radius:12px}
+
+  .now{margin-top:10px;padding:14px 16px;border-radius:14px;
+    background:linear-gradient(180deg,#faf7ff 0%,#fdf4f9 100%);border:1px solid var(--line)}
+  .now-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .now-title{margin:0;font-size:clamp(17px,1.7vw,23px);font-weight:800;color:var(--purple-d)}
+  .now-step{font-size:12.5px;color:var(--muted);font-weight:700}
+  .now-desc{margin:6px 0 0;font-size:clamp(14px,1.25vw,17px);color:var(--ink2)}
+  .prog{height:7px;border-radius:99px;background:#ece5fb;margin-top:11px;overflow:hidden;display:flex;justify-content:flex-start}
+  .prog i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(270deg,var(--pink),var(--purple));transition:width .12s linear;flex:0 0 auto}
+
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  button{font-family:inherit}
+  .btn{border:0;border-radius:14px;padding:14px 24px;font-size:clamp(15px,1.3vw,18px);font-weight:800;
+    cursor:pointer;transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    display:inline-flex;align-items:center;gap:9px}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:focus-visible{outline:3px solid #b9a4f3;outline-offset:2px}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--purple) 0%, #8558dc 50%, var(--pink) 100%);
+    box-shadow:0 10px 22px rgba(108,75,209,.28)}
+  .btn-ghost{background:#fff;color:var(--purple-d);border:1.5px solid #dcd1f6}
+  .btn-ghost:hover{background:#f8f4ff}
+  .btn-soft{background:#fff0f7;color:#a83a70;border:1.5px solid #f6cfe1}
+
+  .side{display:flex;flex-direction:column;gap:14px}
+  .pad{padding:15px 16px}
+  .side h2{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--purple-d);display:flex;align-items:center;gap:8px}
+  .side h2 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .hint{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .frac-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:7px 10px;border-radius:11px}
+  .frac-head.a{background:#f1ecff;color:#4b31a0}
+  .frac-head.b{background:#fdeaf3;color:#a83a70}
+  .frac-head b{font-size:14px;font-weight:800}
+  .frac-head span{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+  .ctrl{margin-top:8px}
+  .ctrl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+  .ctrl-label{font-size:13.5px;font-weight:800;color:var(--ink)}
+  .ctrl-val{font-size:12px;font-weight:800;color:#fff;padding:2px 10px;border-radius:999px;
+    background:linear-gradient(135deg,var(--purple),var(--pink));white-space:nowrap;min-width:28px;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#fff;border:4px solid var(--purple);margin-top:-7px;box-shadow:0 2px 6px rgba(83,52,182,.25)}
+  input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--purple)}
+
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  .meter{background:#fbf9ff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+  .meter .k{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.3}
+  .meter .v{font-size:clamp(18px,1.8vw,23px);font-weight:800;color:var(--purple-d);line-height:1.2;font-variant-numeric:tabular-nums}
+  .meter .v small{font-size:11.5px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+  .meter.wide{grid-column:1 / -1}
+  .meter .msub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
+
+  .whatif{display:none;border:1.5px solid #f3cfe2;background:linear-gradient(180deg,#fff7fb,#fff)}
+  .whatif.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .whatif .q{margin:9px 0 0;font-size:clamp(15px,1.35vw,17px);font-weight:800;color:#a83a70;line-height:1.45}
+  .whatif .a{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#f7f2ff;border:1px solid #e6dcfb;
+    font-size:14px;color:var(--ink2);line-height:1.6;display:none}
+  .whatif .a.show{display:block;animation:pop .3s ease}
+  .whatif .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .whatif .btn{padding:10px 16px;font-size:14px;border-radius:11px}
+  footer.note{margin-top:16px;text-align:center;color:var(--muted);font-size:12.5px}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.001s !important} }
+
+  /* ===== shared vocabulary for every simulation ===== */
+  .chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .chip{flex:1 1 0;min-width:104px;background:#fbf9ff;border:1.5px solid var(--line);border-radius:13px;
+    padding:9px 10px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--ink2);
+    transition:box-shadow .2s,transform .2s,background .2s,border-color .2s,color .2s}
+  .chip b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+    background:#ece5fb;color:var(--purple-d);flex:0 0 auto}
+  .chip.on{background:linear-gradient(135deg,#f3ecff,#fff0f7);border-color:#c9b6f7;color:var(--purple-d);
+    box-shadow:0 6px 16px rgba(108,75,209,.16);transform:translateY(-1px)}
+  .chip.on b{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff}
+  .chip.done{border-color:#b9e5d4;background:#f2fbf7;color:#227a5c}
+  .chip.done b{background:#2f9e7a;color:#fff}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted);font-weight:700}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:middle}
+  .tagline{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .tag{background:#f7f2ff;border:1px solid #e6dcfb;border-radius:9px;padding:4px 9px;font-size:12px;
+    font-weight:800;color:var(--purple-d)}
+  .tag.warn{background:#fff5ec;border-color:#f8ddc2;color:#a05a1c}
+  .tag.bad{background:#fff0f0;border-color:#f8cfcf;color:#a83a3a}
+  .tag.ok{background:#f0fbf6;border-color:#c8ebdb;color:#227a5c}
+  .seg{display:flex;gap:6px;background:#f4effc;border-radius:12px;padding:4px;margin-top:10px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-family:inherit;
+    font-size:13px;font-weight:800;color:var(--ink2);cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+  .seg button.on{background:#fff;color:var(--purple-d);box-shadow:0 2px 8px rgba(74,50,140,.14)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 7v9a5 5 0 0 0 10 0V7"/><path d="M11 7h5v9"/><path d="M21 7h-5"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>المغناطيسية</h1>
+      <p class="sub">علوم — الصف الرابع والخامس الابتدائي</p>
+    </div>
+    <span class="badge">تعمل بدون إنترنت</span>
+  </header>
+
+  <div class="grid">
+<section>
+      <div class="card scene-card">
+        <canvas id="scene" width="2000" height="1120" role="img"
+          aria-label="مغناطيس بجذبه لمشابك ورق على مسافات مختلفة"></canvas>
+
+        <div class="now">
+          <div class="now-head">
+            <h2 class="now-title" id="nowTitle">المشبك بيتجذب</h2>
+            <span class="now-step" id="nowStep">على مسافة ٢ سم — قوة ١٠</span>
+          </div>
+          <p class="now-desc" id="nowDesc">قوة الجذب بتقل بسرعة مع المسافة: كل ما تبعد، القوة بتضعف أسرع.</p>
+          <div class="prog"><i class="prog-i" id="progBar"></i></div>
+        </div>
+        <div class="tagline">
+          <span class="tag" id="tagForce">قوة قوية</span>
+          <span class="tag" id="tagCount">٥ مشابك في المجال</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="strongBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M11 3L5 11h4l-1 6 7-9h-4z"/></svg>
+          زوّد قوة المغناطيس
+        </button>
+        <button class="btn btn-ghost" id="farBtn" type="button">بعّد المشبك</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16.5 10a6.5 6.5 0 1 1-2.2-4.9"/><path d="M16.8 3.6v3.6h-3.6"/></svg>
+          ارجع للأصل
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card pad">
+        <h2><span class="dot"></span> المتغيّرات</h2>
+        <p class="hint">القوة بتقل مع المسافة، وبتزيد مع قوة المغناطيس.</p>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">قوة المغناطيس</span><span class="ctrl-val" id="sVal">×1</span></div>
+          <input type="range" id="s" min="1" max="4" step="1" value="1" aria-label="قوة المغناطيس">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">المسافة (سم)</span><span class="ctrl-val" id="dVal">2</span></div>
+          <input type="range" id="d" min="1" max="12" step="1" value="2" aria-label="المسافة بالسنتيمتر">
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2><span class="dot"></span> القياس</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="k">قوة الجذب على المشبك</div>
+            <div class="v"><span id="mForce">10.0</span><small>وحدة</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">مشابك في المجال</div>
+            <div class="v"><span id="mCount">5</span><small>مشبك</small></div>
+          </div>
+          <div class="meter wide">
+            <div class="k">مدى المجال المغناطيسي</div>
+            <div class="v" id="mRange">حتى ٥.٢ سم تقريبًا</div>
+            <div class="msub" id="mNote">القوة بتقل مع مربّع المسافة</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad whatif" id="whatif">
+        <h2><span class="dot"></span> سؤال «ماذا لو؟»</h2>
+        <p class="q" id="whatifQ"></p>
+        <div class="row">
+          <button class="btn btn-ghost" id="revealBtn" type="button">اكشف الإجابة</button>
+          <button class="btn btn-soft" id="nextQBtn" type="button" style="display:none">سؤال آخر ›</button>
+        </div>
+        <p class="a" id="whatifA"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="note">محاكاة تعليمية مبسّطة — قوة الجذب بتقل مع مربّع المسافة، وبتزيد مع قوة المغناطيس. الأرقام تقديرية للتوضيح.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var W=1000,H=560,PX=40;
+var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+var MX=150, MY=290, MW=160, MH=76;
+
+var S={ s:1, d:2, t:0, changes:0, qi:0, reveal:false };
+var THRESH=1.5;
+
+var WHATIFS=[
+ { q:'ماذا لو بعّدنا المشبك للضعف؟',
+   a:'القوة بتبقى الربع! لو المسافة اتضاعفت من ٢ لـ٤ سم، القوة بتنزل من ١٠ لـ٢.٥. عشان كده المغناطيس بيجذب بقوة وهو قريب بس.' },
+ { q:'ماذا لو حطينا ورقة أو كرتون بين المغناطيس والمشبك؟',
+   a:'لسه بيجذبه! المجال المغناطيسي بيعدّي الورق والكرتون والخشب والبلاستيك. اللي بيحجب المجال هو الحديد نفسه (بيوصّله وبيوزّعه).' },
+ { q:'ليه المشبك نفسه بيبقى مغناطيس؟',
+   a:'لما يقرب من المغناطيس، بيتحوّل لمغناطيس مؤقت وبيجذب مشابك تانية. ولو بعدناه، بيرجع عادي — ده اسمه المغناطيس المؤقت.' },
+ { q:'إيه اللي بيحصل عند القطبين؟',
+   a:'أقوى جذب بيكون عند القطبين (شمال وجنوب)، والوسط أضعف. والقطبين المختلفين بيتجاذبوا، والمتشابهين بيتنافروا.' }
+];
+
+function force(d){ return S.s*40/(d*d); }
+function inField(d){ return force(d)>=THRESH; }
+function clipCount(){ var n=0; for(var i=1;i<=8;i++) if(inField(i)) n++; return n; }
+function range(){ return Math.sqrt(S.s*40/THRESH); }
+
+function roundRect(c,x,y,w,h,r){
+  var rr=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);
+  c.beginPath(); c.moveTo(x+rr,y); c.lineTo(x+w-rr,y); c.quadraticCurveTo(x+w,y,x+w,y+rr);
+  c.lineTo(x+w,y+h-rr); c.quadraticCurveTo(x+w,y+h,x+w-rr,y+h); c.lineTo(x+rr,y+h);
+  c.quadraticCurveTo(x,y+h,x,y+h-rr); c.lineTo(x,y+rr); c.quadraticCurveTo(x,y,x+rr,y); c.closePath();
+}
+function pill(text,x,y,alpha,fill,stroke){
+  if(alpha<=0.02) return;
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.font='700 20px system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif';
+  var w=ctx.measureText(text).width, pw=w+26, ph=32;
+  var px=Math.max(8,Math.min(W-pw-8,x-pw/2)), py=Math.max(8,Math.min(H-ph-8,y-ph/2));
+  ctx.fillStyle=fill||'rgba(255,255,255,.95)'; roundRect(ctx,px,py,pw,ph,11); ctx.fill();
+  ctx.strokeStyle=stroke||'rgba(108,75,209,.28)'; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle='#5334b6'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(text,px+pw/2,py+ph/2+1); ctx.restore();
+}
+function drawBg(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#fbf9ff'); g.addColorStop(1,'#f6f1fd');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+}
+function drawField(){
+  var n=6;
+  for(var i=0;i<n;i++){
+    var r=70+i*46;
+    ctx.beginPath(); ctx.ellipse(MX+MW/2, MY+MH/2, MW/2+r, MH/2+r*0.72, 0, 0, Math.PI*2);
+    ctx.strokeStyle='rgba(108,75,209,'+(0.30-i*0.04)+')'; ctx.lineWidth=2.5; ctx.stroke();
+  }
+}
+function drawMagnet(){
+  ctx.save();
+  ctx.shadowColor='rgba(74,50,140,.18)'; ctx.shadowBlur=18; ctx.shadowOffsetY=8;
+  roundRect(ctx,MX,MY,MW/2,MH,10); ctx.fillStyle='#e2699f'; ctx.fill();
+  roundRect(ctx,MX+MW/2,MY,MW/2,MH,10); ctx.fillStyle='#6c4bd1'; ctx.fill();
+  ctx.restore();
+  roundRect(ctx,MX,MY,MW,MH,10); ctx.strokeStyle='rgba(83,52,182,.35)'; ctx.lineWidth=2.5; ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.font='800 30px system-ui, Tahoma, Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('N', MX+MW*0.27, MY+MH/2+1);
+  ctx.fillText('S', MX+MW*0.73, MY+MH/2+1);
+  ctx.restore();
+  pill('مغناطيس ×'+S.s, MX+MW/2, MY-34, 1);
+}
+function drawClip(x,y,strong){
+  ctx.save();
+  ctx.strokeStyle= strong? '#2f9e7a':'#8a81a2'; ctx.lineWidth=4; ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.beginPath(); ctx.moveTo(x-9,y-18); ctx.lineTo(x-9,y+10);
+  ctx.arc(x,y+10,9,Math.PI,0,true);
+  ctx.lineTo(x+9,y-18); ctx.stroke();
+  if(strong){ ctx.strokeStyle='rgba(47,158,122,.28)'; ctx.lineWidth=10; ctx.stroke(); }
+  ctx.restore();
+}
+function drawClips(){
+  for(var i=1;i<=8;i++){
+    var x=MX+MW+22+i*PX, y=MY+MH/2;
+    var on=inField(i);
+    drawClip(x,y,on);
+    if(i===S.d){
+      ctx.save(); ctx.beginPath(); ctx.arc(x,y-2,26,0,Math.PI*2);
+      ctx.strokeStyle='rgba(226,105,159,.85)'; ctx.lineWidth=3; ctx.setLineDash([6,5]); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  // خط المسافة للمشبك المختار
+  var tx=MX+MW+22+S.d*PX;
+  ctx.save(); ctx.strokeStyle='rgba(226,105,159,.6)'; ctx.lineWidth=2; ctx.setLineDash([5,4]);
+  ctx.beginPath(); ctx.moveTo(MX+MW,tx); ctx.lineTo(MX+MW,MY+MH+56);
+  ctx.lineTo(tx,MY+MH+56); ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+  pill(S.d+' سم', (MX+MW+tx)/2, MY+MH+80, 1, 'rgba(255,247,251,.97)', 'rgba(226,105,159,.45)');
+}
+
+function render(){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawBg(); drawField(); drawMagnet(); drawClips();
+}
+
+var el={};
+['s','d','sVal','dVal','mForce','mCount','mRange','mNote','nowTitle','nowStep','nowDesc','progBar',
+ 'tagForce','tagCount','strongBtn','farBtn','resetBtn','whatif','whatifQ','whatifA','revealBtn','nextQBtn'].forEach(function(id){ el[id]=document.getElementById(id); });
+var lastTxt={};
+function setText(n,t){ if(!n) return; if(lastTxt[n.id]===t) return; lastTxt[n.id]=t; n.textContent=t; }
+
+function syncUI(){
+  var f=force(S.d), on=inField(S.d), c=clipCount(), r=range();
+  setText(el.sVal, '×'+S.s);
+  setText(el.dVal, String(S.d));
+  setText(el.mForce, f.toFixed(1));
+  setText(el.mCount, String(c));
+  setText(el.mRange, 'حتى '+r.toFixed(1)+' سم تقريبًا');
+  setText(el.nowTitle, on?'المشبك بيتجذب':'المشبك مش بيتأثر');
+  setText(el.nowStep, 'على مسافة '+S.d+' سم — قوة '+f.toFixed(1));
+  setText(el.nowDesc, on
+    ? 'المجال المغناطيسي عند '+S.d+' سم لسه قوي كفاية (قوة '+f.toFixed(1)+')، فالمشبك بيتجذب ناحية المغناطيس.'
+    : 'على '+S.d+' سم القوة بقت '+f.toFixed(1)+' بس — أقل من اللازم، فالمشبك مش بيتأثر.');
+  setText(el.tagForce, f>=8?'قوة قوية':(f>=3?'قوة متوسطة':(f>=THRESH?'قوة ضعيفة':'مفيش تأثير')));
+  setText(el.tagCount, c+' مشابك في المجال');
+  setText(el.mNote, 'القوة عند '+S.d+' سم = '+(S.s*40)+' ÷ ('+S.d+'×'+S.d+') = '+f.toFixed(1));
+  el.progBar.style.width = Math.round(Math.min(1,f/16)*100)+'%';
+}
+
+function noteChange(){ S.changes++; if(S.changes>=2 && !el.whatif.classList.contains('show')) el.whatif.classList.add('show'); }
+function renderWhatIf(){
+  var q=WHATIFS[S.qi];
+  setText(el.whatifQ,q.q);
+  el.whatifA.textContent=q.a;
+  el.whatifA.classList.remove('show');
+  el.revealBtn.textContent='اكشف الإجابة';
+  el.nextQBtn.style.display='none';
+  S.reveal=false;
+}
+
+el.s.addEventListener('input',function(){ S.s=+this.value; noteChange(); syncUI(); render(); });
+el.d.addEventListener('input',function(){ S.d=+this.value; noteChange(); syncUI(); render(); });
+el.strongBtn.addEventListener('click',function(){ S.s=Math.min(4,S.s+1); el.s.value=String(S.s); noteChange(); syncUI(); render(); });
+el.farBtn.addEventListener('click',function(){ S.d=Math.min(12,S.d+2); el.d.value=String(S.d); noteChange(); syncUI(); render(); });
+el.resetBtn.addEventListener('click',function(){
+  S.s=1;S.d=2;S.changes=0;S.qi=0; el.s.value='1'; el.d.value='2';
+  el.whatif.classList.remove('show'); renderWhatIf(); syncUI(); render();
+});
+el.revealBtn.addEventListener('click',function(){
+  S.reveal=!S.reveal;
+  el.whatifA.classList.toggle('show',S.reveal);
+  el.revealBtn.textContent=S.reveal?'اخفي الإجابة':'اكشف الإجابة';
+  el.nextQBtn.style.display=S.reveal?'inline-flex':'none';
+});
+el.nextQBtn.addEventListener('click',function(){ S.qi=(S.qi+1)%WHATIFS.length; renderWhatIf(); });
+
+var last=performance.now();
+function frame(now){
+  var dt=(now-last)/1000; last=now;
+  if(!(dt>0)) dt=0; S.t+=Math.min(dt,0.05);
+  render(); requestAnimationFrame(frame);
+}
+
+window.MAGNET={
+  state:S,
+  set:function(o){ if(o.s!==undefined){ S.s=o.s; el.s.value=String(o.s); }
+    if(o.d!==undefined){ S.d=o.d; el.d.value=String(o.d); } syncUI(); render(); return this.snapshot(); },
+  snapshot:function(){ return { s:S.s, d:S.d, force:Math.round(force(S.d)*100)/100, inField:inField(S.d),
+    clips:clipCount(), range:Math.round(range()*100)/100,
+    ui:{ title:el.nowTitle.textContent, force:el.mForce.textContent, count:el.mCount.textContent,
+         range:el.mRange.textContent, tag:el.tagForce.textContent, whatifShown:el.whatif.classList.contains('show') } }; }
+};
+
+syncUI(); renderWhatIf(); render();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

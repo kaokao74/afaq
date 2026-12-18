@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الكسور: المقارنة والتكافؤ — محاكاة تفاعلية</title>
+<style>
+  :root{
+    --ink:#2b2340; --ink2:#544a70; --muted:#8a81a2;
+    --purple:#6c4bd1; --purple-d:#5334b6; --pink:#e2699f;
+    --line:#e8e1f6; --card:#ffffff; --bg:#f6f2fc;
+    --radius:18px;
+    --shadow:0 10px 28px rgba(74,50,140,.10), 0 2px 6px rgba(74,50,140,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Kufi Arabic", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 88% -12%, #fbe0ee 0%, rgba(251,224,238,0) 62%),
+      radial-gradient(900px 480px at 2% -6%, #e7dffc 0%, rgba(231,223,252,0) 58%),
+      var(--bg);
+    min-height:100vh; -webkit-text-size-adjust:100%; line-height:1.55;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 20px 34px}
+  @media (min-width:1560px){
+    .wrap{max-width:1500px;padding:28px 26px 42px}
+    .grid{grid-template-columns:minmax(0,1fr) 420px;gap:24px}
+    h1{font-size:38px} .sub{font-size:18px}
+    .now-title{font-size:26px} .now-desc{font-size:19px} .now-step{font-size:14px}
+    .btn{font-size:19px}
+    .ctrl-label{font-size:17px} .ctrl-val{font-size:14px}
+    .meter .v{font-size:27px} .side h2{font-size:17px} .hint{font-size:14px}
+    .whatif .q{font-size:19px} .whatif .a{font-size:16px}
+    footer.note{font-size:14px}
+  }
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--purple) 0%, #8a63e0 48%, var(--pink) 100%);
+    box-shadow:0 8px 18px rgba(108,75,209,.28);display:grid;place-items:center}
+  .logo svg{display:block}
+  .titles{flex:1 1 260px;min-width:0}
+  h1{margin:0;font-size:clamp(21px,2.2vw,31px);font-weight:800;letter-spacing:-.2px;line-height:1.25}
+  .sub{margin:2px 0 0;color:var(--ink2);font-size:clamp(13px,1.15vw,16px)}
+  .badge{background:#fff;border:1px solid var(--line);color:var(--purple-d);
+    border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;
+    box-shadow:0 2px 8px rgba(74,50,140,.06);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:start}
+  @media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .scene-card{padding:10px;overflow:hidden}
+  canvas{display:block;width:100%;aspect-ratio:1000 / 560;height:auto;border-radius:12px}
+
+  .now{margin-top:10px;padding:14px 16px;border-radius:14px;
+    background:linear-gradient(180deg,#faf7ff 0%,#fdf4f9 100%);border:1px solid var(--line)}
+  .now-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .now-title{margin:0;font-size:clamp(17px,1.7vw,23px);font-weight:800;color:var(--purple-d)}
+  .now-step{font-size:12.5px;color:var(--muted);font-weight:700}
+  .now-desc{margin:6px 0 0;font-size:clamp(14px,1.25vw,17px);color:var(--ink2)}
+  .prog{height:7px;border-radius:99px;background:#ece5fb;margin-top:11px;overflow:hidden;display:flex;justify-content:flex-start}
+  .prog i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(270deg,var(--pink),var(--purple));transition:width .12s linear;flex:0 0 auto}
+
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  button{font-family:inherit}
+  .btn{border:0;border-radius:14px;padding:14px 24px;font-size:clamp(15px,1.3vw,18px);font-weight:800;
+    cursor:pointer;transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    display:inline-flex;align-items:center;gap:9px}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:focus-visible{outline:3px solid #b9a4f3;outline-offset:2px}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--purple) 0%, #8558dc 50%, var(--pink) 100%);
+    box-shadow:0 10px 22px rgba(108,75,209,.28)}
+  .btn-ghost{background:#fff;color:var(--purple-d);border:1.5px solid #dcd1f6}
+  .btn-ghost:hover{background:#f8f4ff}
+  .btn-soft{background:#fff0f7;color:#a83a70;border:1.5px solid #f6cfe1}
+
+  .side{display:flex;flex-direction:column;gap:14px}
+  .pad{padding:15px 16px}
+  .side h2{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--purple-d);display:flex;align-items:center;gap:8px}
+  .side h2 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .hint{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .frac-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:7px 10px;border-radius:11px}
+  .frac-head.a{background:#f1ecff;color:#4b31a0}
+  .frac-head.b{background:#fdeaf3;color:#a83a70}
+  .frac-head b{font-size:14px;font-weight:800}
+  .frac-head span{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+  .ctrl{margin-top:8px}
+  .ctrl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+  .ctrl-label{font-size:13.5px;font-weight:800;color:var(--ink)}
+  .ctrl-val{font-size:12px;font-weight:800;color:#fff;padding:2px 10px;border-radius:999px;
+    background:linear-gradient(135deg,var(--purple),var(--pink));white-space:nowrap;min-width:28px;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#fff;border:4px solid var(--purple);margin-top:-7px;box-shadow:0 2px 6px rgba(83,52,182,.25)}
+  input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--purple)}
+
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  .meter{background:#fbf9ff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+  .meter .k{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.3}
+  .meter .v{font-size:clamp(18px,1.8vw,23px);font-weight:800;color:var(--purple-d);line-height:1.2;font-variant-numeric:tabular-nums}
+  .meter .v small{font-size:11.5px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+  .meter.wide{grid-column:1 / -1}
+  .meter .msub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
+
+  .whatif{display:none;border:1.5px solid #f3cfe2;background:linear-gradient(180deg,#fff7fb,#fff)}
+  .whatif.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .whatif .q{margin:9px 0 0;font-size:clamp(15px,1.35vw,17px);font-weight:800;color:#a83a70;line-height:1.45}
+  .whatif .a{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#f7f2ff;border:1px solid #e6dcfb;
+    font-size:14px;color:var(--ink2);line-height:1.6;display:none}
+  .whatif .a.show{display:block;animation:pop .3s ease}
+  .whatif .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .whatif .btn{padding:10px 16px;font-size:14px;border-radius:11px}
+  footer.note{margin-top:16px;text-align:center;color:var(--muted);font-size:12.5px}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.001s !important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+        <rect x="6" y="11" width="20" height="10" rx="2.4" stroke="#fff" stroke-width="2.4"/>
+        <path d="M16 11v10" stroke="#fff" stroke-width="2.4"/>
+        <path d="M16 11h10v10H16z" fill="#fff" fill-opacity=".85"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>الكسور: المقارنة والتكافؤ</h1>
+      <p class="sub">محاكاة تفاعلية — الرياضيات، الصف الثالث والرابع والخامس الابتدائي</p>
+    </div>
+    <span class="badge">تعمل بدون إنترنت</span>
+  </header>
+
+  <div class="grid">
+    <section>
+      <div class="card scene-card">
+        <canvas id="scene" width="2000" height="1120" role="img"
+          aria-label="شريطان يمثّلان كسرين، وبينهما علامة المقارنة"></canvas>
+
+        <div class="now">
+          <div class="now-head">
+            <h2 class="now-title" id="nowTitle">الكسران متساويان</h2>
+            <span class="now-step" id="nowStep">٣/٤ = ٦/٨</span>
+          </div>
+          <p class="now-desc" id="nowDesc">الشريطين متساويين في الطول الملوّن، يعني الكسرين متكافئين: نفس القيمة بأرقام مختلفة.</p>
+          <div class="prog"><i id="progBar"></i></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="doubleBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h6v6H3zM11 8h6v6h-6z"/></svg>
+          ضاعف الكسر التاني
+        </button>
+        <button class="btn btn-ghost" id="simplifyBtn" type="button">بسّط الكسر الأول</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16.5 10a6.5 6.5 0 1 1-2.2-4.9"/><path d="M16.8 3.6v3.6h-3.6"/></svg>
+          ارجع للأصل
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card pad">
+        <h2><span class="dot"></span> المتغيّرات</h2>
+        <p class="hint">غيّر البسط أو المقام وشوف الشريط والمقارنة بيتغيّروا.</p>
+
+        <div class="frac-head a"><b>الكسر الأول</b><span id="fA">3/4</span></div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">البسط</span><span class="ctrl-val" id="numAVal">3</span></div>
+          <input type="range" id="numA" min="0" max="12" step="1" value="3" aria-label="بسط الكسر الأول">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">المقام</span><span class="ctrl-val" id="denAVal">4</span></div>
+          <input type="range" id="denA" min="1" max="12" step="1" value="4" aria-label="مقام الكسر الأول">
+        </div>
+
+        <div class="frac-head b"><b>الكسر التاني</b><span id="fB">6/8</span></div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">البسط</span><span class="ctrl-val" id="numBVal">6</span></div>
+          <input type="range" id="numB" min="0" max="12" step="1" value="6" aria-label="بسط الكسر التاني">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">المقام</span><span class="ctrl-val" id="denBVal">8</span></div>
+          <input type="range" id="denB" min="1" max="12" step="1" value="8" aria-label="مقام الكسر التاني">
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2><span class="dot"></span> القياس</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="k">قيمة الكسر الأول</div>
+            <div class="v"><span id="valA">0.75</span></div>
+          </div>
+          <div class="meter">
+            <div class="k">قيمة الكسر التاني</div>
+            <div class="v"><span id="valB">0.75</span></div>
+          </div>
+          <div class="meter wide">
+            <div class="k">المقارنة</div>
+            <div class="v" id="mCmp">٣/٤ = ٦/٨</div>
+            <div class="msub" id="mNote">الكسرين متكافئين — نفس القيمة</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad whatif" id="whatif">
+        <h2><span class="dot"></span> سؤال «ماذا لو؟»</h2>
+        <p class="q" id="whatifQ"></p>
+        <div class="row">
+          <button class="btn btn-ghost" id="revealBtn" type="button">اكشف الإجابة</button>
+          <button class="btn btn-soft" id="nextQBtn" type="button" style="display:none">سؤال آخر ›</button>
+        </div>
+        <p class="a" id="whatifA"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="note">محاكاة تعليمية مبسّطة — الشريط بيتقسم لعدد أجزاء يساوي المقام، والملوّن منها يساوي البسط.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var W=1000,H=560;
+var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+
+var S={ a:3, b:4, c:6, d:8, time:0, changes:0, qi:0, reveal:false };
+
+var WHATIFS=[
+  { q:'ماذا لو ضربنا بسط ومقام ٣/٤ في ٢؟',
+    a:'يبقى ٦/٨ — والشريط الملوّن ما بيتغيّرش خالص. ضرب البسط والمقام في نفس الرقم بيعمل كسر مكافئ: أرقام مختلفة ونفس القيمة.' },
+  { q:'ماذا لو كبّرنا المقام والبسط ثابت؟',
+    a:'الكسر بيصغر! لأن نفس عدد الأجزاء الملوّنة بقى متقسم على أجزاء أصغر. ٢/٤ أكبر من ٢/٨، مع إن البسط واحد في الحالتين.' },
+  { q:'إمتى الكسران بيكونوا متكافئين؟',
+    a:'لما الضرب التقاطعي يساوي: بسط الأول × مقام التاني = بسط التاني × مقام الأول. في ٣/٤ و٦/٨: ٣×٨ = ٢٤ و٦×٤ = ٢٤، فمتكافئين.' },
+  { q:'ماذا لو كان المقام صفر؟',
+    a:'الكسر مايبقاش له معنى! مينفعش نقسّم حاجة على صفر جزء. عشان كده المقام لازم يكون أكبر من صفر دايمًا.' }
+];
+
+function gcd(x,y){ x=Math.abs(x); y=Math.abs(y); while(y){ var t=y; y=x%y; x=t; } return x||1; }
+function fmt(n){ return n; }
+function valA(){ return S.b? S.a/S.b : 0; }
+function valB(){ return S.d? S.c/S.d : 0; }
+function cmp(){ var x=valA(), y=valB(); if (Math.abs(x-y)<1e-9) return 0; return x>y?1:-1; }
+function crossL(){ return S.a*S.d; }
+function crossR(){ return S.c*S.b; }
+
+function roundRect(c,x,y,w,h,r){
+  var rr=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);
+  c.beginPath();
+  c.moveTo(x+rr,y); c.lineTo(x+w-rr,y); c.quadraticCurveTo(x+w,y,x+w,y+rr);
+  c.lineTo(x+w,y+h-rr); c.quadraticCurveTo(x+w,y+h,x+w-rr,y+h);
+  c.lineTo(x+rr,y+h); c.quadraticCurveTo(x,y+h,x,y+h-rr);
+  c.lineTo(x,y+rr); c.quadraticCurveTo(x,y,x+rr,y);
+  c.closePath();
+}
+function pill(text,x,y,alpha,fill,stroke){
+  if (alpha<=0.02) return;
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.font='700 20px system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif';
+  var w=ctx.measureText(text).width, pw=w+26, ph=32;
+  var px=Math.max(8,Math.min(W-pw-8,x-pw/2)), py=Math.max(8,Math.min(H-ph-8,y-ph/2));
+  ctx.fillStyle=fill||'rgba(255,255,255,.95)'; roundRect(ctx,px,py,pw,ph,11); ctx.fill();
+  ctx.strokeStyle=stroke||'rgba(108,75,209,.28)'; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle='#5334b6'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(text,px+pw/2,py+ph/2+1);
+  ctx.restore();
+}
+
+function drawBg(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#fbf9ff'); g.addColorStop(1,'#f6f1fd');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+}
+
+var BAR={x:130,w:740,h:96,yA:118,yB:318};
+
+function drawBar(y,num,den,c1,c2,label){
+  var segW=BAR.w/den;
+  // خلفية الشريط
+  ctx.save();
+  ctx.beginPath(); roundRect(ctx,BAR.x,y,BAR.w,BAR.h,16); ctx.clip();
+  ctx.fillStyle='#f3eefc'; ctx.fillRect(BAR.x,y,BAR.w,BAR.h);
+  for (var i=0;i<den;i++){
+    // RTL: أول جزء من اليمين
+    var x = BAR.x + BAR.w - (i+1)*segW;
+    if (i<num){
+      var g=ctx.createLinearGradient(x,y,x+segW,y+BAR.h);
+      g.addColorStop(0,c1); g.addColorStop(1,c2);
+      ctx.fillStyle=g;
+      ctx.fillRect(x,y,segW,BAR.h);
+    }
+    if (i>0){
+      ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.moveTo(x+segW,y+6); ctx.lineTo(x+segW,y+BAR.h-6); ctx.stroke();
+    }
+  }
+  ctx.restore();
+  ctx.strokeStyle='rgba(108,75,209,.35)'; ctx.lineWidth=3;
+  ctx.beginPath(); roundRect(ctx,BAR.x,y,BAR.w,BAR.h,16); ctx.stroke();
+  pill(label, BAR.x+BAR.w-60, y-24, 0.95);
+}
+
+function drawCompare(){
+  var c=cmp();
+  var sym = c>0?'>':(c<0?'<':'=');
+  var cx=500, cy=266;
+  var fill = c===0 ? 'rgba(47,158,122,.12)' : 'rgba(108,75,209,.10)';
+  var stroke = c===0 ? 'rgba(47,158,122,.55)' : 'rgba(108,75,209,.45)';
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx,cy,36,0,Math.PI*2);
+  ctx.fillStyle=fill; ctx.fill();
+  ctx.strokeStyle=stroke; ctx.lineWidth=3; ctx.stroke();
+  ctx.fillStyle = c===0 ? '#2f9e7a' : '#5334b6';
+  ctx.font='800 42px system-ui, Tahoma, Arial';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.direction='ltr';
+  ctx.fillText(sym,cx,cy+2);
+  ctx.restore();
+  return sym;
+}
+
+function drawCross(){
+  // معادلة الضرب التقاطعي
+  ctx.save();
+  ctx.font='700 19px system-ui, Tahoma, Arial'; ctx.fillStyle='#8a81a2'; ctx.textAlign='center';
+  ctx.direction='ltr';
+  ctx.fillText(S.a+' × '+S.d+' = '+crossL()+'      ,      '+S.c+' × '+S.b+' = '+crossR(), 500, 480);
+  ctx.restore();
+}
+
+function render(){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawBg();
+  drawBar(BAR.yA, S.a, S.b, '#8b6ce0', '#6c4bd1', 'الكسر الأول');
+  drawBar(BAR.yB, S.c, S.d, '#f58bb6', '#e2699f', 'الكسر التاني');
+  drawCompare();
+  drawCross();
+}
+
+var el={
+  numA:document.getElementById('numA'), denA:document.getElementById('denA'),
+  numB:document.getElementById('numB'), denB:document.getElementById('denB'),
+  numAVal:document.getElementById('numAVal'), denAVal:document.getElementById('denAVal'),
+  numBVal:document.getElementById('numBVal'), denBVal:document.getElementById('denBVal'),
+  fA:document.getElementById('fA'), fB:document.getElementById('fB'),
+  valA:document.getElementById('valA'), valB:document.getElementById('valB'),
+  mCmp:document.getElementById('mCmp'), mNote:document.getElementById('mNote'),
+  nowTitle:document.getElementById('nowTitle'), nowStep:document.getElementById('nowStep'),
+  nowDesc:document.getElementById('nowDesc'), progBar:document.getElementById('progBar'),
+  doubleBtn:document.getElementById('doubleBtn'), simplifyBtn:document.getElementById('simplifyBtn'),
+  resetBtn:document.getElementById('resetBtn'),
+  whatif:document.getElementById('whatif'), whatifQ:document.getElementById('whatifQ'),
+  whatifA:document.getElementById('whatifA'), revealBtn:document.getElementById('revealBtn'),
+  nextQBtn:document.getElementById('nextQBtn')
+};
+var lastTxt={};
+function setText(n,t){ if(!n) return; if(lastTxt[n.id]===t) return; lastTxt[n.id]=t; n.textContent=t; }
+
+function syncUI(){
+  // اقفل البسط على المقام
+  if (S.a>S.b){ S.a=S.b; el.numA.value=String(S.a); }
+  if (S.c>S.d){ S.c=S.d; el.numB.value=String(S.c); }
+  el.numA.max=String(S.b); el.numB.max=String(S.d);
+
+  setText(el.numAVal,String(S.a)); setText(el.denAVal,String(S.b));
+  setText(el.numBVal,String(S.c)); setText(el.denBVal,String(S.d));
+  setText(el.fA, S.a+'/'+S.b);
+  setText(el.fB, S.c+'/'+S.d);
+  setText(el.valA, (S.a/S.b).toFixed(2));
+  setText(el.valB, (S.c/S.d).toFixed(2));
+
+  var c=cmp();
+  var sym = c>0?'>':(c<0?'<':'=');
+  setText(el.mCmp, S.a+'/'+S.b+'  '+sym+'  '+S.c+'/'+S.d);
+
+  if (c===0){
+    var g=gcd(S.a,S.b), g2=gcd(S.c,S.d);
+    var same = (S.a/g===S.c/g2) && (S.b/g===S.d/g2);
+    setText(el.nowTitle,'الكسران متكافئان');
+    setText(el.nowStep, S.a+'/'+S.b+' = '+S.c+'/'+S.d);
+    setText(el.nowDesc, same
+      ? 'نفس الكسر بالظبط مكتوب بأرقام مختلفة — الشريطين متساويين في الطول الملوّن.'
+      : 'قيمتهم متساوية، يعني الكسرين متكافئين: الطول الملوّن في الشريطين واحد.');
+    setText(el.mNote,'متكافئان — الضرب التقاطعي '+crossL()+' = '+crossR());
+  } else if (c>0){
+    setText(el.nowTitle,'الكسر الأول أكبر');
+    setText(el.nowStep, S.a+'/'+S.b+' > '+S.c+'/'+S.d);
+    setText(el.nowDesc,'الشريط الأول ملوّن أكتر من التاني، فالكسر الأول أكبر. الضرب التقاطعي: '+crossL()+' > '+crossR()+'.');
+    setText(el.mNote,'الأول أكبر — '+crossL()+' > '+crossR());
+  } else {
+    setText(el.nowTitle,'الكسر التاني أكبر');
+    setText(el.nowStep, S.a+'/'+S.b+' < '+S.c+'/'+S.d);
+    setText(el.nowDesc,'الشريط التاني ملوّن أكتر من الأول، فالكسر التاني أكبر. الضرب التقاطعي: '+crossL()+' < '+crossR()+'.');
+    setText(el.mNote,'التاني أكبر — '+crossL()+' < '+crossR());
+  }
+  el.progBar.style.width = Math.round(Math.min(valA(),valB())/Math.max(valA(),valB(),1e-9)*100)+'%';
+}
+
+function noteChange(){ S.changes++; if(S.changes>=2 && !el.whatif.classList.contains('show')) el.whatif.classList.add('show'); }
+function renderWhatIf(){
+  var q=WHATIFS[S.qi];
+  setText(el.whatifQ,q.q);
+  el.whatifA.textContent=q.a;
+  el.whatifA.classList.remove('show');
+  el.revealBtn.textContent='اكشف الإجابة';
+  el.nextQBtn.style.display='none';
+  S.reveal=false;
+}
+
+el.numA.addEventListener('input',function(){ S.a=parseInt(this.value,10); noteChange(); syncUI(); render(); });
+el.denA.addEventListener('input',function(){ S.b=parseInt(this.value,10)||1; noteChange(); syncUI(); render(); });
+el.numB.addEventListener('input',function(){ S.c=parseInt(this.value,10); noteChange(); syncUI(); render(); });
+el.denB.addEventListener('input',function(){ S.d=parseInt(this.value,10)||1; noteChange(); syncUI(); render(); });
+
+el.doubleBtn.addEventListener('click',function(){
+  if (S.c*2<=12 && S.d*2<=12){ S.c*=2; S.d*=2; }
+  else if (S.a*2<=12 && S.b*2<=12){ S.a*=2; S.b*=2; }
+  el.numB.value=String(S.c); el.denB.value=String(S.d);
+  el.numA.value=String(S.a); el.denA.value=String(S.b);
+  noteChange(); syncUI(); render();
+});
+el.simplifyBtn.addEventListener('click',function(){
+  var g=gcd(S.a,S.b);
+  if (g>1){ S.a/=g; S.b/=g; el.numA.value=String(S.a); el.denA.value=String(S.b); }
+  noteChange(); syncUI(); render();
+});
+el.resetBtn.addEventListener('click',function(){
+  S.a=3;S.b=4;S.c=6;S.d=8;S.changes=0;S.qi=0;
+  el.numA.value='3'; el.denA.value='4'; el.numB.value='6'; el.denB.value='8';
+  el.whatif.classList.remove('show');
+  renderWhatIf(); syncUI(); render();
+});
+el.revealBtn.addEventListener('click',function(){
+  S.reveal=!S.reveal;
+  el.whatifA.classList.toggle('show',S.reveal);
+  el.revealBtn.textContent=S.reveal?'اخفي الإجابة':'اكشف الإجابة';
+  el.nextQBtn.style.display=S.reveal?'inline-flex':'none';
+});
+el.nextQBtn.addEventListener('click',function(){ S.qi=(S.qi+1)%WHATIFS.length; renderWhatIf(); });
+
+var last=performance.now();
+function frame(now){
+  var dt=(now-last)/1000; last=now;
+  if(!(dt>0)) dt=0; S.time+=Math.min(dt,0.05);
+  render();
+  requestAnimationFrame(frame);
+}
+
+window.FRAC={
+  state:S,
+  set:function(o){
+    if(o.a!==undefined) S.a=o.a; if(o.b!==undefined) S.b=o.b;
+    if(o.c!==undefined) S.c=o.c; if(o.d!==undefined) S.d=o.d;
+    el.numA.value=String(S.a); el.denA.value=String(S.b);
+    el.numB.value=String(S.c); el.denB.value=String(S.d);
+    syncUI(); render();
+    return this.snapshot();
+  },
+  snapshot:function(){
+    return { a:S.a,b:S.b,c:S.c,d:S.d, valA:valA(), valB:valB(), cmp:cmp(),
+      cross:[crossL(),crossR()],
+      ui:{ title:el.nowTitle.textContent, step:el.nowStep.textContent, cmp:el.mCmp.textContent,
+           note:el.mNote.textContent, valA:el.valA.textContent, valB:el.valB.textContent,
+           fA:el.fA.textContent, fB:el.fB.textContent,
+           whatifShown:el.whatif.classList.contains('show') } };
+  }
+};
+
+syncUI(); renderWhatIf(); render();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الصوت: الشدة والتردّد — محاكاة تفاعلية</title>
+<style>
+:root{
+    --ink:#2b2340; --ink2:#544a70; --muted:#8a81a2;
+    --purple:#6c4bd1; --purple-d:#5334b6; --pink:#e2699f;
+    --line:#e8e1f6; --card:#ffffff; --bg:#f6f2fc;
+    --radius:18px;
+    --shadow:0 10px 28px rgba(74,50,140,.10), 0 2px 6px rgba(74,50,140,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Kufi Arabic", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 88% -12%, #fbe0ee 0%, rgba(251,224,238,0) 62%),
+      radial-gradient(900px 480px at 2% -6%, #e7dffc 0%, rgba(231,223,252,0) 58%),
+      var(--bg);
+    min-height:100vh; -webkit-text-size-adjust:100%; line-height:1.55;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 20px 34px}
+  @media (min-width:1560px){
+    .wrap{max-width:1500px;padding:28px 26px 42px}
+    .grid{grid-template-columns:minmax(0,1fr) 420px;gap:24px}
+    h1{font-size:38px} .sub{font-size:18px}
+    .now-title{font-size:26px} .now-desc{font-size:19px} .now-step{font-size:14px}
+    .btn{font-size:19px}
+    .ctrl-label{font-size:17px} .ctrl-val{font-size:14px}
+    .meter .v{font-size:27px} .side h2{font-size:17px} .hint{font-size:14px}
+    .whatif .q{font-size:19px} .whatif .a{font-size:16px}
+    footer.note{font-size:14px}
+  }
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--purple) 0%, #8a63e0 48%, var(--pink) 100%);
+    box-shadow:0 8px 18px rgba(108,75,209,.28);display:grid;place-items:center}
+  .logo svg{display:block}
+  .titles{flex:1 1 260px;min-width:0}
+  h1{margin:0;font-size:clamp(21px,2.2vw,31px);font-weight:800;letter-spacing:-.2px;line-height:1.25}
+  .sub{margin:2px 0 0;color:var(--ink2);font-size:clamp(13px,1.15vw,16px)}
+  .badge{background:#fff;border:1px solid var(--line);color:var(--purple-d);
+    border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;
+    box-shadow:0 2px 8px rgba(74,50,140,.06);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:start}
+  @media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .scene-card{padding:10px;overflow:hidden}
+  canvas{display:block;width:100%;aspect-ratio:1000 / 560;height:auto;border-radius:12px}
+
+  .now{margin-top:10px;padding:14px 16px;border-radius:14px;
+    background:linear-gradient(180deg,#faf7ff 0%,#fdf4f9 100%);border:1px solid var(--line)}
+  .now-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .now-title{margin:0;font-size:clamp(17px,1.7vw,23px);font-weight:800;color:var(--purple-d)}
+  .now-step{font-size:12.5px;color:var(--muted);font-weight:700}
+  .now-desc{margin:6px 0 0;font-size:clamp(14px,1.25vw,17px);color:var(--ink2)}
+  .prog{height:7px;border-radius:99px;background:#ece5fb;margin-top:11px;overflow:hidden;display:flex;justify-content:flex-start}
+  .prog i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(270deg,var(--pink),var(--purple));transition:width .12s linear;flex:0 0 auto}
+
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  button{font-family:inherit}
+  .btn{border:0;border-radius:14px;padding:14px 24px;font-size:clamp(15px,1.3vw,18px);font-weight:800;
+    cursor:pointer;transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    display:inline-flex;align-items:center;gap:9px}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:focus-visible{outline:3px solid #b9a4f3;outline-offset:2px}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--purple) 0%, #8558dc 50%, var(--pink) 100%);
+    box-shadow:0 10px 22px rgba(108,75,209,.28)}
+  .btn-ghost{background:#fff;color:var(--purple-d);border:1.5px solid #dcd1f6}
+  .btn-ghost:hover{background:#f8f4ff}
+  .btn-soft{background:#fff0f7;color:#a83a70;border:1.5px solid #f6cfe1}
+
+  .side{display:flex;flex-direction:column;gap:14px}
+  .pad{padding:15px 16px}
+  .side h2{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--purple-d);display:flex;align-items:center;gap:8px}
+  .side h2 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .hint{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .frac-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:7px 10px;border-radius:11px}
+  .frac-head.a{background:#f1ecff;color:#4b31a0}
+  .frac-head.b{background:#fdeaf3;color:#a83a70}
+  .frac-head b{font-size:14px;font-weight:800}
+  .frac-head span{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+  .ctrl{margin-top:8px}
+  .ctrl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+  .ctrl-label{font-size:13.5px;font-weight:800;color:var(--ink)}
+  .ctrl-val{font-size:12px;font-weight:800;color:#fff;padding:2px 10px;border-radius:999px;
+    background:linear-gradient(135deg,var(--purple),var(--pink));white-space:nowrap;min-width:28px;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#fff;border:4px solid var(--purple);margin-top:-7px;box-shadow:0 2px 6px rgba(83,52,182,.25)}
+  input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--purple)}
+
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  .meter{background:#fbf9ff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+  .meter .k{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.3}
+  .meter .v{font-size:clamp(18px,1.8vw,23px);font-weight:800;color:var(--purple-d);line-height:1.2;font-variant-numeric:tabular-nums}
+  .meter .v small{font-size:11.5px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+  .meter.wide{grid-column:1 / -1}
+  .meter .msub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
+
+  .whatif{display:none;border:1.5px solid #f3cfe2;background:linear-gradient(180deg,#fff7fb,#fff)}
+  .whatif.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .whatif .q{margin:9px 0 0;font-size:clamp(15px,1.35vw,17px);font-weight:800;color:#a83a70;line-height:1.45}
+  .whatif .a{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#f7f2ff;border:1px solid #e6dcfb;
+    font-size:14px;color:var(--ink2);line-height:1.6;display:none}
+  .whatif .a.show{display:block;animation:pop .3s ease}
+  .whatif .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .whatif .btn{padding:10px 16px;font-size:14px;border-radius:11px}
+  footer.note{margin-top:16px;text-align:center;color:var(--muted);font-size:12.5px}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.001s !important} }
+
+  /* ===== shared vocabulary for every simulation ===== */
+  .chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .chip{flex:1 1 0;min-width:104px;background:#fbf9ff;border:1.5px solid var(--line);border-radius:13px;
+    padding:9px 10px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--ink2);
+    transition:box-shadow .2s,transform .2s,background .2s,border-color .2s,color .2s}
+  .chip b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+    background:#ece5fb;color:var(--purple-d);flex:0 0 auto}
+  .chip.on{background:linear-gradient(135deg,#f3ecff,#fff0f7);border-color:#c9b6f7;color:var(--purple-d);
+    box-shadow:0 6px 16px rgba(108,75,209,.16);transform:translateY(-1px)}
+  .chip.on b{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff}
+  .chip.done{border-color:#b9e5d4;background:#f2fbf7;color:#227a5c}
+  .chip.done b{background:#2f9e7a;color:#fff}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted);font-weight:700}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:middle}
+  .tagline{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .tag{background:#f7f2ff;border:1px solid #e6dcfb;border-radius:9px;padding:4px 9px;font-size:12px;
+    font-weight:800;color:var(--purple-d)}
+  .tag.warn{background:#fff5ec;border-color:#f8ddc2;color:#a05a1c}
+  .tag.bad{background:#fff0f0;border-color:#f8cfcf;color:#a83a3a}
+  .tag.ok{background:#f0fbf6;border-color:#c8ebdb;color:#227a5c}
+  .seg{display:flex;gap:6px;background:#f4effc;border-radius:12px;padding:4px;margin-top:10px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-family:inherit;
+    font-size:13px;font-weight:800;color:var(--ink2);cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+  .seg button.on{background:#fff;color:var(--purple-d);box-shadow:0 2px 8px rgba(74,50,140,.14)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 13h5l6-5v16l-6-5H6z"/><path d="M22 12c2 2 2 6 0 8"/><path d="M26 9c3.5 3.5 3.5 10.5 0 14"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>الصوت: الشدة والتردّد</h1>
+      <p class="sub">علوم — الصف الخامس والسادس الابتدائي</p>
+    </div>
+    <span class="badge">تعمل بدون إنترنت</span>
+  </header>
+
+  <div class="grid">
+<section>
+      <div class="card scene-card">
+        <canvas id="scene" width="2000" height="1120" role="img"
+          aria-label="موجة صوتية بتتغيّر شدتها وتردّدها حسب المتغيّرات"></canvas>
+
+        <div class="now">
+          <div class="now-head">
+            <h2 class="now-title" id="nowTitle">صوت متوسط</h2>
+            <span class="now-step" id="nowStep">٦٠ ديسيبل • ٤٤٠ هرتز</span>
+          </div>
+          <p class="now-desc" id="nowDesc">الشدة بتحدّد الصوت عالي ولا واطي، والتردّد بيحدّد الصوت حاد ولا غليظ.</p>
+          <div class="prog"><i id="progBar"></i></div>
+        </div>
+        <div class="tagline">
+          <span class="tag" id="tagVol">صوت متوسط الشدة</span>
+          <span class="tag" id="tagPitch">طبقة متوسطة</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="loudBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8h3l4-3v10l-4-3H4z"/><path d="M14 7c1.5 1.5 1.5 4.5 0 6"/></svg>
+          خلّيه عالي
+        </button>
+        <button class="btn btn-ghost" id="highBtn" type="button">خلّيه حاد</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16.5 10a6.5 6.5 0 1 1-2.2-4.9"/><path d="M16.8 3.6v3.6h-3.6"/></svg>
+          ارجع للأصل
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card pad">
+        <h2><span class="dot"></span> المتغيّرات</h2>
+        <p class="hint">الشدة = علو الصوت، والتردّد = درجة الصوت.</p>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">شدة الاهتزاز</span><span class="ctrl-val" id="ampVal">55%</span></div>
+          <input type="range" id="amp" min="5" max="100" step="5" value="55" aria-label="شدة الاهتزاز">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">التردّد (هرتز)</span><span class="ctrl-val" id="freqVal">440</span></div>
+          <input type="range" id="freq" min="100" max="1200" step="20" value="440" aria-label="تردّد الصوت">
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2><span class="dot"></span> القياس</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="k">شدة الصوت</div>
+            <div class="v"><span id="mDb">60</span><small>ديسيبل</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">التردّد</div>
+            <div class="v"><span id="mHz">440</span><small>هرتز</small></div>
+          </div>
+          <div class="meter wide">
+            <div class="k">طبقة الصوت</div>
+            <div class="v" id="mPitch">متوسطة — ٤٤٠ اهتزازة في الثانية</div>
+            <div class="msub" id="mNote">التردّد = عدد الاهتزازات في الثانية الواحدة</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad whatif" id="whatif">
+        <h2><span class="dot"></span> سؤال «ماذا لو؟»</h2>
+        <p class="q" id="whatifQ"></p>
+        <div class="row">
+          <button class="btn btn-ghost" id="revealBtn" type="button">اكشف الإجابة</button>
+          <button class="btn btn-soft" id="nextQBtn" type="button" style="display:none">سؤال آخر ›</button>
+        </div>
+        <p class="a" id="whatifA"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="note">محاكاة تعليمية مبسّطة — الشدة (الاهتزاز) بتحدّد علو الصوت، والتردّد (عدد الاهتزازات في الثانية) بيحدّد درجته. الصوت محتاج وسط ينتقل فيه.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var W=1000,H=560;
+var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+
+var S={ amp:55, freq:440, t:0, changes:0, qi:0, reveal:false };
+
+var WHATIFS=[
+ { q:'ماذا لو زوّدنا شدة الاهتزاز بس؟',
+   a:'الصوت بيبقى أعلى (ديسيبل أكبر)، لكن طبقته ما بتتغيّرش. الشدة = علو الصوت، مش درجته.' },
+ { q:'ماذا لو زوّدنا التردّد بس؟',
+   a:'الصوت بيبقى أحدّ (طبقة أعلى)، لكن مش أعلى صوتًا. التردّد بيغيّر الدرجة، مش الشدة.' },
+ { q:'ماذا لو الصوت حاول ينتقل في الفراغ؟',
+   a:'ما ينتقلش خالص! الصوت محتاج وسط (هوا أو مية أو حديد) عشان يهزّه. في الفضاء مفيش صوت.' },
+ { q:'ماذا لو التردّد أقل من ٢٠ هرتز؟',
+   a:'أذن الإنسان ما بتسمعهوش — ده اسمه تحت السمعي. فوق ٢٠٠٠٠ هرتز كمان مش بنسمعه.' }
+];
+
+function db(){ return Math.round(40 + S.amp*0.4); }
+function pitchName(){ return S.freq<300?'غليظة':(S.freq<700?'متوسطة':'حادّة'); }
+function roundRect(c,x,y,w,h,r){
+  var rr=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);
+  c.beginPath(); c.moveTo(x+rr,y); c.lineTo(x+w-rr,y); c.quadraticCurveTo(x+w,y,x+w,y+rr);
+  c.lineTo(x+w,y+h-rr); c.quadraticCurveTo(x+w,y+h,x+w-rr,y+h); c.lineTo(x+rr,y+h);
+  c.quadraticCurveTo(x,y+h,x,y+h-rr); c.lineTo(x,y+rr); c.quadraticCurveTo(x,y,x+rr,y); c.closePath();
+}
+function pill(text,x,y,alpha,fill,stroke){
+  if(alpha<=0.02) return;
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.font='700 20px system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif';
+  var w=ctx.measureText(text).width, pw=w+26, ph=32;
+  var px=Math.max(8,Math.min(W-pw-8,x-pw/2)), py=Math.max(8,Math.min(H-ph-8,y-ph/2));
+  ctx.fillStyle=fill||'rgba(255,255,255,.95)'; roundRect(ctx,px,py,pw,ph,11); ctx.fill();
+  ctx.strokeStyle=stroke||'rgba(108,75,209,.28)'; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle='#5334b6'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(text,px+pw/2,py+ph/2+1); ctx.restore();
+}
+function drawBg(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#fbf9ff'); g.addColorStop(1,'#f6f1fd');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+}
+function drawSpeaker(){
+  var x=838, y=40;
+  ctx.save();
+  var g=ctx.createLinearGradient(x,y,x,y+96);
+  g.addColorStop(0,'#8b6ce0'); g.addColorStop(1,'#6c4bd1');
+  roundRect(ctx,x,y,84,84,16); ctx.fillStyle=g; ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.92)';
+  ctx.beginPath(); ctx.moveTo(x+21,y+30); ctx.lineTo(x+35,y+30); ctx.lineTo(x+51,y+18);
+  ctx.lineTo(x+51,y+66); ctx.lineTo(x+35,y+54); ctx.lineTo(x+21,y+54); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=3; ctx.lineCap='round';
+  for(var i=1;i<=3;i++){
+    ctx.globalAlpha=0.8-i*0.16;
+    ctx.beginPath(); ctx.arc(x+14,y+42, 7+i*12, Math.PI*0.72, Math.PI*1.28, true); ctx.stroke();
+  }
+  ctx.globalAlpha=1; ctx.restore();
+  pill('مصدر الصوت', x+42, y+106, 1);
+}
+function drawWave(){
+  var cy=310, maxA=118;
+  var A=maxA*(S.amp/100);
+  var cycles = S.freq/60;            // عدد الموجات على الشاشة
+  ctx.save();
+  // منطقة الموجة
+  roundRect(ctx,90,cy-150,820,300,18);
+  ctx.fillStyle='rgba(108,75,209,.05)'; ctx.fill();
+  ctx.strokeStyle='rgba(108,75,209,.16)'; ctx.lineWidth=1.6; ctx.stroke();
+  // خط الوسط
+  ctx.strokeStyle='rgba(108,75,209,.22)'; ctx.lineWidth=1.5; ctx.setLineDash([7,7]);
+  ctx.beginPath(); ctx.moveTo(100,cy); ctx.lineTo(900,cy); ctx.stroke(); ctx.setLineDash([]);
+  // الموجة
+  var grad=ctx.createLinearGradient(100,0,900,0);
+  grad.addColorStop(0,'#6c4bd1'); grad.addColorStop(0.5,'#9b6ce8'); grad.addColorStop(1,'#e2699f');
+  ctx.strokeStyle=grad; ctx.lineWidth=4.5; ctx.lineJoin='round';
+  ctx.beginPath();
+  for(var x=100;x<=900;x+=2){
+    var ph=((x-100)/800)*cycles*Math.PI*2 - S.t*(2+cycles*0.5);
+    var y=cy - Math.sin(ph)*A;
+    if(x===100) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  ctx.restore();
+  // سهم الشدة
+  var sx=946;
+  ctx.save();
+  ctx.strokeStyle='rgba(226,105,159,.55)'; ctx.lineWidth=2; ctx.setLineDash([5,4]);
+  ctx.beginPath(); ctx.moveTo(sx,cy-A); ctx.lineTo(sx,cy+A); ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+  pill('شدة الاهتزاز '+S.amp+'٪', 258, cy-A-34, 1, 'rgba(255,247,251,.97)', 'rgba(226,105,159,.5)');
+  // مقياس التردد
+  var bx=100, bw=800, by=498;
+  ctx.save();
+  roundRect(ctx,bx,by,bw,14,7); ctx.fillStyle='rgba(108,75,209,.10)'; ctx.fill();
+  var fw=bw*((S.freq-100)/1100);
+  var fg=ctx.createLinearGradient(bx,0,bx+bw,0);
+  fg.addColorStop(0,'#6c4bd1'); fg.addColorStop(1,'#e2699f');
+  roundRect(ctx,bx,by,Math.max(10,fw),14,7); ctx.fillStyle=fg; ctx.fill();
+  ctx.restore();
+  ctx.save(); ctx.direction='rtl'; ctx.font='700 17px system-ui, Tahoma, Arial'; ctx.fillStyle='#8a81a2';
+  ctx.textAlign='right'; ctx.fillText('غليظ', 100, by-10);
+  ctx.textAlign='left'; ctx.fillText('حاد', 900, by-10);
+  ctx.textAlign='center'; ctx.fillStyle='#5334b6'; ctx.font='800 19px system-ui, Tahoma, Arial';
+  ctx.fillText(S.freq+' هرتز — '+pitchName(), 500, by+44); ctx.restore();
+}
+
+function render(){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawBg(); drawSpeaker(); drawWave();
+}
+
+var el={};
+['amp','freq','ampVal','freqVal','mDb','mHz','mPitch','mNote','nowTitle','nowStep','nowDesc','progBar',
+ 'tagVol','tagPitch','loudBtn','highBtn','resetBtn','whatif','whatifQ','whatifA','revealBtn','nextQBtn'].forEach(function(id){ el[id]=document.getElementById(id); });
+var lastTxt={};
+function setText(n,t){ if(!n) return; if(lastTxt[n.id]===t) return; lastTxt[n.id]=t; n.textContent=t; }
+
+function syncUI(){
+  var d=db(), p=pitchName();
+  setText(el.ampVal, S.amp+'%');
+  setText(el.freqVal, String(S.freq));
+  setText(el.mDb, String(d));
+  setText(el.mHz, String(S.freq));
+  setText(el.mPitch, p+' — '+S.freq+' اهتزازة في الثانية');
+  setText(el.nowTitle, d<55?'صوت واطي':(d<72?'صوت متوسط':'صوت عالي'));
+  setText(el.nowStep, d+' ديسيبل • '+S.freq+' هرتز');
+  setText(el.nowDesc, 'الشدة '+S.amp+'٪ بتدّي '+d+' ديسيبل، والتردّد '+S.freq+' هرتز بيدّي طبقة '+p+'.');
+  setText(el.tagVol, d<55?'صوت واطي':(d<72?'صوت متوسط الشدة':'صوت عالي'));
+  setText(el.tagPitch, 'طبقة '+p);
+  el.progBar.style.width = Math.round(S.amp)+'%';
+}
+
+function noteChange(){ S.changes++; if(S.changes>=2 && !el.whatif.classList.contains('show')) el.whatif.classList.add('show'); }
+function renderWhatIf(){
+  var q=WHATIFS[S.qi];
+  setText(el.whatifQ,q.q);
+  el.whatifA.textContent=q.a;
+  el.whatifA.classList.remove('show');
+  el.revealBtn.textContent='اكشف الإجابة';
+  el.nextQBtn.style.display='none';
+  S.reveal=false;
+}
+
+el.amp.addEventListener('input',function(){ S.amp=+this.value; noteChange(); syncUI(); render(); });
+el.freq.addEventListener('input',function(){ S.freq=+this.value; noteChange(); syncUI(); render(); });
+el.loudBtn.addEventListener('click',function(){ S.amp=100; el.amp.value='100'; noteChange(); syncUI(); render(); });
+el.highBtn.addEventListener('click',function(){ S.freq=1100; el.freq.value='1100'; noteChange(); syncUI(); render(); });
+el.resetBtn.addEventListener('click',function(){
+  S.amp=55;S.freq=440;S.changes=0;S.qi=0;
+  el.amp.value='55'; el.freq.value='440';
+  el.whatif.classList.remove('show'); renderWhatIf(); syncUI(); render();
+});
+el.revealBtn.addEventListener('click',function(){
+  S.reveal=!S.reveal;
+  el.whatifA.classList.toggle('show',S.reveal);
+  el.revealBtn.textContent=S.reveal?'اخفي الإجابة':'اكشف الإجابة';
+  el.nextQBtn.style.display=S.reveal?'inline-flex':'none';
+});
+el.nextQBtn.addEventListener('click',function(){ S.qi=(S.qi+1)%WHATIFS.length; renderWhatIf(); });
+
+var last=performance.now();
+function frame(now){
+  var dt=(now-last)/1000; last=now;
+  if(!(dt>0)) dt=0; S.t+=Math.min(dt,0.05);
+  render(); requestAnimationFrame(frame);
+}
+
+window.SOUND={
+  state:S,
+  set:function(o){ if(o.amp!==undefined){ S.amp=o.amp; el.amp.value=String(o.amp); }
+    if(o.freq!==undefined){ S.freq=o.freq; el.freq.value=String(o.freq); } syncUI(); render(); return this.snapshot(); },
+  snapshot:function(){ return { amp:S.amp, freq:S.freq, db:db(), pitch:pitchName(),
+    cyclesOnScreen:Math.round(S.freq/60*100)/100,
+    ui:{ title:el.nowTitle.textContent, db:el.mDb.textContent, hz:el.mHz.textContent,
+         pitch:el.mPitch.textContent, tagVol:el.tagVol.textContent, tagPitch:el.tagPitch.textContent,
+         whatifShown:el.whatif.classList.contains('show') } }; }
+};
+
+syncUI(); renderWhatIf(); render();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

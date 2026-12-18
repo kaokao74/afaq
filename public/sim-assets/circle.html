@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الدائرة ومحيطها — محاكاة تفاعلية</title>
+<style>
+:root{
+    --ink:#2b2340; --ink2:#544a70; --muted:#8a81a2;
+    --purple:#6c4bd1; --purple-d:#5334b6; --pink:#e2699f;
+    --line:#e8e1f6; --card:#ffffff; --bg:#f6f2fc;
+    --radius:18px;
+    --shadow:0 10px 28px rgba(74,50,140,.10), 0 2px 6px rgba(74,50,140,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Kufi Arabic", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 88% -12%, #fbe0ee 0%, rgba(251,224,238,0) 62%),
+      radial-gradient(900px 480px at 2% -6%, #e7dffc 0%, rgba(231,223,252,0) 58%),
+      var(--bg);
+    min-height:100vh; -webkit-text-size-adjust:100%; line-height:1.55;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 20px 34px}
+  @media (min-width:1560px){
+    .wrap{max-width:1500px;padding:28px 26px 42px}
+    .grid{grid-template-columns:minmax(0,1fr) 420px;gap:24px}
+    h1{font-size:38px} .sub{font-size:18px}
+    .now-title{font-size:26px} .now-desc{font-size:19px} .now-step{font-size:14px}
+    .btn{font-size:19px}
+    .ctrl-label{font-size:17px} .ctrl-val{font-size:14px}
+    .meter .v{font-size:27px} .side h2{font-size:17px} .hint{font-size:14px}
+    .whatif .q{font-size:19px} .whatif .a{font-size:16px}
+    footer.note{font-size:14px}
+  }
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--purple) 0%, #8a63e0 48%, var(--pink) 100%);
+    box-shadow:0 8px 18px rgba(108,75,209,.28);display:grid;place-items:center}
+  .logo svg{display:block}
+  .titles{flex:1 1 260px;min-width:0}
+  h1{margin:0;font-size:clamp(21px,2.2vw,31px);font-weight:800;letter-spacing:-.2px;line-height:1.25}
+  .sub{margin:2px 0 0;color:var(--ink2);font-size:clamp(13px,1.15vw,16px)}
+  .badge{background:#fff;border:1px solid var(--line);color:var(--purple-d);
+    border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;
+    box-shadow:0 2px 8px rgba(74,50,140,.06);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:start}
+  @media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .scene-card{padding:10px;overflow:hidden}
+  canvas{display:block;width:100%;aspect-ratio:1000 / 560;height:auto;border-radius:12px}
+
+  .now{margin-top:10px;padding:14px 16px;border-radius:14px;
+    background:linear-gradient(180deg,#faf7ff 0%,#fdf4f9 100%);border:1px solid var(--line)}
+  .now-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .now-title{margin:0;font-size:clamp(17px,1.7vw,23px);font-weight:800;color:var(--purple-d)}
+  .now-step{font-size:12.5px;color:var(--muted);font-weight:700}
+  .now-desc{margin:6px 0 0;font-size:clamp(14px,1.25vw,17px);color:var(--ink2)}
+  .prog{height:7px;border-radius:99px;background:#ece5fb;margin-top:11px;overflow:hidden;display:flex;justify-content:flex-start}
+  .prog i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(270deg,var(--pink),var(--purple));transition:width .12s linear;flex:0 0 auto}
+
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  button{font-family:inherit}
+  .btn{border:0;border-radius:14px;padding:14px 24px;font-size:clamp(15px,1.3vw,18px);font-weight:800;
+    cursor:pointer;transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    display:inline-flex;align-items:center;gap:9px}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:focus-visible{outline:3px solid #b9a4f3;outline-offset:2px}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--purple) 0%, #8558dc 50%, var(--pink) 100%);
+    box-shadow:0 10px 22px rgba(108,75,209,.28)}
+  .btn-ghost{background:#fff;color:var(--purple-d);border:1.5px solid #dcd1f6}
+  .btn-ghost:hover{background:#f8f4ff}
+  .btn-soft{background:#fff0f7;color:#a83a70;border:1.5px solid #f6cfe1}
+
+  .side{display:flex;flex-direction:column;gap:14px}
+  .pad{padding:15px 16px}
+  .side h2{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--purple-d);display:flex;align-items:center;gap:8px}
+  .side h2 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .hint{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .frac-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:7px 10px;border-radius:11px}
+  .frac-head.a{background:#f1ecff;color:#4b31a0}
+  .frac-head.b{background:#fdeaf3;color:#a83a70}
+  .frac-head b{font-size:14px;font-weight:800}
+  .frac-head span{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+  .ctrl{margin-top:8px}
+  .ctrl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+  .ctrl-label{font-size:13.5px;font-weight:800;color:var(--ink)}
+  .ctrl-val{font-size:12px;font-weight:800;color:#fff;padding:2px 10px;border-radius:999px;
+    background:linear-gradient(135deg,var(--purple),var(--pink));white-space:nowrap;min-width:28px;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#fff;border:4px solid var(--purple);margin-top:-7px;box-shadow:0 2px 6px rgba(83,52,182,.25)}
+  input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--purple)}
+
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  .meter{background:#fbf9ff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+  .meter .k{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.3}
+  .meter .v{font-size:clamp(18px,1.8vw,23px);font-weight:800;color:var(--purple-d);line-height:1.2;font-variant-numeric:tabular-nums}
+  .meter .v small{font-size:11.5px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+  .meter.wide{grid-column:1 / -1}
+  .meter .msub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
+
+  .whatif{display:none;border:1.5px solid #f3cfe2;background:linear-gradient(180deg,#fff7fb,#fff)}
+  .whatif.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .whatif .q{margin:9px 0 0;font-size:clamp(15px,1.35vw,17px);font-weight:800;color:#a83a70;line-height:1.45}
+  .whatif .a{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#f7f2ff;border:1px solid #e6dcfb;
+    font-size:14px;color:var(--ink2);line-height:1.6;display:none}
+  .whatif .a.show{display:block;animation:pop .3s ease}
+  .whatif .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .whatif .btn{padding:10px 16px;font-size:14px;border-radius:11px}
+  footer.note{margin-top:16px;text-align:center;color:var(--muted);font-size:12.5px}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.001s !important} }
+
+  /* ===== shared vocabulary for every simulation ===== */
+  .chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .chip{flex:1 1 0;min-width:104px;background:#fbf9ff;border:1.5px solid var(--line);border-radius:13px;
+    padding:9px 10px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--ink2);
+    transition:box-shadow .2s,transform .2s,background .2s,border-color .2s,color .2s}
+  .chip b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+    background:#ece5fb;color:var(--purple-d);flex:0 0 auto}
+  .chip.on{background:linear-gradient(135deg,#f3ecff,#fff0f7);border-color:#c9b6f7;color:var(--purple-d);
+    box-shadow:0 6px 16px rgba(108,75,209,.16);transform:translateY(-1px)}
+  .chip.on b{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff}
+  .chip.done{border-color:#b9e5d4;background:#f2fbf7;color:#227a5c}
+  .chip.done b{background:#2f9e7a;color:#fff}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted);font-weight:700}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:middle}
+  .tagline{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .tag{background:#f7f2ff;border:1px solid #e6dcfb;border-radius:9px;padding:4px 9px;font-size:12px;
+    font-weight:800;color:var(--purple-d)}
+  .tag.warn{background:#fff5ec;border-color:#f8ddc2;color:#a05a1c}
+  .tag.bad{background:#fff0f0;border-color:#f8cfcf;color:#a83a3a}
+  .tag.ok{background:#f0fbf6;border-color:#c8ebdb;color:#227a5c}
+  .seg{display:flex;gap:6px;background:#f4effc;border-radius:12px;padding:4px;margin-top:10px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-family:inherit;
+    font-size:13px;font-weight:800;color:var(--ink2);cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+  .seg button.on{background:#fff;color:var(--purple-d);box-shadow:0 2px 8px rgba(74,50,140,.14)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="16" cy="16" r="10"/><path d="M16 16h10"/><circle cx="16" cy="16" r="1.6" fill="#fff"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>الدائرة ومحيطها</h1>
+      <p class="sub">رياضيات — الصف الخامس والسادس الابتدائي</p>
+    </div>
+    <span class="badge">تعمل بدون إنترنت</span>
+  </header>
+
+  <div class="grid">
+<section>
+      <div class="card scene-card">
+        <canvas id="scene" width="2000" height="1120" role="img"
+          aria-label="دائرة نصف قطرها معروف، وتحتها شريط بطول المحيط مقسّم بأقطارها"></canvas>
+
+        <div class="now">
+          <div class="now-head">
+            <h2 class="now-title" id="nowTitle">نصف القطر ٣ سم</h2>
+            <span class="now-step" id="nowStep">المحيط ١٨.٨٥ سم</span>
+          </div>
+          <p class="now-desc" id="nowDesc">لو فتحنا الدايرة على خط مستقيم، طولها بيبقى المحيط: ٣.١٤ × القطر.</p>
+          <div class="prog"><i class="prog-i" id="progBar"></i></div>
+        </div>
+        <div class="tagline">
+          <span class="tag" id="tagC">المحيط = 3.14 × 6 = 18.85</span>
+          <span class="tag ok" id="tagPi">المحيط ÷ القطر = 3.14 دايمًا</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="bigBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 4v12"/><path d="M4 10h12"/></svg>
+          كبّر الدايرة
+        </button>
+        <button class="btn btn-ghost" id="halfBtn" type="button">نصّف النق</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16.5 10a6.5 6.5 0 1 1-2.2-4.9"/><path d="M16.8 3.6v3.6h-3.6"/></svg>
+          ارجع للأصل
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card pad">
+        <h2><span class="dot"></span> المتغيّرات</h2>
+        <p class="hint">غيّر حجم الدايرة وشوف المحيط بيتغيّر، والنسبة ثابتة.</p>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">نصف القطر (سم)</span><span class="ctrl-val" id="rVal">5</span></div>
+          <input type="range" id="r" min="1" max="8" step="0.5" value="5" aria-label="نصف القطر">
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2><span class="dot"></span> القياس</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="k">نصف القطر</div>
+            <div class="v"><span id="mR">3</span><small>سم</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">القطر</div>
+            <div class="v"><span id="mD">6</span><small>سم</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">المحيط</div>
+            <div class="v"><span id="mC">18.85</span><small>سم</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">المحيط ÷ القطر</div>
+            <div class="v" id="mRatio">3.14</div>
+          </div>
+          <div class="meter wide">
+            <div class="k">المساحة</div>
+            <div class="v"><span id="mA">28.27</span><small>سم²</small></div>
+            <div class="msub" id="mNote">المساحة = ٣.١٤ × النق × النق</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad whatif" id="whatif">
+        <h2><span class="dot"></span> سؤال «ماذا لو؟»</h2>
+        <p class="q" id="whatifQ"></p>
+        <div class="row">
+          <button class="btn btn-ghost" id="revealBtn" type="button">اكشف الإجابة</button>
+          <button class="btn btn-soft" id="nextQBtn" type="button" style="display:none">سؤال آخر ›</button>
+        </div>
+        <p class="a" id="whatifA"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="note">محاكاة تعليمية مبسّطة — محيط الدائرة = ٢ × ٣.١٤ × نصف القطر، والمساحة = ٣.١٤ × النق × النق. نسبة المحيط للقطر ثابتة دايمًا.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var W=1000,H=560;
+var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+var PI=Math.PI;
+var CX=724, CY=212;
+
+var S={ r:5, t:0, changes:0, qi:0, reveal:false };
+
+var WHATIFS=[
+ { q:'لو كبّرنا الدايرة، نسبة المحيط للقطر بتتغيّر؟',
+   a:'لأ. النسبة ثابتة دايمًا ٣.١٤ تقريبًا، واسمها باي (π). كل الدواير في الكون نفس النسبة.' },
+ { q:'إيه الفرق بين نصف القطر والقطر؟',
+   a:'القطر بيمرّ من المركز ويقسم الدايرة نصين، وطوله = ٢ × نصف القطر.' },
+ { q:'إزاي نحسب محيط دايرة من غير ما نقيسها بالخيط؟',
+   a:'المحيط = ٢ × ٣.١٤ × نصف القطر، أو ٣.١٤ × القطر. نفس الحاجة.' },
+ { q:'لو عرفنا المحيط بس، نعرف القطر؟',
+   a:'أيوه، نقسم المحيط على ٣.١٤. ولو عايزين نصف القطر نقسم على ٢ كمان.' }
+];
+
+function R(){ return S.r; }
+function D(){ return S.r*2; }
+function C(){ return 2*PI*S.r; }
+function A(){ return PI*S.r*S.r; }
+function f2(v){ return (Math.round(v*100)/100).toFixed(2); }
+
+function roundRect(c,x,y,w,h,r){
+  var rr=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);
+  c.beginPath(); c.moveTo(x+rr,y); c.lineTo(x+w-rr,y); c.quadraticCurveTo(x+w,y,x+w,y+rr);
+  c.lineTo(x+w,y+h-rr); c.quadraticCurveTo(x+w,y+h,x+w-rr,y+h); c.lineTo(x+rr,y+h);
+  c.quadraticCurveTo(x,y+h,x,y+h-rr); c.lineTo(x,y+rr); c.quadraticCurveTo(x,y,x+rr,y); c.closePath();
+}
+function pill(text,x,y,alpha,fill,stroke,size){
+  if(alpha<=0.02) return;
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.font='800 '+(size||20)+'px system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif';
+  var w=ctx.measureText(text).width, pw=w+26, ph=32;
+  var px=Math.max(8,Math.min(W-pw-8,x-pw/2)), py=Math.max(8,Math.min(H-ph-8,y-ph/2));
+  ctx.fillStyle=fill||'rgba(255,255,255,.95)'; roundRect(ctx,px,py,pw,ph,11); ctx.fill();
+  ctx.strokeStyle=stroke||'rgba(108,75,209,.28)'; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle='#5334b6'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.direction='rtl';
+  ctx.fillText(text,px+pw/2,py+ph/2+1); ctx.restore();
+}
+function drawBg(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#fbf9ff'); g.addColorStop(1,'#f6f1fd');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+}
+
+function drawCircle(){
+  var rp=R()*24;
+  // دايرة
+  ctx.save();
+  ctx.beginPath(); ctx.arc(CX,CY,rp,0,Math.PI*2);
+  var g=ctx.createRadialGradient(CX-rp*0.3,CY-rp*0.3,rp*0.1,CX,CY,rp);
+  g.addColorStop(0,'rgba(201,182,247,.55)'); g.addColorStop(1,'rgba(139,108,224,.32)');
+  ctx.fillStyle=g; ctx.fill();
+  ctx.strokeStyle='#6c4bd1'; ctx.lineWidth=4; ctx.stroke();
+  ctx.restore();
+  // القطر
+  ctx.save();
+  ctx.setLineDash([9,7]); ctx.strokeStyle='rgba(226,105,159,.85)'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.moveTo(CX-rp,CY); ctx.lineTo(CX+rp,CY); ctx.stroke(); ctx.restore();
+  // نصف القطر
+  ctx.save();
+  ctx.strokeStyle='#5334b6'; ctx.lineWidth=4; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(CX,CY); ctx.lineTo(CX+rp,CY); ctx.stroke();
+  ctx.beginPath(); ctx.arc(CX,CY,7,0,Math.PI*2); ctx.fillStyle='#5334b6'; ctx.fill();
+  ctx.restore();
+  pill('نق = '+R()+' سم', CX+rp/2, CY-26, 1, 'rgba(247,242,255,.97)','rgba(108,75,209,.3)', 19);
+  pill('قطر = '+D()+' سم', CX-rp/2, CY+28, 1, 'rgba(255,247,251,.97)','rgba(226,105,159,.45)', 19);
+  var ct='المحيط = '+f2(C())+' سم';
+  ctx.save(); ctx.font='800 20px system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif';
+  var cw=ctx.measureText(ct).width+26; ctx.restore();
+  pill(ct, CX-rp-16-cw/2, CY, 1, 'rgba(240,251,246,.97)','rgba(47,158,122,.45)', 20);
+}
+
+function drawUnroll(){
+  // شريط المحيط مفكوك على خط
+  var sc=9.2;                 // بكسل لكل سم
+  var len=C()*sc, x0=70, y=470, h=44;
+  var maxLen=W-140;
+  if(len>maxLen){ sc=maxLen/C(); len=maxLen; }
+  // خلفية
+  ctx.save();
+  roundRect(ctx,x0,y,len,h,10);
+  ctx.fillStyle='rgba(255,255,255,.85)'; ctx.fill();
+  ctx.strokeStyle='rgba(108,75,209,.28)'; ctx.lineWidth=2.5; ctx.stroke();
+  // تقسيمات القطر
+  var dpx=D()*sc, k=0;
+  ctx.save(); roundRect(ctx,x0,y,len,h,10); ctx.clip();
+  while(k*dpx<len-2){
+    var x=x0+k*dpx;
+    ctx.fillStyle= (k%2===0)?'rgba(139,108,224,.35)':'rgba(226,105,159,.28)';
+    ctx.fillRect(x,y,Math.min(dpx,len-x),h);
+    k++;
+  }
+  ctx.restore();
+  // علامات
+  ctx.save(); ctx.strokeStyle='rgba(83,52,182,.55)'; ctx.lineWidth=2;
+  for(var i=0;i<=k;i++){
+    var xx=x0+i*dpx; if(xx>len+x0) break;
+    ctx.beginPath(); ctx.moveTo(xx,y-8); ctx.lineTo(xx,y+h+8); ctx.stroke();
+  }
+  ctx.strokeStyle='#5334b6'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(x0,y-10); ctx.lineTo(x0+len,y-10); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0,y+h+10); ctx.lineTo(x0+len,y+h+10); ctx.stroke();
+  ctx.restore();
+  pill('لو فتحنا الدايرة: طولها = '+f2(C())+' سم = ٣.١٤ × '+D()+' سم', x0+len/2, y-34, 1,
+    'rgba(255,255,255,.97)','rgba(108,75,209,.28)', 19);
+  // عدد الأقطار
+  ctx.save();
+  ctx.fillStyle='#6b6383'; ctx.font='800 16px system-ui, Tahoma, "Noto Sans Arabic", Arial';
+  ctx.textAlign='center'; ctx.textBaseline='top'; ctx.direction='rtl';
+  ctx.fillText('القطر متكرر ٣ مرات وشوية (٣.١٤)', x0+len/2, y+h+18);
+  ctx.restore();
+}
+
+function render(){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawBg(); drawCircle(); drawUnroll();
+}
+
+var el={};
+['r','rVal','mR','mD','mC','mRatio','mA','mNote','nowTitle','nowStep','nowDesc','progBar','tagC','tagPi',
+ 'bigBtn','halfBtn','resetBtn','whatif','whatifQ','whatifA','revealBtn','nextQBtn'].forEach(function(id){ el[id]=document.getElementById(id); });
+var lastTxt={};
+function setText(n,t){ if(!n) return; if(lastTxt[n.id]===t) return; lastTxt[n.id]=t; n.textContent=t; }
+
+function syncUI(){
+  setText(el.rVal, String(R()));
+  setText(el.mR, String(R()));
+  setText(el.mD, String(D()));
+  setText(el.mC, f2(C()));
+  setText(el.mRatio, (C()/D()).toFixed(2));
+  setText(el.mA, f2(A()));
+  setText(el.mNote, 'المساحة = ٣.١٤ × '+R()+' × '+R()+' = '+f2(A())+' سم²');
+  setText(el.nowTitle, 'نصف القطر '+R()+' سم');
+  setText(el.nowStep, 'المحيط '+f2(C())+' سم');
+  setText(el.nowDesc, 'لو فتحنا الدايرة على خط مستقيم، طولها بيبقى المحيط: ٣.١٤ × '+D()+' = '+f2(C())+' سم.');
+  setText(el.tagC, 'المحيط = 3.14 × '+D()+' = '+f2(C()));
+  setText(el.tagPi, 'المحيط ÷ القطر = 3.14 دايمًا');
+  el.progBar.style.width = Math.round(R()/8*100)+'%';
+}
+
+function noteChange(){ S.changes++; if(S.changes>=2 && !el.whatif.classList.contains('show')) el.whatif.classList.add('show'); }
+function renderWhatIf(){
+  var q=WHATIFS[S.qi];
+  setText(el.whatifQ,q.q);
+  el.whatifA.textContent=q.a;
+  el.whatifA.classList.remove('show');
+  el.revealBtn.textContent='اكشف الإجابة';
+  el.nextQBtn.style.display='none';
+  S.reveal=false;
+}
+
+el.r.addEventListener('input',function(){ S.r=+this.value; noteChange(); syncUI(); render(); });
+el.bigBtn.addEventListener('click',function(){ S.r=Math.min(8,S.r+1); el.r.value=String(S.r); noteChange(); syncUI(); render(); });
+el.halfBtn.addEventListener('click',function(){ S.r=Math.max(1,Math.round(S.r/2*2)/2); el.r.value=String(S.r); noteChange(); syncUI(); render(); });
+el.resetBtn.addEventListener('click',function(){
+  S.r=5;S.changes=0;S.qi=0; el.r.value='5';
+  el.whatif.classList.remove('show'); renderWhatIf(); syncUI(); render();
+});
+el.revealBtn.addEventListener('click',function(){
+  S.reveal=!S.reveal;
+  el.whatifA.classList.toggle('show',S.reveal);
+  el.revealBtn.textContent=S.reveal?'اخفي الإجابة':'اكشف الإجابة';
+  el.nextQBtn.style.display=S.reveal?'inline-flex':'none';
+});
+el.nextQBtn.addEventListener('click',function(){ S.qi=(S.qi+1)%WHATIFS.length; renderWhatIf(); });
+
+var last=performance.now();
+function frame(now){
+  var dt=(now-last)/1000; last=now;
+  if(!(dt>0)) dt=0; S.t+=Math.min(dt,0.05);
+  render(); requestAnimationFrame(frame);
+}
+
+window.CIRCLE={
+  state:S,
+  set:function(o){
+    if(o.r!==undefined){ S.r=o.r; el.r.value=String(o.r); }
+    syncUI(); render(); return this.snapshot();
+  },
+  snapshot:function(){
+    return { r:R(), d:D(), c:Math.round(C()*1000)/1000, area:Math.round(A()*1000)/1000,
+      ratio:Math.round(C()/D()*1000)/1000,
+      ui:{ title:el.nowTitle.textContent, c:el.mC.textContent, d:el.mD.textContent,
+           ratio:el.mRatio.textContent, area:el.mA.textContent, tagC:el.tagC.textContent,
+           whatifShown:el.whatif.classList.contains('show') } };
+  }
+};
+
+syncUI(); renderWhatIf(); render();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

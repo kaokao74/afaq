@@ -20,9 +20,15 @@ import { busyBody, isTimeoutError } from '@/lib/ai/budget';
 import { normalizeBank } from '@/lib/question-bank';
 import { pageText, tagObjectives, SOURCE_EXPLAIN } from '@/lib/source-tag';
 import { examFromBank, gameItemsFromBank } from '@/lib/bank-source';
+import { lessonPageRange } from '@/lib/data/lesson-pages';
+import { verifyCitations, applyPageFixes } from '@/lib/quality-checks';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
+
+// نسخة مصدر المخرج: بتتحفظ مع كل مخرج عشان نعرف نستخدمه من المخزون
+// ولا لأ بعد أي تغيير في شكل المخرجات. لازم تفضل معرّفة هنا.
+const SRC_V = 2;
 
 const KINDS = ['lesson', 'exam', 'game', 'worksheet', 'simplify'];
 
@@ -113,8 +119,17 @@ async function handle(request, box) {
 
   // ندوّر في المنهج على الدرس نفسه، عشان المخرج يبقى من الكتاب مش من فراغ
   const curriculum = await resolveCurriculum(supabase, { subject, grade, curriculumId: inputs.curriculumId });
+  // مدى الدرس كامل من خريطة المناهج، مش ٥ صفحات: الموديل لازم يشوف
+  // الدرس كله عشان أرقام الصفحات اللي بيكتبها تبقى من الكتاب فعلًا
+  const range = lessonPageRange(subject, grade, topic);
   const pages = curriculum
-    ? await searchCurriculum(supabase, { curriculumId: curriculum.id, query: topic, limit: 5 })
+    ? await searchCurriculum(supabase, {
+        curriculumId: curriculum.id,
+        query: topic,
+        limit: range ? 60 : 5,
+        pageFrom: range ? range[0] : null,
+        pageTo: range ? range[1] : null,
+      })
     : [];
   const ctx = { pages: pages.map((p) => ({ ...p, curriculum_title: curriculum?.title })) };
 
@@ -210,12 +225,15 @@ async function handle(request, box) {
     });
     if (bankHit) {
       const bankQs = normalizeBank(bankHit.payload, { count: 200 }).questions;
+      // بنك فاضي = نتخطاه ونكمّل للتوليد بدل ما نرجّع ورقة فاضية
+      if (!bankQs.length) console.warn('[afaq] البنك فاضي للدرس ده، هنكمّل بالتوليد');
       const seed = Date.now() % 10000;
       let bankOutput = null;
       let bankServed = null;
       if (kind === 'exam') {
         const fromBank = examFromBank(bankQs, inputs, { seed });
-        if (fromBank.complete) {
+        // «البنك موجود» مش كفاية: لازم يطلّع أسئلة صالحة فعلًا
+        if (fromBank.complete && Array.isArray(fromBank.questions) && fromBank.questions.length) {
           bankOutput = {
             title: `امتحان: ${topic}`,
             questions: fromBank.questions,
@@ -226,7 +244,7 @@ async function handle(request, box) {
         }
       } else {
         const fromBank = gameItemsFromBank(bankQs, { count: Number(inputs.count) || DEFAULT_SPECS.game.count, seed });
-        if (fromBank.complete) {
+        if (fromBank.complete && Array.isArray(fromBank.items) && fromBank.items.length) {
           bankOutput = {
             title: `لعبة: ${topic}`,
             type: inputs.gameType || 'mcq',
@@ -291,6 +309,14 @@ async function handle(request, box) {
 
   const result = await runJSON({ kind, prompt, params: inputs });
   let output = result.data || {};
+  // أسئلة اللعبة ممكن ترجع بـq بدل text: بنوحّدها قبل أي فحص،
+  // وإلا فحص الأرقام بيرميها كلها ويرجع ورقة فاضية
+  if (kind === 'game' && Array.isArray(output.questions)) {
+    output = {
+      ...output,
+      questions: output.questions.map((q) => (q && typeof q === 'object' && !q.text && q.q ? { ...q, text: q.q } : q)),
+    };
+  }
 
   // الامتحان: بنفرض التوزيع المطلوب بعد التوليد، وشيلنا تعليق الموديل على المخرج
   let mixWarning = null;
@@ -465,6 +491,38 @@ async function handle(request, box) {
   if (kind === 'lesson' && Array.isArray(output.objectives) && output.objectives.length) {
     output.objectiveSources = tagObjectives(output.objectives, pageText(pages));
     output.sourceExplain = SOURCE_EXPLAIN;
+  }
+
+  // بوابة الاستشهاد: أي عنصر بيشاور على صفحة مش فيها كلامه بيتشال،
+  // بدل ما المعلم يلاقي رقم صفحة غلط. من غير نداء موديل إضافي (حصة مجانية).
+  try {
+    // الوضع التجريبي المقصود: مفيش استشهادات أصلًا، فالبوابة مش بتتطبق
+    // عليه — وإلا بتشيل كل أسئلته وترجّع ورقة فاضية.
+    const cit = result.demo === true ? { bad: [], cited: 0, pages: 0 } : verifyCitations(output, pages);
+    if (cit.bad.length) {
+      // مفيش نداء إصلاح (توفير حصة): كل عنصر بايظ بيتشال على طول
+      const fixed = applyPageFixes(output, cit.bad, cit.bad.map((_, i) => ({ index: i + 1, page: null })));
+      output = fixed.dropped;
+      console.warn(`[afaq] بوابة الاستشهاد: ${cit.bad.length} عنصر اتشال (${kind})`);
+    }
+  } catch (e) {
+    console.error('[afaq] بوابة الاستشهاد فشلت:', e && e.message);
+  }
+
+  // لو المخرج فضل فاضي بعد كل الفحوص، ده فشل صريح — مش مخرج للمعلم
+  // المحتوى ممكن أسئلة أو أزواج (لعبة المطابقة) أو عناصر أو شرائح
+  const hasContent = ['questions', 'pairs', 'items', 'exercises', 'slides', 'scenes', 'sections', 'steps']
+    .some((k) => Array.isArray(output?.[k]) && output[k].length);
+  const emptyNow = !output || typeof output !== 'object'
+    || (Object.keys(output).length === 0)
+    || (!hasContent && ['exam', 'game', 'worksheet', 'bank', 'deck', 'story', 'doc', 'lesson'].includes(kind));
+  if (emptyNow) {
+    await refund();
+    return NextResponse.json({
+      error: 'المخرج رجع فاضي بعد الفحص، فمش هنحفظه. جرّب تاني، ولو اتكرر ابعت الرسالة اللي في نافذة الأوامر.',
+      reason: 'empty_output',
+      quota_exhausted: false,
+    }, { status: 503 });
   }
 
   const sources = pickSources(output, pages, curriculum, subject, grade);

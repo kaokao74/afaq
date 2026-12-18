@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node tests/run.mjs"
+    "test": "node tests/run.mjs",
+    "prebuild": "node scripts/gen-sims-manifest.mjs",
+    "sims:manifest": "node scripts/gen-sims-manifest.mjs"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",

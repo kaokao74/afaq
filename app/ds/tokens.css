@@ -1,0 +1,258 @@
+/* ===========================================================
+   أُفُق — الرموز (Design Tokens)  v1.0
+   كل لون ومسافة وخط وحركة في المنتج بيتعرّف هنا مرة واحدة.
+   القاعدة: مفيش رقم لون أو px جوه أي مكوّن — كله بيقرأ من هنا.
+
+   الثيمين بيستخدموا نفس الأسماء. اللي بيتغيّر القيم بس،
+   عشان كده مفيش أي "استثناء للوضع الليلي" في المكوّنات.
+   =========================================================== */
+
+:root {
+  /* ---------- ١) اللون: سطح ونص ---------- */
+  /* حياد بارد خفيف (ميل كحلي ٢٪) — بيسند الشريط الكحلي ويسيب الوردي يبان */
+  --bg: #F4F5F8;
+  --bg-sunken: #ECEEF3;
+  --surface: #FFFFFF;
+  --surface-2: #F8F9FB;
+  --surface-3: #EEF0F5;
+
+  --line: #E3E6EC;
+  --line-strong: #CFD5E0;
+  --line-focus: #B93263;
+
+  --fg: #14161D;        /* ١٦.٩:١ على الأبيض */
+  --fg-2: #414855;      /*  ٩.١:١ */
+  --fg-3: #626A79;      /*  ٥.٤:١ — أقل حد للنص الثانوي */
+  --fg-4: #8A91A0;      /*  ٣.٢:١ — أيقونات وحدود بس، ممنوع للنص */
+
+  /* ---------- ٢) العلامة ---------- */
+  --brand: #B93263;         /* العنابي/الوردي — هوية أُفُق */
+  --brand-hover: #A12955;
+  --brand-press: #8C2149;
+  --brand-soft: #FCEBF1;
+  --brand-soft-2: #F8DDE8;
+  --brand-line: #F0CBD9;
+  --on-brand: #FFFFFF;
+
+  /* ---------- ٣) الهيكل (الشريط الجانبي والوضع الغامق) ---------- */
+  --chrome: #151B2B;
+  --chrome-2: #0F1522;
+  --chrome-fg: #EEF1F7;
+  --chrome-fg-2: #A3ADC2;
+  --chrome-fg-3: #7C87A1;
+  --chrome-line: #26314A;
+
+  /* ---------- ٤) الحالات ---------- */
+  --ok: #0B6B41;
+  --ok-soft: #E7F6EE;
+  --ok-line: #BFE7D2;
+
+  --warn: #8A5300;
+  --warn-soft: #FDF3E3;
+  --warn-line: #F1DDB8;
+
+  --danger: #A3221A;
+  --danger-soft: #FDECEB;
+  --danger-line: #F6CFCC;
+
+  --info: #1A5591;
+  --info-soft: #EAF2FB;
+  --info-line: #C9DEF5;
+
+  /* الهيرو: لوحة كحلية على الصفحة الفاتحة، ولوحة مرفوعة على الصفحة الغامقة */
+  --hero-1: #1B2237;
+  --hero-2: #0E1322;
+  --hero-glow: rgba(185, 50, 99, .42);
+  --hero-fg: #FFFFFF;
+  --hero-fg-2: #B7C0D4;
+
+  /* ---------- ٥) الخط ---------- */
+  --font-sans: 'Cairo', 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
+  --font-num: 'Cairo', 'Segoe UI', system-ui, sans-serif;
+
+  /* مقياس الحجم — ١rem = ١٦px */
+  --fs-3xs: 0.6875rem;  /* 11 — تاجات صغيرة */
+  --fs-2xs: 0.75rem;    /* 12 — مساعد وميتا */
+  --fs-xs: 0.8125rem;   /* 13 — نص ثانوي كثيف */
+  --fs-sm: 0.875rem;    /* 14 — جداول وقوائم */
+  --fs-md: 0.9375rem;   /* 15 — نص أساسي */
+  --fs-lg: 1.0625rem;   /* 17 — عنوان كارت */
+  --fs-xl: 1.25rem;     /* 20 — عنوان قسم */
+  --fs-2xl: 1.5rem;     /* 24 — عنوان صفحة */
+  --fs-3xl: 1.875rem;   /* 30 — عنوان كبير */
+  --fs-4xl: 2.375rem;   /* 38 — ديسپلاي */
+  --fs-display: clamp(1.875rem, 1.2rem + 2.1vw, 2.75rem); /* 30→44 */
+
+  /* الأوزان: ٤٠٠ نص، ٥٠٠ تلميح، ٦٠٠ لابل/زر، ٧٠٠ عنوان، ٨٠٠ رقم كبير */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-black: 800;
+
+  /* ارتفاع السطر — العربي محتاج أعلى من اللاتيني */
+  --lh-tight: 1.35;
+  --lh-snug: 1.55;
+  --lh-body: 1.8;
+  --lh-loose: 2;
+
+  /* ---------- ٦) المسافات (شبكة ٤px) ---------- */
+  --sp-0: 0;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+  --sp-20: 80px;
+  --sp-24: 96px;
+
+  /* ---------- ٧) الزوايا ---------- */
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-2xl: 28px;
+  --r-full: 999px;
+
+  /* ---------- ٨) الظل ---------- */
+  --e1: 0 1px 2px rgba(16, 21, 34, .06), 0 1px 1px rgba(16, 21, 34, .04);
+  --e2: 0 2px 4px rgba(16, 21, 34, .05), 0 8px 16px -8px rgba(16, 21, 34, .10);
+  --e3: 0 12px 28px -12px rgba(16, 21, 34, .18), 0 2px 6px rgba(16, 21, 34, .05);
+  --e4: 0 24px 64px -24px rgba(16, 21, 34, .30), 0 4px 12px rgba(16, 21, 34, .08);
+  --e-brand: 0 8px 20px -10px rgba(185, 50, 99, .55);
+  --ring: 0 0 0 3px rgba(185, 50, 99, .22);
+
+  /* ---------- ٩) الحركة ---------- */
+  /* كل مدة ليها شغل: ١٢٠ms ردّ فعل، ١٨٠ms رفع كارت، ٢٦٠ms لوحة، ٤٢٠ms دخول صفحة */
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+  --dur-3: 260ms;
+  --dur-4: 420ms;
+  --ease: cubic-bezier(.22, .61, .36, 1);
+  --ease-out: cubic-bezier(.16, .84, .44, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+
+  /* ---------- ١٠) التخطيط ---------- */
+  --nav-w: clamp(260px, 18vw, 300px);
+  --header-h: 60px;
+  --content-max: 1120px;
+  --content-max-wide: 1520px;
+  --gutter: clamp(16px, 2.2vw, 36px);
+  --z-base: 0;
+  --z-sticky: 20;
+  --z-nav: 40;
+  --z-overlay: 80;
+  --z-modal: 90;
+  --z-toast: 100;
+}
+
+/* ===========================================================
+   الوضع الغامق — كحلي، نفس الأسماء بالظبط
+   =========================================================== */
+[data-theme='dark'] {
+  --bg: #0B0F19;
+  --bg-sunken: #070A11;
+  --surface: #121826;
+  --surface-2: #18202F;
+  --surface-3: #1E2738;
+
+  --line: #232D40;
+  --line-strong: #33405A;
+  --line-focus: #FF7BA6;
+
+  --fg: #F1F4F9;        /* ١٦.٤:١ على السطح */
+  --fg-2: #C6CEDC;      /*  ٩.٩:١ */
+  --fg-3: #98A2B8;      /*  ٦.٣:١ */
+  --fg-4: #6C7791;
+
+  --brand: #FF7BA6;
+  --brand-hover: #FF93B7;
+  --brand-press: #E9628D;
+  --brand-soft: #2B1520;
+  --brand-soft-2: #3A1C2A;
+  --brand-line: #4E2436;
+  --on-brand: #2A0714;
+
+  --chrome: #0D1220;
+  --chrome-2: #080B14;
+  --chrome-fg: #EEF1F7;
+  --chrome-fg-2: #9AA5BC;
+  --chrome-fg-3: #7682A0;
+  --chrome-line: #1E2739;
+
+  --ok: #52DDA0;
+  --ok-soft: #0D2A1E;
+  --ok-line: #1B4733;
+
+  --warn: #F2C271;
+  --warn-soft: #2A2010;
+  --warn-line: #46351A;
+
+  --danger: #FF8D85;
+  --danger-soft: #2E1513;
+  --danger-line: #4C221E;
+
+  --info: #86B6FF;
+  --info-soft: #101E31;
+  --info-line: #1F3450;
+
+  --hero-1: #1A2439;
+  --hero-2: #121A2B;
+  --hero-glow: rgba(255, 123, 166, .30);
+  --hero-fg: #FFFFFF;
+  --hero-fg-2: #AAB6CC;
+
+  --e1: 0 1px 2px rgba(0, 0, 0, .5);
+  --e2: 0 2px 6px rgba(0, 0, 0, .45), 0 1px 2px rgba(0, 0, 0, .4);
+  --e3: 0 12px 30px -14px rgba(0, 0, 0, .75), 0 2px 8px rgba(0, 0, 0, .45);
+  --e4: 0 28px 70px -28px rgba(0, 0, 0, .85), 0 4px 14px rgba(0, 0, 0, .5);
+  --e-brand: 0 8px 20px -10px rgba(255, 123, 166, .45);
+  --ring: 0 0 0 3px rgba(255, 123, 166, .30);
+
+  color-scheme: dark;
+}
+
+/* ===========================================================
+   توافق مؤقت مع أسماء الرموز القديمة (globals.css قبل الترحيل)
+   بيتشال في آخر خطوة من قائمة الترحيل.
+   =========================================================== */
+:root {
+  --pink: var(--brand);
+  --pink-600: var(--brand-hover);
+  --pink-500: var(--brand);
+  --pink-400: var(--brand-hover);
+  --pink-100: var(--brand-soft-2);
+  --pink-50: var(--brand-soft);
+
+  --ink: var(--fg);
+  --ink-2: var(--fg-2);
+  --ink-3: var(--fg-3);
+  --muted: var(--fg-3);
+  --muted-2: var(--fg-4);
+  --line-2: var(--surface-3);
+  --bg-app: var(--bg);
+
+  --ok-bg: var(--ok-soft);
+  --warn-bg: var(--warn-soft);
+  --err: var(--danger);
+  --err-bg: var(--danger-soft);
+  --info-bg: var(--info-soft);
+
+  --s1: var(--sp-1); --s2: var(--sp-2); --s3: var(--sp-3); --s4: var(--sp-4);
+  --s5: var(--sp-6); --s6: var(--sp-8); --s7: var(--sp-12); --s8: var(--sp-16);
+
+  --r: var(--r-md);
+
+  --sh-1: var(--e1); --sh-2: var(--e2); --sh-3: var(--e3); --sh-pink: var(--e-brand);
+
+  --sans: var(--font-sans);
+  --kufi: var(--font-sans);
+  --side: var(--nav-w);
+  --content: var(--content-max);
+}

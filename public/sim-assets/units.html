@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>القياس وتحويل الوحدات — محاكاة تفاعلية</title>
+<style>
+:root{
+    --ink:#2b2340; --ink2:#544a70; --muted:#8a81a2;
+    --purple:#6c4bd1; --purple-d:#5334b6; --pink:#e2699f;
+    --line:#e8e1f6; --card:#ffffff; --bg:#f6f2fc;
+    --radius:18px;
+    --shadow:0 10px 28px rgba(74,50,140,.10), 0 2px 6px rgba(74,50,140,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Kufi Arabic", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 88% -12%, #fbe0ee 0%, rgba(251,224,238,0) 62%),
+      radial-gradient(900px 480px at 2% -6%, #e7dffc 0%, rgba(231,223,252,0) 58%),
+      var(--bg);
+    min-height:100vh; -webkit-text-size-adjust:100%; line-height:1.55;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 20px 34px}
+  @media (min-width:1560px){
+    .wrap{max-width:1500px;padding:28px 26px 42px}
+    .grid{grid-template-columns:minmax(0,1fr) 420px;gap:24px}
+    h1{font-size:38px} .sub{font-size:18px}
+    .now-title{font-size:26px} .now-desc{font-size:19px} .now-step{font-size:14px}
+    .btn{font-size:19px}
+    .ctrl-label{font-size:17px} .ctrl-val{font-size:14px}
+    .meter .v{font-size:27px} .side h2{font-size:17px} .hint{font-size:14px}
+    .whatif .q{font-size:19px} .whatif .a{font-size:16px}
+    footer.note{font-size:14px}
+  }
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--purple) 0%, #8a63e0 48%, var(--pink) 100%);
+    box-shadow:0 8px 18px rgba(108,75,209,.28);display:grid;place-items:center}
+  .logo svg{display:block}
+  .titles{flex:1 1 260px;min-width:0}
+  h1{margin:0;font-size:clamp(21px,2.2vw,31px);font-weight:800;letter-spacing:-.2px;line-height:1.25}
+  .sub{margin:2px 0 0;color:var(--ink2);font-size:clamp(13px,1.15vw,16px)}
+  .badge{background:#fff;border:1px solid var(--line);color:var(--purple-d);
+    border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;
+    box-shadow:0 2px 8px rgba(74,50,140,.06);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:start}
+  @media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .scene-card{padding:10px;overflow:hidden}
+  canvas{display:block;width:100%;aspect-ratio:1000 / 560;height:auto;border-radius:12px}
+
+  .now{margin-top:10px;padding:14px 16px;border-radius:14px;
+    background:linear-gradient(180deg,#faf7ff 0%,#fdf4f9 100%);border:1px solid var(--line)}
+  .now-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .now-title{margin:0;font-size:clamp(17px,1.7vw,23px);font-weight:800;color:var(--purple-d)}
+  .now-step{font-size:12.5px;color:var(--muted);font-weight:700}
+  .now-desc{margin:6px 0 0;font-size:clamp(14px,1.25vw,17px);color:var(--ink2)}
+  .prog{height:7px;border-radius:99px;background:#ece5fb;margin-top:11px;overflow:hidden;display:flex;justify-content:flex-start}
+  .prog i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(270deg,var(--pink),var(--purple));transition:width .12s linear;flex:0 0 auto}
+
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  button{font-family:inherit}
+  .btn{border:0;border-radius:14px;padding:14px 24px;font-size:clamp(15px,1.3vw,18px);font-weight:800;
+    cursor:pointer;transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    display:inline-flex;align-items:center;gap:9px}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:focus-visible{outline:3px solid #b9a4f3;outline-offset:2px}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--purple) 0%, #8558dc 50%, var(--pink) 100%);
+    box-shadow:0 10px 22px rgba(108,75,209,.28)}
+  .btn-ghost{background:#fff;color:var(--purple-d);border:1.5px solid #dcd1f6}
+  .btn-ghost:hover{background:#f8f4ff}
+  .btn-soft{background:#fff0f7;color:#a83a70;border:1.5px solid #f6cfe1}
+
+  .side{display:flex;flex-direction:column;gap:14px}
+  .pad{padding:15px 16px}
+  .side h2{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--purple-d);display:flex;align-items:center;gap:8px}
+  .side h2 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .hint{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .frac-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:7px 10px;border-radius:11px}
+  .frac-head.a{background:#f1ecff;color:#4b31a0}
+  .frac-head.b{background:#fdeaf3;color:#a83a70}
+  .frac-head b{font-size:14px;font-weight:800}
+  .frac-head span{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+  .ctrl{margin-top:8px}
+  .ctrl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+  .ctrl-label{font-size:13.5px;font-weight:800;color:var(--ink)}
+  .ctrl-val{font-size:12px;font-weight:800;color:#fff;padding:2px 10px;border-radius:999px;
+    background:linear-gradient(135deg,var(--purple),var(--pink));white-space:nowrap;min-width:28px;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#fff;border:4px solid var(--purple);margin-top:-7px;box-shadow:0 2px 6px rgba(83,52,182,.25)}
+  input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--purple)}
+
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  .meter{background:#fbf9ff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+  .meter .k{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.3}
+  .meter .v{font-size:clamp(18px,1.8vw,23px);font-weight:800;color:var(--purple-d);line-height:1.2;font-variant-numeric:tabular-nums}
+  .meter .v small{font-size:11.5px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+  .meter.wide{grid-column:1 / -1}
+  .meter .msub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
+
+  .whatif{display:none;border:1.5px solid #f3cfe2;background:linear-gradient(180deg,#fff7fb,#fff)}
+  .whatif.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .whatif .q{margin:9px 0 0;font-size:clamp(15px,1.35vw,17px);font-weight:800;color:#a83a70;line-height:1.45}
+  .whatif .a{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#f7f2ff;border:1px solid #e6dcfb;
+    font-size:14px;color:var(--ink2);line-height:1.6;display:none}
+  .whatif .a.show{display:block;animation:pop .3s ease}
+  .whatif .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .whatif .btn{padding:10px 16px;font-size:14px;border-radius:11px}
+  footer.note{margin-top:16px;text-align:center;color:var(--muted);font-size:12.5px}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.001s !important} }
+
+  /* ===== shared vocabulary for every simulation ===== */
+  .chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .chip{flex:1 1 0;min-width:104px;background:#fbf9ff;border:1.5px solid var(--line);border-radius:13px;
+    padding:9px 10px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--ink2);
+    transition:box-shadow .2s,transform .2s,background .2s,border-color .2s,color .2s}
+  .chip b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+    background:#ece5fb;color:var(--purple-d);flex:0 0 auto}
+  .chip.on{background:linear-gradient(135deg,#f3ecff,#fff0f7);border-color:#c9b6f7;color:var(--purple-d);
+    box-shadow:0 6px 16px rgba(108,75,209,.16);transform:translateY(-1px)}
+  .chip.on b{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff}
+  .chip.done{border-color:#b9e5d4;background:#f2fbf7;color:#227a5c}
+  .chip.done b{background:#2f9e7a;color:#fff}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted);font-weight:700}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:middle}
+  .tagline{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .tag{background:#f7f2ff;border:1px solid #e6dcfb;border-radius:9px;padding:4px 9px;font-size:12px;
+    font-weight:800;color:var(--purple-d)}
+  .tag.warn{background:#fff5ec;border-color:#f8ddc2;color:#a05a1c}
+  .tag.bad{background:#fff0f0;border-color:#f8cfcf;color:#a83a3a}
+  .tag.ok{background:#f0fbf6;border-color:#c8ebdb;color:#227a5c}
+  .seg{display:flex;gap:6px;background:#f4effc;border-radius:12px;padding:4px;margin-top:10px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-family:inherit;
+    font-size:13px;font-weight:800;color:var(--ink2);cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+  .seg button.on{background:#fff;color:var(--purple-d);box-shadow:0 2px 8px rgba(74,50,140,.14)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round">
+        <rect x="5" y="12" width="22" height="9" rx="2"/><path d="M9 12v4M13 12v5M17 12v4M21 12v5M25 12v4"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>القياس وتحويل الوحدات</h1>
+      <p class="sub">رياضيات — الصف الرابع والخامس الابتدائي</p>
+    </div>
+    <span class="badge">تعمل بدون إنترنت</span>
+  </header>
+
+  <div class="grid">
+<section>
+      <div class="card scene-card">
+        <canvas id="scene" width="2000" height="1120" role="img"
+          aria-label="سلم وحدات القياس من الكيلومتر للمليمتر، والقيمة بتتغيّر مع كل وحدة"></canvas>
+
+        <div class="now">
+          <div class="now-head">
+            <h2 class="now-title" id="nowTitle">٢.٥ متر</h2>
+            <span class="now-step" id="nowStep">= ٢٥٠ سنتيمتر</span>
+          </div>
+          <p class="now-desc" id="nowDesc">لما الوحدة بتصغر، الرقم بيكبر. المتر = ١٠٠ سنتيمتر = ١٠٠٠ مليمتر.</p>
+          <div class="prog"><i id="progBar"></i></div>
+        </div>
+        <div class="tagline">
+          <span class="tag" id="tagRef">زي طول باب تقريبًا</span>
+          <span class="tag" id="tagStep">بنضرب في ١٠٠ لما ننزل من متر لسنتيمتر</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="stepDownBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4v12M5 11l5 5 5-5"/></svg>
+          نزّل وحدة
+        </button>
+        <button class="btn btn-ghost" id="stepUpBtn" type="button">طلّع وحدة</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16.5 10a6.5 6.5 0 1 1-2.2-4.9"/><path d="M16.8 3.6v3.6h-3.6"/></svg>
+          ارجع للأصل
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card pad">
+        <h2><span class="dot"></span> المتغيّرات</h2>
+        <p class="hint">غيّر الرقم أو الوحدة وشوف التحويل في السلم.</p>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">القياس</span><span class="ctrl-val" id="valVal">2.5</span></div>
+          <input type="range" id="val" min="1" max="500" step="1" value="25" aria-label="قيمة القياس">
+        </div>
+        <div class="seg" id="seg">
+          <button type="button" data-u="km">كم</button>
+          <button type="button" data-u="m" class="on">م</button>
+          <button type="button" data-u="cm">سم</button>
+          <button type="button" data-u="mm">مم</button>
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2><span class="dot"></span> القياس</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="k">بالمتر</div>
+            <div class="v"><span id="mM">2.5</span><small>م</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">بالسنتيمتر</div>
+            <div class="v"><span id="mCm">250</span><small>سم</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">بالمليمتر</div>
+            <div class="v"><span id="mMm">2500</span><small>مم</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">بالكيلومتر</div>
+            <div class="v"><span id="mKm">0.0025</span><small>كم</small></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad whatif" id="whatif">
+        <h2><span class="dot"></span> سؤال «ماذا لو؟»</h2>
+        <p class="q" id="whatifQ"></p>
+        <div class="row">
+          <button class="btn btn-ghost" id="revealBtn" type="button">اكشف الإجابة</button>
+          <button class="btn btn-soft" id="nextQBtn" type="button" style="display:none">سؤال آخر ›</button>
+        </div>
+        <p class="a" id="whatifA"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="note">محاكاة تعليمية مبسّطة — ١ كم = ١٠٠٠ م، ١ م = ١٠٠ سم، ١ سم = ١٠ مم. الوحدة الأصغر بتدّي رقم أكبر لنفس الطول.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var W=1000,H=560;
+var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+
+var UNITS=[{k:'km',n:'كيلومتر',s:'كم',f:1000},{k:'m',n:'متر',s:'م',f:1},
+           {k:'cm',n:'سنتيمتر',s:'سم',f:0.01},{k:'mm',n:'مليمتر',s:'مم',f:0.001}];
+var S={ val:2.5, base:2.5, unit:'m', t:0, changes:0, qi:0, reveal:false };
+
+var WHATIFS=[
+ { q:'ماذا لو نزلنا من المتر للسنتيمتر؟',
+   a:'بنضرب في ١٠٠. ٢.٥ متر = ٢٥٠ سنتيمتر. الوحدة صغرت ١٠٠ مرة، فالرقم كبر ١٠٠ مرة.' },
+ { q:'كام مليمتر في المتر الواحد؟',
+   a:'١٠٠٠ مليمتر. عشان كده ٢.٥ متر = ٢٥٠٠ مليمتر. وكل خطوة نازلة في السلم بنضرب في ١٠ (سم←مم) أو ١٠٠ (م←سم) أو ١٠٠٠ (كم←م).' },
+ { q:'ماذا لو قسنا نفس الطول بوحدتين مختلفتين؟',
+   a:'الطول واحد، بس الرقم بيتغيّر! ٢.٥ م و٢٥٠ سم هما نفس الحاجة بالظبط. الوحدة الأصغر بتدّي رقم أكبر.' },
+ { q:'ماذا لو طلعنا من المتر للكيلومتر؟',
+   a:'بنقسم على ١٠٠٠. ٢.٥ متر = ٠.٠٠٢٥ كيلومتر — رقم صغير جدًا، لأن الكيلومتر وحدة كبيرة.' }
+];
+
+function factor(k){ var u=UNITS.filter(function(x){return x.k===k;})[0]; return u.f; }
+function meters(){ return S.base; }
+function inUnit(k){ var u=UNITS.filter(function(x){return x.k===k;})[0]; return meters()/u.f; }
+function fmt(n){
+  if(n===0) return '0';
+  if(Math.abs(n)>=1000) return (Math.round(n*100)/100).toLocaleString('en-US');
+  if(Math.abs(n)>=1) return String(Math.round(n*1000)/1000);
+  return String(Math.round(n*100000)/100000);
+}
+function roundRect(c,x,y,w,h,r){
+  var rr=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);
+  c.beginPath(); c.moveTo(x+rr,y); c.lineTo(x+w-rr,y); c.quadraticCurveTo(x+w,y,x+w,y+rr);
+  c.lineTo(x+w,y+h-rr); c.quadraticCurveTo(x+w,y+h,x+w-rr,y+h); c.lineTo(x+rr,y+h);
+  c.quadraticCurveTo(x,y+h,x,y+h-rr); c.lineTo(x,y+rr); c.quadraticCurveTo(x,y,x+rr,y); c.closePath();
+}
+function drawBg(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#fbf9ff'); g.addColorStop(1,'#f6f1fd');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+}
+function drawLadder(){
+  var n=UNITS.length, bw=182, bh=132, gapx=68;
+  var totalW=n*bw+(n-1)*gapx;
+  var x0=(W-totalW)/2, y=150;
+  for(var i=0;i<n;i++){
+    var u=UNITS[i];
+    // RTL: كم على اليمين
+    var x=x0+(n-1-i)*(bw+gapx);
+    var active=(u.k===S.unit);
+    ctx.save();
+    ctx.shadowColor='rgba(74,50,140,.16)'; ctx.shadowBlur=active?22:10; ctx.shadowOffsetY=active?8:4;
+    roundRect(ctx,x,y,bw,bh,18);
+    if(active){
+      var g=ctx.createLinearGradient(x,y,x+bw,y+bh);
+      g.addColorStop(0,'#6c4bd1'); g.addColorStop(1,'#e2699f');
+      ctx.fillStyle=g;
+    } else ctx.fillStyle='#ffffff';
+    ctx.fill(); ctx.restore();
+    ctx.strokeStyle=active?'rgba(83,52,182,.5)':'rgba(232,225,246,1)'; ctx.lineWidth=active?3:1.6;
+    roundRect(ctx,x,y,bw,bh,18); ctx.stroke();
+    ctx.textAlign='center'; ctx.direction='rtl';
+    ctx.fillStyle=active?'rgba(255,255,255,.85)':'#8a81a2';
+    ctx.font='700 21px system-ui, Tahoma, Arial';
+    ctx.fillText(u.n, x+bw/2, y+38);
+    ctx.fillStyle=active?'#ffffff':'#5334b6';
+    ctx.font='800 34px system-ui, Tahoma, Arial'; ctx.direction='ltr';
+    ctx.fillText(fmt(inUnit(u.k)), x+bw/2, y+84);
+    ctx.fillStyle=active?'rgba(255,255,255,.9)':'#a83a70';
+    ctx.font='700 19px system-ui, Tahoma, Arial'; ctx.direction='rtl';
+    ctx.fillText('('+u.s+')', x+bw/2, y+112);
+    // سهم بين الوحدتين
+    if(i<n-1){
+      var ax=x-gapx, ay=y+bh/2;
+      var mult = UNITS[i].f/UNITS[i+1].f;
+      ctx.strokeStyle='rgba(108,75,209,.45)'; ctx.lineWidth=2.6; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(ax+gapx-6,ay); ctx.lineTo(ax+8,ay); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ax+8,ay); ctx.lineTo(ax+17,ay-6); ctx.moveTo(ax+8,ay); ctx.lineTo(ax+17,ay+6); ctx.stroke();
+      ctx.fillStyle='#8a81a2'; ctx.font='700 15px system-ui, Tahoma, Arial'; ctx.direction='ltr'; ctx.textAlign='center';
+      ctx.fillText('×'+mult, ax+gapx/2, ay-18);
+    }
+  }
+  // شريط مرجعي
+  var m=meters();
+  var refs=[{v:0.15,n:'قلم رصاص'},{v:0.3,n:'مسطرة'},{v:1.7,n:'طول إنسان'},{v:2.1,n:'باب'},{v:5,n:'أوضة'},{v:25,n:'حمّام سباحة'},{v:100,n:'ملعب كرة'},{v:1000,n:'كيلومتر'}];
+  var best=refs[0], bd=1e9;
+  for(var r=0;r<refs.length;r++){ var d=Math.abs(Math.log(m/refs[r].v)); if(d<bd){bd=d;best=refs[r];} }
+  ctx.textAlign='center'; ctx.direction='rtl';
+  ctx.fillStyle='#544a70'; ctx.font='700 22px system-ui, Tahoma, Arial';
+  ctx.fillText('أقرب حاجة لده في الحقيقة: '+best.n, 500, 372);
+  // مسطرة
+  var rx=140, rw=720, ry=432;
+  ctx.strokeStyle='rgba(108,75,209,.35)'; ctx.lineWidth=3; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(rx,ry); ctx.lineTo(rx+rw,ry); ctx.stroke();
+  var unitNow=UNITS.filter(function(x){return x.k===S.unit;})[0];
+  var units10=10*S.val/ (S.val||1);
+  var shown=Math.min(S.val,10);
+  for(var t=0;t<=10;t++){
+    var tx=rx+rw-(t/10)*rw;
+    ctx.strokeStyle='rgba(108,75,209,.45)'; ctx.lineWidth=(t%5===0)?3:1.6;
+    ctx.beginPath(); ctx.moveTo(tx,ry); ctx.lineTo(tx,ry-((t%5===0)?16:9)); ctx.stroke();
+  }
+  var fillW=rw*Math.min(1,S.val/10);
+  ctx.fillStyle='rgba(226,105,159,.25)';
+  ctx.fillRect(rx+rw-fillW, ry-6, fillW, 12);
+  ctx.fillStyle='#8a81a2'; ctx.font='700 16px system-ui, Tahoma, Arial'; ctx.direction='ltr';
+  ctx.textAlign='center';
+  ctx.fillText('0', rx+rw, ry+26); ctx.fillText('10 '+unitNow.s, rx, ry+26);
+  ctx.direction='rtl'; ctx.fillStyle='#5334b6'; ctx.font='800 18px system-ui, Tahoma, Arial';
+  ctx.fillText('القياس '+fmt(S.val)+' '+unitNow.s+' على مسطرة من ١٠ '+unitNow.s, 500, ry+58);
+}
+
+function render(){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawBg(); drawLadder();
+}
+
+var el={};
+['val','valVal','mM','mCm','mMm','mKm','nowTitle','nowStep','nowDesc','progBar','tagRef','tagStep',
+ 'stepDownBtn','stepUpBtn','resetBtn','whatif','whatifQ','whatifA','revealBtn','nextQBtn','seg'].forEach(function(id){ el[id]=document.getElementById(id); });
+var lastTxt={};
+function setText(n,t){ if(!n) return; if(lastTxt[n.id]===t) return; lastTxt[n.id]=t; n.textContent=t; }
+
+function syncUI(){
+  var u=UNITS.filter(function(x){return x.k===S.unit;})[0];
+  setText(el.valVal, fmt(S.val));
+  setText(el.mM, fmt(inUnit('m')));
+  setText(el.mCm, fmt(inUnit('cm')));
+  setText(el.mMm, fmt(inUnit('mm')));
+  setText(el.mKm, fmt(inUnit('km')));
+  setText(el.nowTitle, fmt(S.val)+' '+u.n);
+  setText(el.nowStep, '= '+fmt(inUnit('cm'))+' سم = '+fmt(inUnit('mm'))+' مم');
+  setText(el.nowDesc, fmt(S.val)+' '+u.s+' بتساوي '+fmt(inUnit('m'))+' متر، يعني '+fmt(inUnit('cm'))+' سنتيمتر و'+fmt(inUnit('mm'))+' مليمتر.');
+  var idx=0; for(var i=0;i<UNITS.length;i++) if(UNITS[i].k===S.unit) idx=i;
+  setText(el.tagStep, idx<3 ? 'بنضرب في '+(UNITS[idx].f/UNITS[idx+1].f)+' لما ننزل للوحدة الأصغر'
+                           : 'دي أصغر وحدة في السلم');
+  el.progBar.style.width = Math.round(Math.min(1,Math.log10(Math.max(meters(),1e-6)*1e5)/8)*100)+'%';
+  var bs=el.seg.getElementsByTagName('button');
+  for(var b=0;b<bs.length;b++) bs[b].classList.toggle('on', bs[b].getAttribute('data-u')===S.unit);
+}
+
+function noteChange(){ S.changes++; if(S.changes>=2 && !el.whatif.classList.contains('show')) el.whatif.classList.add('show'); }
+function renderWhatIf(){
+  var q=WHATIFS[S.qi];
+  setText(el.whatifQ,q.q);
+  el.whatifA.textContent=q.a;
+  el.whatifA.classList.remove('show');
+  el.revealBtn.textContent='اكشف الإجابة';
+  el.nextQBtn.style.display='none';
+  S.reveal=false;
+}
+
+el.val.addEventListener('input',function(){ S.base=(+this.value)/10; S.val=S.base/factor(S.unit); noteChange(); syncUI(); render(); });
+el.seg.addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  S.unit=b.getAttribute('data-u'); noteChange(); syncUI(); render();
+});
+function shiftUnit(dir){
+  var i=0; for(var k=0;k<UNITS.length;k++) if(UNITS[k].k===S.unit) i=k;
+  var j=i+dir; if(j<0||j>=UNITS.length) return;
+  S.unit=UNITS[j].k;
+  S.val = S.base/factor(S.unit);
+  noteChange(); syncUI(); render();
+}
+el.stepDownBtn.addEventListener('click',function(){ shiftUnit(1); });
+el.stepUpBtn.addEventListener('click',function(){ shiftUnit(-1); });
+el.resetBtn.addEventListener('click',function(){
+  S.base=2.5;S.val=2.5;S.unit='m';S.changes=0;S.qi=0; el.val.value='25';
+  el.whatif.classList.remove('show'); renderWhatIf(); syncUI(); render();
+});
+el.revealBtn.addEventListener('click',function(){
+  S.reveal=!S.reveal;
+  el.whatifA.classList.toggle('show',S.reveal);
+  el.revealBtn.textContent=S.reveal?'اخفي الإجابة':'اكشف الإجابة';
+  el.nextQBtn.style.display=S.reveal?'inline-flex':'none';
+});
+el.nextQBtn.addEventListener('click',function(){ S.qi=(S.qi+1)%WHATIFS.length; renderWhatIf(); });
+
+var last=performance.now();
+function frame(now){
+  var dt=(now-last)/1000; last=now;
+  if(!(dt>0)) dt=0; S.t+=Math.min(dt,0.05);
+  render(); requestAnimationFrame(frame);
+}
+
+window.UNITS={
+  state:S,
+  set:function(o){ if(o.unit!==undefined) S.unit=o.unit;
+    if(o.val!==undefined){ S.val=o.val; S.base=o.val*factor(S.unit); el.val.value=String(Math.round(S.base*10)); }
+    syncUI(); render(); return this.snapshot(); },
+  snapshot:function(){ return { val:S.val, unit:S.unit, meters:meters(),
+    m:inUnit('m'), cm:inUnit('cm'), mm:inUnit('mm'), km:inUnit('km'),
+    ui:{ title:el.nowTitle.textContent, step:el.nowStep.textContent, mM:el.mM.textContent,
+         mCm:el.mCm.textContent, mMm:el.mMm.textContent, mKm:el.mKm.textContent,
+         tagStep:el.tagStep.textContent, whatifShown:el.whatif.classList.contains('show') } }; }
+};
+
+syncUI(); renderWhatIf(); render();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دوران الأرض والليل والنهار — محاكاة تفاعلية</title>
+<style>
+:root{
+    --ink:#2b2340; --ink2:#544a70; --muted:#8a81a2;
+    --purple:#6c4bd1; --purple-d:#5334b6; --pink:#e2699f;
+    --line:#e8e1f6; --card:#ffffff; --bg:#f6f2fc;
+    --radius:18px;
+    --shadow:0 10px 28px rgba(74,50,140,.10), 0 2px 6px rgba(74,50,140,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Kufi Arabic", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 88% -12%, #fbe0ee 0%, rgba(251,224,238,0) 62%),
+      radial-gradient(900px 480px at 2% -6%, #e7dffc 0%, rgba(231,223,252,0) 58%),
+      var(--bg);
+    min-height:100vh; -webkit-text-size-adjust:100%; line-height:1.55;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 20px 34px}
+  @media (min-width:1560px){
+    .wrap{max-width:1500px;padding:28px 26px 42px}
+    .grid{grid-template-columns:minmax(0,1fr) 420px;gap:24px}
+    h1{font-size:38px} .sub{font-size:18px}
+    .now-title{font-size:26px} .now-desc{font-size:19px} .now-step{font-size:14px}
+    .btn{font-size:19px}
+    .ctrl-label{font-size:17px} .ctrl-val{font-size:14px}
+    .meter .v{font-size:27px} .side h2{font-size:17px} .hint{font-size:14px}
+    .whatif .q{font-size:19px} .whatif .a{font-size:16px}
+    footer.note{font-size:14px}
+  }
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--purple) 0%, #8a63e0 48%, var(--pink) 100%);
+    box-shadow:0 8px 18px rgba(108,75,209,.28);display:grid;place-items:center}
+  .logo svg{display:block}
+  .titles{flex:1 1 260px;min-width:0}
+  h1{margin:0;font-size:clamp(21px,2.2vw,31px);font-weight:800;letter-spacing:-.2px;line-height:1.25}
+  .sub{margin:2px 0 0;color:var(--ink2);font-size:clamp(13px,1.15vw,16px)}
+  .badge{background:#fff;border:1px solid var(--line);color:var(--purple-d);
+    border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;
+    box-shadow:0 2px 8px rgba(74,50,140,.06);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:start}
+  @media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .scene-card{padding:10px;overflow:hidden}
+  canvas{display:block;width:100%;aspect-ratio:1000 / 560;height:auto;border-radius:12px}
+
+  .now{margin-top:10px;padding:14px 16px;border-radius:14px;
+    background:linear-gradient(180deg,#faf7ff 0%,#fdf4f9 100%);border:1px solid var(--line)}
+  .now-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .now-title{margin:0;font-size:clamp(17px,1.7vw,23px);font-weight:800;color:var(--purple-d)}
+  .now-step{font-size:12.5px;color:var(--muted);font-weight:700}
+  .now-desc{margin:6px 0 0;font-size:clamp(14px,1.25vw,17px);color:var(--ink2)}
+  .prog{height:7px;border-radius:99px;background:#ece5fb;margin-top:11px;overflow:hidden;display:flex;justify-content:flex-start}
+  .prog i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(270deg,var(--pink),var(--purple));transition:width .12s linear;flex:0 0 auto}
+
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  button{font-family:inherit}
+  .btn{border:0;border-radius:14px;padding:14px 24px;font-size:clamp(15px,1.3vw,18px);font-weight:800;
+    cursor:pointer;transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    display:inline-flex;align-items:center;gap:9px}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:focus-visible{outline:3px solid #b9a4f3;outline-offset:2px}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--purple) 0%, #8558dc 50%, var(--pink) 100%);
+    box-shadow:0 10px 22px rgba(108,75,209,.28)}
+  .btn-ghost{background:#fff;color:var(--purple-d);border:1.5px solid #dcd1f6}
+  .btn-ghost:hover{background:#f8f4ff}
+  .btn-soft{background:#fff0f7;color:#a83a70;border:1.5px solid #f6cfe1}
+
+  .side{display:flex;flex-direction:column;gap:14px}
+  .pad{padding:15px 16px}
+  .side h2{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--purple-d);display:flex;align-items:center;gap:8px}
+  .side h2 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .hint{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .frac-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:7px 10px;border-radius:11px}
+  .frac-head.a{background:#f1ecff;color:#4b31a0}
+  .frac-head.b{background:#fdeaf3;color:#a83a70}
+  .frac-head b{font-size:14px;font-weight:800}
+  .frac-head span{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+  .ctrl{margin-top:8px}
+  .ctrl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+  .ctrl-label{font-size:13.5px;font-weight:800;color:var(--ink)}
+  .ctrl-val{font-size:12px;font-weight:800;color:#fff;padding:2px 10px;border-radius:999px;
+    background:linear-gradient(135deg,var(--purple),var(--pink));white-space:nowrap;min-width:28px;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#fff;border:4px solid var(--purple);margin-top:-7px;box-shadow:0 2px 6px rgba(83,52,182,.25)}
+  input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--purple)}
+
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  .meter{background:#fbf9ff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+  .meter .k{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.3}
+  .meter .v{font-size:clamp(18px,1.8vw,23px);font-weight:800;color:var(--purple-d);line-height:1.2;font-variant-numeric:tabular-nums}
+  .meter .v small{font-size:11.5px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+  .meter.wide{grid-column:1 / -1}
+  .meter .msub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
+
+  .whatif{display:none;border:1.5px solid #f3cfe2;background:linear-gradient(180deg,#fff7fb,#fff)}
+  .whatif.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .whatif .q{margin:9px 0 0;font-size:clamp(15px,1.35vw,17px);font-weight:800;color:#a83a70;line-height:1.45}
+  .whatif .a{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#f7f2ff;border:1px solid #e6dcfb;
+    font-size:14px;color:var(--ink2);line-height:1.6;display:none}
+  .whatif .a.show{display:block;animation:pop .3s ease}
+  .whatif .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .whatif .btn{padding:10px 16px;font-size:14px;border-radius:11px}
+  footer.note{margin-top:16px;text-align:center;color:var(--muted);font-size:12.5px}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.001s !important} }
+
+  /* ===== shared vocabulary for every simulation ===== */
+  .chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .chip{flex:1 1 0;min-width:104px;background:#fbf9ff;border:1.5px solid var(--line);border-radius:13px;
+    padding:9px 10px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--ink2);
+    transition:box-shadow .2s,transform .2s,background .2s,border-color .2s,color .2s}
+  .chip b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+    background:#ece5fb;color:var(--purple-d);flex:0 0 auto}
+  .chip.on{background:linear-gradient(135deg,#f3ecff,#fff0f7);border-color:#c9b6f7;color:var(--purple-d);
+    box-shadow:0 6px 16px rgba(108,75,209,.16);transform:translateY(-1px)}
+  .chip.on b{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff}
+  .chip.done{border-color:#b9e5d4;background:#f2fbf7;color:#227a5c}
+  .chip.done b{background:#2f9e7a;color:#fff}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted);font-weight:700}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:middle}
+  .tagline{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .tag{background:#f7f2ff;border:1px solid #e6dcfb;border-radius:9px;padding:4px 9px;font-size:12px;
+    font-weight:800;color:var(--purple-d)}
+  .tag.warn{background:#fff5ec;border-color:#f8ddc2;color:#a05a1c}
+  .tag.bad{background:#fff0f0;border-color:#f8cfcf;color:#a83a3a}
+  .tag.ok{background:#f0fbf6;border-color:#c8ebdb;color:#227a5c}
+  .seg{display:flex;gap:6px;background:#f4effc;border-radius:12px;padding:4px;margin-top:10px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-family:inherit;
+    font-size:13px;font-weight:800;color:var(--ink2);cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+  .seg button.on{background:#fff;color:var(--purple-d);box-shadow:0 2px 8px rgba(74,50,140,.14)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="16" cy="16" r="9"/><path d="M7 16h18"/><path d="M16 7c3.4 3.4 3.4 14.6 0 18"/><circle cx="25" cy="8" r="2.6"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>دوران الأرض والليل والنهار</h1>
+      <p class="sub">علوم — الصف الرابع والخامس الابتدائي</p>
+    </div>
+    <span class="badge">تعمل بدون إنترنت</span>
+  </header>
+
+  <div class="grid">
+<section>
+      <div class="card scene-card">
+        <canvas id="scene" width="2000" height="1120" role="img"
+          aria-label="الشمس والأرض، ونقطة على سطح الأرض بتتحرك مع دورانها بين النهار والليل"></canvas>
+
+        <div class="now">
+          <div class="now-head">
+            <h2 class="now-title" id="nowTitle">نهار</h2>
+            <span class="now-step" id="nowStep">الساعة ١٢:٠٠ • طول النهار ١٣.٢ ساعة</span>
+          </div>
+          <p class="now-desc" id="nowDesc">الأرض بتلف حول نفسها مرة كل ٢٤ ساعة، فالجزء اللي بيقابل الشمس بيكون نهار والباقي ليل.</p>
+          <div class="prog"><i id="progBar"></i></div>
+        </div>
+        <div class="tagline">
+          <span class="tag" id="tagMonth">يونيو — صيف</span>
+          <span class="tag" id="tagDay">النهار أطول من الليل</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="playBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M6 3.5l10 6.5-10 6.5z"/></svg>
+          <span id="playLabel">شغّل اليوم</span>
+        </button>
+        <button class="btn btn-ghost" id="midnightBtn" type="button">خلّيها نص الليل</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16.5 10a6.5 6.5 0 1 1-2.2-4.9"/><path d="M16.8 3.6v3.6h-3.6"/></svg>
+          ارجع للأصل
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card pad">
+        <h2><span class="dot"></span> المتغيّرات</h2>
+        <p class="hint">حرّك الساعة أو الشهر وشوف الليل والنهار بيتغيّروا.</p>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">الساعة</span><span class="ctrl-val" id="hourVal">12:00</span></div>
+          <input type="range" id="hour" min="0" max="24" step="0.5" value="12" aria-label="ساعة اليوم">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">الشهر</span><span class="ctrl-val" id="monthVal">يونيو</span></div>
+          <input type="range" id="month" min="1" max="12" step="1" value="6" aria-label="شهر السنة">
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2><span class="dot"></span> القياس</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="k">طول النهار</div>
+            <div class="v"><span id="mDay">13.2</span><small>ساعة</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">طول الليل</div>
+            <div class="v"><span id="mNight">10.8</span><small>ساعة</small></div>
+          </div>
+          <div class="meter wide">
+            <div class="k">الحالة دلوقتي</div>
+            <div class="v" id="mState">نهار — الشمس فوق الأفق</div>
+            <div class="msub" id="mNote">الشمس فوق الأفق ١٣.٢ ساعة في اليوم</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad whatif" id="whatif">
+        <h2><span class="dot"></span> سؤال «ماذا لو؟»</h2>
+        <p class="q" id="whatifQ"></p>
+        <div class="row">
+          <button class="btn btn-ghost" id="revealBtn" type="button">اكشف الإجابة</button>
+          <button class="btn btn-soft" id="nextQBtn" type="button" style="display:none">سؤال آخر ›</button>
+        </div>
+        <p class="a" id="whatifA"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="note">محاكاة تعليمية مبسّطة — الأرض بتلف حول محورها مرة كل ٢٤ ساعة، وميل المحور ٢٣.٥ درجة هو اللي بيغيّر طول النهار على مدار السنة.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var W=1000,H=560;
+var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+var EX=690, EY=258, ER=118, SX=152, SY=258, SR=62;
+
+var S={ hour:12, month:6, t:0, playing:false, changes:0, qi:0, reveal:false };
+
+var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+var SEASON=['شتا','شتا','ربيع','ربيع','ربيع','صيف','صيف','صيف','خريف','خريف','خريف','شتا'];
+
+var WHATIFS=[
+ { q:'ماذا لو كانت الأرض مش بتدور حول نفسها؟',
+   a:'يبقى نص الكرة الأرضية نهار دايم والنص التاني ليل دايم! مفيش تعاقب ليل ونهار، ومفيش يوم بمعناه. الدوران حول المحور هو اللي بيعمل اليوم.' },
+ { q:'ليه النهار في يونيو أطول من ديسمبر؟',
+   a:'لأن محور الأرض مايل ٢٣.٥ درجة. في يونيو النص الشمالي بيكون مايل ناحية الشمس، فبياخد ضوء أكتر ونهاره يطول. في ديسمبر بيبقى مايل بعيد، فنهاره يقصر.' },
+ { q:'ماذا لو اختفى ميل المحور؟',
+   a:'كان طول النهار بقى ١٢ ساعة بالظبط طول السنة، ومفيش فصول تتغيّر. الميل هو اللي بيعمل الفصول.' },
+ { q:'ماذا لو الأرض دارت أسرع (١٢ ساعة بدل ٢٤)؟',
+   a:'اليوم كان بقى نصه: ١٢ ساعة نهار و١٢ ليل. والشمس كانت هتتحرك في السما أسرع بمرتين، لكن مدة السنة (الدورة حول الشمس) مش بتتغيّر.' }
+];
+
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function dayLen(){ return 12 + 2*Math.sin(2*Math.PI*(S.month-3)/12); }
+function isDay(){ return Math.abs(S.hour-12) <= dayLen()/2; }
+function fmtHour(h){ var hh=Math.floor(h)%24, mm=Math.round((h-Math.floor(h))*60); if(mm===60){hh=(hh+1)%24;mm=0;}
+  return (hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm; }
+
+function roundRect(c,x,y,w,h,r){
+  var rr=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);
+  c.beginPath(); c.moveTo(x+rr,y); c.lineTo(x+w-rr,y); c.quadraticCurveTo(x+w,y,x+w,y+rr);
+  c.lineTo(x+w,y+h-rr); c.quadraticCurveTo(x+w,y+h,x+w-rr,y+h); c.lineTo(x+rr,y+h);
+  c.quadraticCurveTo(x,y+h,x,y+h-rr); c.lineTo(x,y+rr); c.quadraticCurveTo(x,y,x+rr,y); c.closePath();
+}
+function pill(text,x,y,alpha,fill,stroke){
+  if(alpha<=0.02) return;
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.font='700 20px system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif';
+  var w=ctx.measureText(text).width, pw=w+26, ph=32;
+  var px=Math.max(8,Math.min(W-pw-8,x-pw/2)), py=Math.max(8,Math.min(H-ph-8,y-ph/2));
+  ctx.fillStyle=fill||'rgba(255,255,255,.95)'; roundRect(ctx,px,py,pw,ph,11); ctx.fill();
+  ctx.strokeStyle=stroke||'rgba(108,75,209,.28)'; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle='#5334b6'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(text,px+pw/2,py+ph/2+1); ctx.restore();
+}
+
+function drawSpace(){
+  var g=ctx.createRadialGradient(SX,SY,40,SX,SY,900);
+  g.addColorStop(0,'#f4ecff'); g.addColorStop(0.45,'#efe6fb'); g.addColorStop(1,'#e4d9f6');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(108,75,209,.16)';
+  for(var i=0;i<70;i++){
+    var x=(i*137.5)%W, y=(i*89.7)%H;
+    ctx.beginPath(); ctx.arc(x,y,(i%3===0?1.9:1.2),0,Math.PI*2); ctx.fill();
+  }
+}
+function drawSun(){
+  var g=ctx.createRadialGradient(SX,SY,10,SX,SY,180);
+  g.addColorStop(0,'rgba(255,204,80,.55)'); g.addColorStop(1,'rgba(255,204,80,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(SX,SY,180,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='rgba(247,183,49,.8)'; ctx.lineWidth=5; ctx.lineCap='round';
+  for(var i=0;i<14;i++){ var a=i*Math.PI/7+S.t*0.2;
+    ctx.beginPath(); ctx.moveTo(SX+Math.cos(a)*(SR+12),SY+Math.sin(a)*(SR+12));
+    ctx.lineTo(SX+Math.cos(a)*(SR+12+24),SY+Math.sin(a)*(SR+12+24)); ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(SX,SY,SR,0,Math.PI*2); ctx.fillStyle='#ffd45e'; ctx.fill();
+  ctx.strokeStyle='rgba(214,150,30,.4)'; ctx.lineWidth=2; ctx.stroke();
+  pill('الشمس', SX, SY+SR+34, 1);
+}
+function markerAngle(){
+  var d=dayLen(), h=S.hour, a;
+  if (Math.abs(h-12) <= d/2){ a = Math.PI - ((h-12)/(d/2))*(Math.PI/2); }
+  else {
+    var off = Math.abs(h-12)-d/2, rest=(24-d)/2;
+    var s = (h>12?1:-1);
+    a = Math.PI - s*(Math.PI/2 + (off/rest)*(Math.PI/2));
+  }
+  return a;
+}
+function drawEarth(){
+  // أشعة الشمس
+  ctx.save();
+  ctx.strokeStyle='rgba(247,183,49,.55)'; ctx.lineWidth=3; ctx.setLineDash([9,7]);
+  for(var k=-1;k<=1;k++){
+    var y=EY+k*52;
+    ctx.beginPath(); ctx.moveTo(SX+SR+16,y); ctx.lineTo(EX-ER-8,y); ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.restore();
+  // الكوكب
+  ctx.save();
+  ctx.beginPath(); ctx.arc(EX,EY,ER,0,Math.PI*2);
+  ctx.fillStyle='#3a3160'; ctx.fill();
+  ctx.save(); ctx.clip();
+  var lg=ctx.createLinearGradient(EX-ER,0,EX+ER,0);
+  lg.addColorStop(0,'#8fd3f4'); lg.addColorStop(0.55,'#5aa8d8'); lg.addColorStop(0.62,'#3a3160'); lg.addColorStop(1,'#241d40');
+  ctx.fillStyle=lg; ctx.fillRect(EX-ER,EY-ER,ER*2,ER*2);
+  // قارات
+  ctx.fillStyle='rgba(110,190,140,.85)';
+  ctx.beginPath(); ctx.ellipse(EX-30,EY-30,34,22,-0.5,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(EX-10,EY+40,26,16,0.3,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(EX+60,EY+10,20,28,0.2,0,Math.PI*2); ctx.fill();
+  // خط الحد بين النهار والليل
+  ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=2.5; ctx.setLineDash([6,6]);
+  ctx.beginPath(); ctx.moveTo(EX,EY-ER); ctx.lineTo(EX,EY+ER); ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+  ctx.strokeStyle='rgba(83,52,182,.5)'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.arc(EX,EY,ER,0,Math.PI*2); ctx.stroke();
+  // محور الأرض المايل
+  var tilt=(23.5*Math.PI/180)*(S.month>=3&&S.month<=9?1:1);
+  ctx.save(); ctx.translate(EX,EY); ctx.rotate(tilt);
+  ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=2.5; ctx.setLineDash([7,6]);
+  ctx.beginPath(); ctx.moveTo(0,-ER-22); ctx.lineTo(0,ER+22); ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+  ctx.restore();
+  // النقطة (المدينة)
+  var a=markerAngle(), mx=EX+Math.cos(a)*ER, my=EY+Math.sin(a)*ER;
+  var day=isDay();
+  ctx.beginPath(); ctx.arc(mx,my,15,0,Math.PI*2);
+  ctx.fillStyle= day? '#ffd45e' : '#8b6ce0'; ctx.fill();
+  ctx.strokeStyle='#fff'; ctx.lineWidth=3.5; ctx.stroke();
+  pill(day?'نهار':'ليل', mx, my-40, 1, 'rgba(255,255,255,.97)', day?'rgba(214,150,30,.5)':'rgba(108,75,209,.5)');
+  pill('الأرض', EX, EY+ER+34, 1);
+}
+
+function render(){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawSpace(); drawSun(); drawEarth();
+}
+
+var el={};
+['hour','month','hourVal','monthVal','mDay','mNight','mState','mNote','nowTitle','nowStep','nowDesc','progBar',
+ 'tagMonth','tagDay','playBtn','playLabel','midnightBtn','resetBtn','whatif','whatifQ','whatifA','revealBtn','nextQBtn'].forEach(function(id){ el[id]=document.getElementById(id); });
+var lastTxt={};
+function setText(n,t){ if(!n) return; if(lastTxt[n.id]===t) return; lastTxt[n.id]=t; n.textContent=t; }
+
+function syncUI(){
+  var d=dayLen(), n=24-d, day=isDay();
+  setText(el.hourVal, fmtHour(S.hour));
+  setText(el.monthVal, MONTHS[S.month-1]);
+  setText(el.mDay, d.toFixed(1));
+  setText(el.mNight, n.toFixed(1));
+  setText(el.tagMonth, MONTHS[S.month-1]+' — '+SEASON[S.month-1]);
+  setText(el.tagDay, d>12.2?'النهار أطول من الليل':(d<11.8?'الليل أطول من النهار':'النهار والليل متساويين'));
+  if(day){
+    setText(el.nowTitle,'نهار');
+    setText(el.nowStep,'الساعة '+fmtHour(S.hour)+' • طول النهار '+d.toFixed(1)+' ساعة');
+    setText(el.nowDesc,'النقطة اللي إحنا عليها بقت في النص المضيء من الأرض، فالشمس فوق الأفق.');
+    setText(el.mState,'نهار — الشمس فوق الأفق');
+  } else {
+    setText(el.nowTitle,'ليل');
+    setText(el.nowStep,'الساعة '+fmtHour(S.hour)+' • طول الليل '+n.toFixed(1)+' ساعة');
+    setText(el.nowDesc,'النقطة بقت في النص المظلم من الأرض، والشمس تحت الأفق.');
+    setText(el.mState,'ليل — الشمس تحت الأفق');
+  }
+  setText(el.mNote,'الشمس فوق الأفق '+d.toFixed(1)+' ساعة في اليوم');
+  el.progBar.style.width = Math.round(d/24*100)+'%';
+  setText(el.playLabel, S.playing?'اوقف اليوم':'شغّل اليوم');
+}
+
+function noteChange(){ S.changes++; if(S.changes>=2 && !el.whatif.classList.contains('show')) el.whatif.classList.add('show'); }
+function renderWhatIf(){
+  var q=WHATIFS[S.qi];
+  setText(el.whatifQ,q.q);
+  el.whatifA.textContent=q.a;
+  el.whatifA.classList.remove('show');
+  el.revealBtn.textContent='اكشف الإجابة';
+  el.nextQBtn.style.display='none';
+  S.reveal=false;
+}
+
+el.hour.addEventListener('input',function(){ S.hour=+this.value; noteChange(); syncUI(); render(); });
+el.month.addEventListener('input',function(){ S.month=+this.value; noteChange(); syncUI(); render(); });
+el.playBtn.addEventListener('click',function(){ S.playing=!S.playing; noteChange(); syncUI(); });
+el.midnightBtn.addEventListener('click',function(){ S.hour=0; el.hour.value='0'; noteChange(); syncUI(); render(); });
+el.resetBtn.addEventListener('click',function(){
+  S.hour=12;S.month=6;S.playing=false;S.changes=0;S.qi=0;
+  el.hour.value='12'; el.month.value='6';
+  el.whatif.classList.remove('show'); renderWhatIf(); syncUI(); render();
+});
+el.revealBtn.addEventListener('click',function(){
+  S.reveal=!S.reveal;
+  el.whatifA.classList.toggle('show',S.reveal);
+  el.revealBtn.textContent=S.reveal?'اخفي الإجابة':'اكشف الإجابة';
+  el.nextQBtn.style.display=S.reveal?'inline-flex':'none';
+});
+el.nextQBtn.addEventListener('click',function(){ S.qi=(S.qi+1)%WHATIFS.length; renderWhatIf(); });
+
+var last=performance.now();
+function frame(now){
+  var dt=(now-last)/1000; last=now;
+  if(!(dt>0)) dt=0; dt=Math.min(dt,0.05); S.t+=dt;
+  if(S.playing){ S.hour=(S.hour+dt*3)%24; el.hour.value=String(Math.round(S.hour*2)/2); syncUI(); }
+  render(); requestAnimationFrame(frame);
+}
+
+window.EARTH={
+  state:S,
+  set:function(o){ if(o.hour!==undefined){ S.hour=o.hour; el.hour.value=String(o.hour); }
+    if(o.month!==undefined){ S.month=o.month; el.month.value=String(o.month); } syncUI(); render(); return this.snapshot(); },
+  snapshot:function(){ return { hour:S.hour, month:S.month, dayLen:Math.round(dayLen()*100)/100,
+    isDay:isDay(), markerAngle:Math.round(markerAngle()*1000)/1000,
+    ui:{ title:el.nowTitle.textContent, day:el.mDay.textContent, night:el.mNight.textContent,
+         state:el.mState.textContent, time:el.hourVal.textContent, month:el.monthVal.textContent,
+         tag:el.tagDay.textContent, whatifShown:el.whatif.classList.contains('show') } }; }
+};
+
+syncUI(); renderWhatIf(); render();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

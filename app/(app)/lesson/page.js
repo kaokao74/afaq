@@ -7,6 +7,7 @@ import { useGenerate } from '@/lib/useGenerate';
 import GenError from '@/components/GenError';
 import { GRADES, SUBJECTS } from '@/lib/format';
 import { LESSON_TEMPLATES, templateOf } from '@/lib/lesson-depth';
+import { simsForLesson } from '@/lib/sims/match';
 
 export default function LessonPage() {
   const router = useRouter();
@@ -106,6 +107,22 @@ export default function LessonPage() {
           <input className="input" value={lesson} onChange={(e) => setLesson(e.target.value)}
             placeholder="مثال: الكسور المتكافئة" />
         </div>
+
+        {(() => {
+          const sim = simsForLesson({ subject: prefs.subject, grade: prefs.grade, lesson });
+          if (!sim) return null;
+          return (
+            <div className="card" style={{ padding: 14, marginBottom: 12, background: 'var(--pink-50)' }}>
+              <div className="between" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <div>
+                  <b style={{ display: 'block' }}>المحاكاة جاهزة للدرس ده</b>
+                  <span className="help">{sim.title} · {sim.subject}</span>
+                </div>
+                <Link className="btn sm" href={`/sims/${sim.id}`} style={{ textDecoration: 'none' }}>جرّب المحاكاة</Link>
+              </div>
+            </div>
+          );
+        })()}
 
         <div className="field">
           <label className="label">المادة</label>

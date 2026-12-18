@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الدارة الكهربائية البسيطة — محاكاة تفاعلية</title>
+<style>
+  :root{
+    --ink:#2b2340; --ink2:#544a70; --muted:#8a81a2;
+    --purple:#6c4bd1; --purple-d:#5334b6; --pink:#e2699f; --pink-l:#f7c6dc;
+    --line:#e8e1f6; --card:#ffffff; --bg:#f6f2fc;
+    --radius:18px;
+    --shadow:0 10px 28px rgba(74,50,140,.10), 0 2px 6px rgba(74,50,140,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Kufi Arabic", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 88% -12%, #fbe0ee 0%, rgba(251,224,238,0) 62%),
+      radial-gradient(900px 480px at 2% -6%, #e7dffc 0%, rgba(231,223,252,0) 58%),
+      var(--bg);
+    min-height:100vh; -webkit-text-size-adjust:100%; line-height:1.55;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 20px 34px}
+  @media (min-width:1560px){
+    .wrap{max-width:1500px;padding:28px 26px 42px}
+    .grid{grid-template-columns:minmax(0,1fr) 420px;gap:24px}
+    h1{font-size:38px} .sub{font-size:18px}
+    .now-title{font-size:26px} .now-desc{font-size:19px} .now-step{font-size:14px}
+    .chip{font-size:16px;padding:11px 10px} .btn{font-size:19px}
+    .ctrl-label{font-size:17px} .ctrl-val{font-size:14px}
+    .meter .v{font-size:27px} .side h2{font-size:17px} .hint{font-size:14px}
+    .srow{font-size:14px} .whatif .q{font-size:19px} .whatif .a{font-size:16px}
+    footer.note{font-size:14px}
+  }
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--purple) 0%, #8a63e0 48%, var(--pink) 100%);
+    box-shadow:0 8px 18px rgba(108,75,209,.28);display:grid;place-items:center}
+  .logo svg{display:block}
+  .titles{flex:1 1 260px;min-width:0}
+  h1{margin:0;font-size:clamp(21px,2.2vw,31px);font-weight:800;letter-spacing:-.2px;line-height:1.25}
+  .sub{margin:2px 0 0;color:var(--ink2);font-size:clamp(13px,1.15vw,16px)}
+  .badge{background:#fff;border:1px solid var(--line);color:var(--purple-d);
+    border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;
+    box-shadow:0 2px 8px rgba(74,50,140,.06);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:start}
+  @media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .scene-card{padding:10px;overflow:hidden}
+  canvas{display:block;width:100%;aspect-ratio:1000 / 560;height:auto;border-radius:12px;cursor:default}
+  canvas.clickable{cursor:pointer}
+
+  .stages{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  @media (max-width:620px){ .stages{grid-template-columns:1fr 1fr} }
+  .chip{display:flex;align-items:center;gap:8px;justify-content:center;
+    border:1.5px solid var(--line);border-radius:13px;background:#fbf9ff;
+    padding:9px 8px;font-size:clamp(12px,1.05vw,15px);font-weight:700;color:var(--ink2);
+    transition:box-shadow .2s ease, transform .2s ease;text-align:center;line-height:1.25}
+  .chip .num{width:22px;height:22px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+    background:#efe9fd;color:var(--purple-d);font-size:12px;font-weight:800}
+  .chip.ok{background:linear-gradient(135deg,#2f9e7a 0%, #45b98f 100%);
+    border-color:transparent;color:#fff;box-shadow:0 8px 18px rgba(47,158,122,.28)}
+  .chip.ok .num{background:rgba(255,255,255,.24);color:#fff}
+  .chip.no{background:linear-gradient(135deg,#c2547e 0%, #e2699f 100%);
+    border-color:transparent;color:#fff;box-shadow:0 8px 18px rgba(194,84,126,.25)}
+  .chip.no .num{background:rgba(255,255,255,.24);color:#fff}
+
+  .now{margin-top:10px;padding:14px 16px;border-radius:14px;
+    background:linear-gradient(180deg,#faf7ff 0%,#fdf4f9 100%);border:1px solid var(--line)}
+  .now-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .now-title{margin:0;font-size:clamp(17px,1.7vw,23px);font-weight:800;color:var(--purple-d)}
+  .now-step{font-size:12.5px;color:var(--muted);font-weight:700}
+  .now-desc{margin:6px 0 0;font-size:clamp(14px,1.25vw,17px);color:var(--ink2)}
+  .prog{height:7px;border-radius:99px;background:#ece5fb;margin-top:11px;overflow:hidden;display:flex;justify-content:flex-start}
+  .prog i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(270deg,var(--pink),var(--purple));transition:width .12s linear;flex:0 0 auto}
+
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  button{font-family:inherit}
+  .btn{border:0;border-radius:14px;padding:14px 24px;font-size:clamp(15px,1.3vw,18px);font-weight:800;
+    cursor:pointer;transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    display:inline-flex;align-items:center;gap:9px}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:focus-visible{outline:3px solid #b9a4f3;outline-offset:2px}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--purple) 0%, #8558dc 50%, var(--pink) 100%);
+    box-shadow:0 10px 22px rgba(108,75,209,.28)}
+  .btn-primary:hover{box-shadow:0 12px 26px rgba(108,75,209,.36)}
+  .btn-ghost{background:#fff;color:var(--purple-d);border:1.5px solid #dcd1f6}
+  .btn-ghost:hover{background:#f8f4ff}
+  .btn-soft{background:#fff0f7;color:#a83a70;border:1.5px solid #f6cfe1}
+  .btn-soft:hover{background:#ffe6f1}
+
+  .side{display:flex;flex-direction:column;gap:14px}
+  .pad{padding:15px 16px}
+  .side h2{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--purple-d);display:flex;align-items:center;gap:8px}
+  .side h2 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .hint{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .ctrl{margin-top:13px}
+  .ctrl:first-of-type{margin-top:11px}
+  .ctrl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+  .ctrl-label{font-size:15px;font-weight:800;color:var(--ink)}
+  .ctrl-val{font-size:12.5px;font-weight:800;color:#fff;padding:3px 11px;border-radius:999px;
+    background:linear-gradient(135deg,var(--purple),var(--pink));white-space:nowrap}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:99px;
+    background:linear-gradient(to left,#cfc2f4 0%, #ecc6dd 55%, #f0a86f 100%)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fff;border:4px solid var(--purple);margin-top:-8px;box-shadow:0 3px 8px rgba(83,52,182,.28)}
+  input[type=range]::-moz-range-track{height:10px;border-radius:99px;background:linear-gradient(to left,#cfc2f4,#ecc6dd,#f0a86f)}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid var(--purple)}
+  .ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:-2px;padding:0 2px}
+
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:6px}
+  .seg button{border:1.5px solid var(--line);background:#fbf9ff;border-radius:12px;padding:10px 6px;
+    font-size:13.5px;font-weight:800;color:var(--ink2);cursor:pointer;transition:all .18s ease}
+  .seg button:hover{background:#f6f1ff}
+  .seg button.on{background:linear-gradient(135deg,var(--purple),#8b5fd8);border-color:transparent;color:#fff;
+    box-shadow:0 6px 14px rgba(108,75,209,.26)}
+
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+    background:#fbf9ff;border:1.5px solid var(--line);border-radius:13px;padding:10px 12px;cursor:pointer;transition:all .2s ease}
+  .switch:hover{background:#f7f2ff}
+  .switch[aria-checked="true"]{background:linear-gradient(135deg,#f4edff,#ffeaf3);border-color:#d9c9f7}
+  .switch .sw-text{font-size:14.5px;font-weight:800;color:var(--ink)}
+  .switch .sw-sub{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:1px}
+  .track{width:52px;height:29px;border-radius:99px;background:#ded6ef;position:relative;flex:0 0 auto;transition:background .2s ease}
+  .track::after{content:"";position:absolute;top:3px;right:3px;width:23px;height:23px;border-radius:50%;
+    background:#fff;box-shadow:0 2px 5px rgba(60,40,110,.25);transition:transform .2s ease}
+  .switch[aria-checked="true"] .track{background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .switch[aria-checked="true"] .track::after{transform:translateX(-23px)}
+
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  .meter{background:#fbf9ff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+  .meter .k{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.3}
+  .meter .v{font-size:clamp(19px,1.9vw,24px);font-weight:800;color:var(--purple-d);line-height:1.15;font-variant-numeric:tabular-nums}
+  .meter .v small{font-size:11.5px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+  .meter.wide{grid-column:1 / -1}
+  .meter .msub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
+  .dots{display:flex;gap:5px;margin-top:6px}
+  .dots i{width:16px;height:16px;border-radius:50%;background:#e6def6;display:block}
+  .dots i.f{background:linear-gradient(135deg,#ffc861,#e2699f);box-shadow:0 2px 6px rgba(226,105,159,.35)}
+
+  .whatif{display:none;border:1.5px solid #f3cfe2;background:linear-gradient(180deg,#fff7fb,#fff)}
+  .whatif.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .whatif .q{margin:9px 0 0;font-size:clamp(15px,1.35vw,17px);font-weight:800;color:#a83a70;line-height:1.45}
+  .whatif .a{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#f7f2ff;border:1px solid #e6dcfb;
+    font-size:14px;color:var(--ink2);line-height:1.6;display:none}
+  .whatif .a.show{display:block;animation:pop .3s ease}
+  .whatif .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .whatif .btn{padding:10px 16px;font-size:14px;border-radius:11px}
+  footer.note{margin-top:16px;text-align:center;color:var(--muted);font-size:12.5px}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.001s !important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+        <path d="M16 4a7 7 0 0 0-4 12.7V21a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-4.3A7 7 0 0 0 16 4z" fill="#fff" fill-opacity=".95"/>
+        <rect x="13.4" y="23.4" width="5.2" height="2.4" rx="1.2" fill="#fff" fill-opacity=".85"/>
+        <rect x="13.9" y="26.8" width="4.2" height="2.2" rx="1.1" fill="#fff" fill-opacity=".7"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>الدارة الكهربائية البسيطة</h1>
+      <p class="sub">محاكاة تفاعلية — العلوم، الصف الرابع والخامس الابتدائي</p>
+    </div>
+    <span class="badge">تعمل بدون إنترنت</span>
+  </header>
+
+  <div class="grid">
+    <section>
+      <div class="card scene-card">
+        <canvas id="scene" width="2000" height="1120" class="clickable" role="img"
+          aria-label="رسم دارة كهربائية: بطارية، أسلاك، مصابيح، مفتاح، وقطعة مادة"></canvas>
+
+        <div class="stages">
+          <div class="chip" id="chipCircuit"><span class="num">1</span><span id="chipCircuitTxt">الدايرة مفتوحة</span></div>
+          <div class="chip" id="chipMode"><span class="num">2</span><span id="chipModeTxt">مصباح واحد</span></div>
+          <div class="chip" id="chipMat"><span class="num">3</span><span id="chipMatTxt">سلك نحاس</span></div>
+        </div>
+
+        <div class="now">
+          <div class="now-head">
+            <h2 class="now-title" id="nowTitle">الدايرة مفتوحة</h2>
+            <span class="now-step" id="nowStep"></span>
+          </div>
+          <p class="now-desc" id="nowDesc">دوس على المفتاح (أو زر «اقفل المفتاح») عشان التيار يمر والمصباح ينوّر.</p>
+          <div class="prog"><i id="progBar"></i></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="swBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 13.5 15 6"/><circle cx="4" cy="14" r="1.8" fill="currentColor" stroke="none"/><circle cx="16" cy="6" r="1.8" fill="currentColor" stroke="none"/></svg>
+          <span id="swLabel">اقفل المفتاح</span>
+        </button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16.5 10a6.5 6.5 0 1 1-2.2-4.9"/><path d="M16.8 3.6v3.6h-3.6"/></svg>
+          ارجع للأصل
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card pad">
+        <h2><span class="dot"></span> المتغيّرات</h2>
+        <p class="hint">غيّر أي حاجة وشوف أثرها على المصابيح فورًا.</p>
+
+        <div class="ctrl">
+          <div class="ctrl-top">
+            <span class="ctrl-label">عدد البطاريات</span>
+            <span class="ctrl-val" id="batVal">1</span>
+          </div>
+          <input type="range" id="bat" min="1" max="3" step="1" value="1" aria-label="عدد البطاريات">
+          <div class="ticks"><span>1</span><span>2</span><span>3</span></div>
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">المادة في الدايرة</span></div>
+          <div class="seg" id="matSeg">
+            <button type="button" data-mat="cu" class="on">سلك نحاس (موصل)</button>
+            <button type="button" data-mat="wood">قطعة خشب (عازل)</button>
+          </div>
+        </div>
+
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">طريقة التوصيل</span></div>
+          <div class="seg" id="modeSeg">
+            <button type="button" data-mode="one" class="on">مصباح واحد</button>
+            <button type="button" data-mode="series">مصباحان على التوالي</button>
+            <button type="button" data-mode="parallel">مصباحان على التوازي</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2><span class="dot"></span> القياس</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="k">الجهد</div>
+            <div class="v"><span id="mVolt">0</span><small>فولت</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">التيار</div>
+            <div class="v"><span id="mAmp">0</span><small>أمبير</small></div>
+          </div>
+          <div class="meter wide">
+            <div class="k">قوة إضاءة المصباح</div>
+            <div class="v" id="mBright">مطفي</div>
+            <div class="dots" id="brightDots"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="msub" id="mRatio">100% = مصباح واحد ببطارية واحدة</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad whatif" id="whatif">
+        <h2><span class="dot"></span> سؤال «ماذا لو؟»</h2>
+        <p class="q" id="whatifQ"></p>
+        <div class="row">
+          <button class="btn btn-ghost" id="revealBtn" type="button">اكشف الإجابة</button>
+          <button class="btn btn-soft" id="nextQBtn" type="button" style="display:none">سؤال آخر ›</button>
+        </div>
+        <p class="a" id="whatifA"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="note">محاكاة تعليمية مبسّطة — الأرقام تقديرية للتوضيح، والمقاومة ثابتة في كل مصباح.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var W=1000,H=560;
+var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+
+/* ---------- الحالة ---------- */
+var S = {
+  closed:false,
+  batteries:1,
+  material:'cu',       // cu | wood
+  mode:'one',          // one | series | parallel
+  time:0,
+  dots:[],
+  changes:0,
+  qi:0,
+  reveal:false
+};
+
+var WHATIFS = [
+  { q:'ماذا لو حطّينا قطعة خشب مكان السلك النحاسي؟',
+    a:'الخشب عازل: مش بيسمح للتيار الكهربائي يعدّي منه. الدايرة تبقى مفتوحة، التيار يقف، والمصباح يطفي — مهما زوّدنا البطاريات.' },
+  { q:'ماذا لو وصّلنا المصباحين على التوالي بدل التوازي؟',
+    a:'في التوالي التيار بيمر في المصباحين واحد ورا التاني، فبيقسّم نفسه عليهم، وكل مصباح ينوّر أضعف. في التوازي كل مصباح بياخد جهد البطارية كامل، فبينوّر زي ما لو كان لوحده.' },
+  { q:'ماذا لو زوّدنا بطارية تالتة على التوالي؟',
+    a:'الجهد بيزيد (٤.٥ فولت بدل ١.٥)، فالتيار بيزيد، والمصابيح بتنوّر أقوى. لكن لو زوّدناها زيادة عن اللزوم، المصباح ممكن يحترق في الحقيقة.' },
+  { q:'ماذا لو شيلنا المصباح من الدايرة خالص؟',
+    a:'الدايرة تبقى مفتوحة، والتيار مش هيلاقي طريق يقفله، فمفيش كهرباء بتتحوّل لنور — وده معناه إن الدايرة لازم تكون قافلة عشان تشتغل.' }
+];
+
+/* ---------- الحساب ---------- */
+function live(){ return S.closed && S.material==='cu'; }   // الدايرة بتشتغل فعلاً؟
+function volts(){ return 1.5*S.batteries; }
+function bulbPower(){                    // قدرة المصباح الواحد (وحدة نسبية)
+  var V=volts();
+  if (S.mode==='series') return (V*V)/4;
+  return V*V;                            // one أو parallel: الجهد كامل على كل مصباح
+}
+function totalR(){ return S.mode==='series' ? 2 : (S.mode==='parallel' ? 0.5 : 1); }
+function current(){ return live() ? volts()/totalR() : 0; }
+function brightIndex(){                  // 100 = مصباح واحد ببطارية واحدة
+  if (!live()) return 0;
+  return Math.round(100*Math.sqrt(bulbPower()/2.25));
+}
+function glowLevel(){
+  if (!live()) return 0;
+  return Math.max(0.07, Math.min(1, bulbPower()/9));
+}
+function brightnessLabel(){
+  if (!live()) return 'مطفي';
+  var b=brightIndex();
+  if (b<70) return 'ضعيفة';
+  if (b<115) return 'متوسطة';
+  if (b<175) return 'قوية';
+  return 'قوية جدًا';
+}
+function brightDotsCount(){
+  if (!live()) return 0;
+  var b=brightIndex();
+  if (b<45) return 1;
+  if (b<70) return 2;
+  if (b<115) return 3;
+  if (b<175) return 4;
+  return 5;
+}
+
+/* ---------- هندسة الرسم ---------- */
+var LOOP = { l:200, r:800, t:150, b:430 };
+function bulbPositions(){
+  if (S.mode==='series') return [[380,LOOP.t],[520,LOOP.t]];
+  if (S.mode==='parallel') return [[470,LOOP.t],[470,268]];
+  return [[470,LOOP.t]];
+}
+function paths(){
+  var main=[[LOOP.l,LOOP.t],[LOOP.r,LOOP.t],[LOOP.r,LOOP.b],[LOOP.l,LOOP.b],[LOOP.l,LOOP.t]];
+  var out=[main];
+  if (S.mode==='parallel') out.push([[350,LOOP.t],[350,268],[590,268],[590,LOOP.t]]);
+  return out;
+}
+
+/* ---------- أدوات رسم ---------- */
+function roundRect(c,x,y,w,h,r){
+  var rr=Math.min(r,w/2,h/2);
+  c.beginPath();
+  c.moveTo(x+rr,y); c.lineTo(x+w-rr,y); c.quadraticCurveTo(x+w,y,x+w,y+rr);
+  c.lineTo(x+w,y+h-rr); c.quadraticCurveTo(x+w,y+h,x+w-rr,y+h);
+  c.lineTo(x+rr,y+h); c.quadraticCurveTo(x,y+h,x,y+h-rr);
+  c.lineTo(x,y+rr); c.quadraticCurveTo(x,y,x+rr,y);
+  c.closePath();
+}
+function pill(text,x,y,alpha,color){
+  if (alpha<=0.02) return;
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.font='700 21px system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif';
+  var w=ctx.measureText(text).width, pw=w+26, ph=34;
+  var px=Math.max(8,Math.min(W-pw-8,x-pw/2)), py=Math.max(8,Math.min(H-ph-8,y-ph/2));
+  ctx.fillStyle='rgba(255,255,255,.95)'; roundRect(ctx,px,py,pw,ph,12); ctx.fill();
+  ctx.strokeStyle=color||'rgba(108,75,209,.28)'; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle='#5334b6'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(text,px+pw/2,py+ph/2+1);
+  ctx.restore();
+}
+
+/* ---------- الرسم ---------- */
+function drawBoard(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#fbf9ff'); g.addColorStop(1,'#f6f1fd');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // شبكة خفيفة
+  ctx.strokeStyle='rgba(108,75,209,.06)'; ctx.lineWidth=1;
+  for (var x=0;x<W;x+=40){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (var y=0;y<H;y+=40){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+}
+
+function drawWire(pts){
+  ctx.strokeStyle='#4a3a7a'; ctx.lineWidth=11; ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+  for (var i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]);
+  ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.18)'; ctx.lineWidth=3.5;
+  ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+  for (var j=1;j<pts.length;j++) ctx.lineTo(pts[j][0],pts[j][1]);
+  ctx.stroke();
+}
+
+function drawBattery(){
+  var x=LOOP.r, y=290, n=S.batteries;
+  // جسم
+  ctx.fillStyle='#fff'; ctx.strokeStyle='#4a3a7a'; ctx.lineWidth=4;
+  roundRect(ctx,x-30,y-52,60,104,14); ctx.fill(); ctx.stroke();
+  // ألواح
+  for (var i=0;i<n;i++){
+    var yy=y-30+i*30;
+    ctx.fillStyle='#6c4bd1'; roundRect(ctx,x-19,yy,38,7,3.5); ctx.fill();
+    ctx.fillStyle='#e2699f'; roundRect(ctx,x-11,yy+13,22,7,3.5); ctx.fill();
+  }
+  // أقطاب
+  ctx.fillStyle='#fff'; ctx.strokeStyle='#4a3a7a'; ctx.lineWidth=3;
+  roundRect(ctx,x-13,y-62,26,12,5); ctx.fill(); ctx.stroke();
+  roundRect(ctx,x-13,y+50,26,12,5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#5334b6'; ctx.font='800 20px system-ui, Tahoma, Arial'; ctx.textAlign='center';
+  ctx.fillText('+',x,y-72); ctx.fillText('−',x,y+76);
+}
+
+function drawSwitch(){
+  var x=500, y=LOOP.b;
+  ctx.fillStyle='#fff'; ctx.strokeStyle='#4a3a7a'; ctx.lineWidth=4;
+  roundRect(ctx,x-74,y-26,148,52,14); ctx.fill(); ctx.stroke();
+  // نقطتي التلامس
+  ctx.fillStyle='#4a3a7a';
+  ctx.beginPath(); ctx.arc(x-44,y,9,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x+44,y,9,0,Math.PI*2); ctx.fill();
+  // الذراع
+  ctx.save(); ctx.translate(x-44,y);
+  ctx.rotate(S.closed?0:-0.55);
+  ctx.strokeStyle=live()?'#2f9e7a':'#c2547e'; ctx.lineWidth=9; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(88,0); ctx.stroke();
+  ctx.restore();
+}
+
+function drawMaterial(){
+  var x=700, y=LOOP.t;
+  var isCu = S.material==='cu';
+  ctx.fillStyle = isCu ? '#e08b45' : '#a97c53';
+  ctx.strokeStyle = isCu ? '#b46a2c' : '#7c573a';
+  ctx.lineWidth=3;
+  roundRect(ctx,x-58,y-22,116,44,10); ctx.fill(); ctx.stroke();
+  if (isCu){
+    ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=2;
+    for (var i=-40;i<=40;i+=20){ ctx.beginPath(); ctx.moveTo(x+i,y-14); ctx.lineTo(x+i,y+14); ctx.stroke(); }
+  } else {
+    ctx.strokeStyle='rgba(80,50,25,.45)'; ctx.lineWidth=2;
+    for (var k=-34;k<=34;k+=17){ ctx.beginPath(); ctx.moveTo(x+k,y-12); ctx.lineTo(x+k+8,y+12); ctx.stroke(); }
+  }
+}
+
+function drawBulb(cx,cy,glow){
+  // هالة
+  if (glow>0.02){
+    var g=ctx.createRadialGradient(cx,cy,6,cx,cy,120*glow+40);
+    g.addColorStop(0,'rgba(255,206,110,'+(0.55*glow)+')');
+    g.addColorStop(0.45,'rgba(255,196,90,'+(0.22*glow)+')');
+    g.addColorStop(1,'rgba(255,200,110,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,120*glow+40,0,Math.PI*2); ctx.fill();
+  }
+  // زجاجة
+  ctx.beginPath(); ctx.arc(cx,cy-6,34,0,Math.PI*2);
+  ctx.fillStyle = glow>0.02 ? 'rgba(255,'+Math.round(214+20*glow)+',150,'+(0.35+0.6*glow)+')' : 'rgba(233,226,246,.9)';
+  ctx.fill();
+  ctx.strokeStyle='#4a3a7a'; ctx.lineWidth=4; ctx.stroke();
+  // قاعدة
+  ctx.fillStyle='#c9c1de';
+  roundRect(ctx,cx-16,cy+26,32,22,5); ctx.fill();
+  ctx.strokeStyle='#4a3a7a'; ctx.lineWidth=3; ctx.stroke();
+  ctx.strokeStyle='rgba(74,58,122,.55)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(cx-14,cy+34); ctx.lineTo(cx+14,cy+34);
+  ctx.moveTo(cx-14,cy+41); ctx.lineTo(cx+14,cy+41); ctx.stroke();
+  // الفتيلة
+  ctx.strokeStyle = glow>0.02 ? '#ff8a3d' : '#8b7fa8';
+  ctx.lineWidth=3.4; ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(cx-9,cy+24); ctx.lineTo(cx-9,cy+2); ctx.lineTo(cx,cy-10);
+  ctx.lineTo(cx+9,cy+2); ctx.lineTo(cx+9,cy+24);
+  ctx.stroke();
+}
+
+function drawDots(){
+  var cur=current();
+  var alpha = live() ? 1 : 0.25;
+  ctx.save(); ctx.globalAlpha=alpha;
+  for (var i=0;i<S.dots.length;i++){
+    var d=S.dots[i];
+    ctx.fillStyle = live() ? '#ffce4a' : '#b9aed6';
+    ctx.beginPath(); ctx.arc(d.x,d.y,5.2,0,Math.PI*2); ctx.fill();
+    if (live()){
+      ctx.fillStyle='rgba(255,206,74,.35)';
+      ctx.beginPath(); ctx.arc(d.x,d.y,11,0,Math.PI*2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawLabels(){
+  var a=S.closed?1:1;
+  pill('بطارية',LOOP.r+72,290,a*0.95);
+  pill(S.closed?'مفتاح مقفول':'مفتاح مفتوح',500,LOOP.b+58,0.95, S.closed?'rgba(47,158,122,.5)':'rgba(194,84,126,.5)');
+  pill(S.material==='cu'?'سلك نحاس':'قطعة خشب',700,LOOP.t-52,0.95);
+  var bp=bulbPositions();
+  if (S.mode==='parallel') pill('توازي',470,214,0.9);
+  else if (S.mode==='series') pill('توالي',450,LOOP.t-52,0.9);
+}
+
+function render(){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawBoard();
+  var ps=paths();
+  for (var i=0;i<ps.length;i++) drawWire(ps[i]);
+  drawBattery();
+  drawMaterial();
+  drawSwitch();
+  drawDots();
+  var glow=glowLevel(), bp=bulbPositions();
+  for (var b=0;b<bp.length;b++) drawBulb(bp[b][0],bp[b][1],glow);
+  drawLabels();
+}
+
+/* ---------- حركة الإلكترونات ---------- */
+function initDots(){
+  S.dots=[];
+  var ps=paths();
+  for (var p=0;p<ps.length;p++){
+    var pts=ps[p];
+    var total=0, segs=[];
+    for (var i=0;i<pts.length-1;i++){
+      var dx=pts[i+1][0]-pts[i][0], dy=pts[i+1][1]-pts[i][1];
+      var len=Math.sqrt(dx*dx+dy*dy);
+      segs.push({x:pts[i][0],y:pts[i][1],dx:dx/len,dy:dy/len,len:len});
+      total+=len;
+    }
+    S._paths = S._paths||[];
+    S._paths[p]={segs:segs,total:total};
+    var count=Math.max(8,Math.round(total/70));
+    for (var k=0;k<count;k++) S.dots.push({p:p, s:(total/count)*k});
+  }
+  for (var d=0;d<S.dots.length;d++){
+    var pos=dotPos(S.dots[d].p,S.dots[d].s);
+    S.dots[d].x=pos.x; S.dots[d].y=pos.y;
+  }
+}
+function dotPos(pathIdx,s){
+  var P=S._paths[pathIdx], left=s%P.total;
+  for (var i=0;i<P.segs.length;i++){
+    var sg=P.segs[i];
+    if (left<=sg.len) return {x:sg.x+sg.dx*left, y:sg.y+sg.dy*left};
+    left-=sg.len;
+  }
+  return {x:P.segs[0].x,y:P.segs[0].y};
+}
+function stepDots(dt){
+  var speed = 40 + 150*Math.min(1, current()/3);
+  for (var i=0;i<S.dots.length;i++){
+    var d=S.dots[i];
+    if (live()) d.s += speed*dt;
+    var pos=dotPos(d.p,d.s);
+    d.x=pos.x; d.y=pos.y;
+  }
+}
+
+/* ---------- الواجهة ---------- */
+var el={
+  swBtn:document.getElementById('swBtn'), swLabel:document.getElementById('swLabel'),
+  resetBtn:document.getElementById('resetBtn'),
+  bat:document.getElementById('bat'), batVal:document.getElementById('batVal'),
+  matSeg:document.getElementById('matSeg'), modeSeg:document.getElementById('modeSeg'),
+  nowTitle:document.getElementById('nowTitle'), nowStep:document.getElementById('nowStep'),
+  nowDesc:document.getElementById('nowDesc'), progBar:document.getElementById('progBar'),
+  chipCircuit:document.getElementById('chipCircuit'), chipCircuitTxt:document.getElementById('chipCircuitTxt'),
+  chipMode:document.getElementById('chipMode'), chipModeTxt:document.getElementById('chipModeTxt'),
+  chipMat:document.getElementById('chipMat'), chipMatTxt:document.getElementById('chipMatTxt'),
+  mVolt:document.getElementById('mVolt'), mAmp:document.getElementById('mAmp'),
+  mBright:document.getElementById('mBright'), brightDots:document.getElementById('brightDots'),
+  mRatio:document.getElementById('mRatio'),
+  whatif:document.getElementById('whatif'), whatifQ:document.getElementById('whatifQ'),
+  whatifA:document.getElementById('whatifA'), revealBtn:document.getElementById('revealBtn'),
+  nextQBtn:document.getElementById('nextQBtn')
+};
+var lastTxt={};
+function setText(n,t){ if(!n) return; if(lastTxt[n.id]===t) return; lastTxt[n.id]=t; n.textContent=t; }
+
+function syncUI(){
+  var closed=live(), cur=current(), v=volts();
+
+  setText(el.swLabel, closed?'افتح المفتاح':'اقفل المفتاح');
+  el.swBtn.dataset.state = closed?'on':'off';
+
+  setText(el.chipCircuitTxt, closed?'الدايرة مقفولة':'الدايرة مفتوحة');
+  el.chipCircuit.className = 'chip'+(closed?' ok':' no');
+  setText(el.chipModeTxt, S.mode==='one'?'مصباح واحد':(S.mode==='series'?'مصباحان على التوالي':'مصباحان على التوازي'));
+  el.chipMode.className='chip';
+  setText(el.chipMatTxt, S.material==='cu'?'سلك نحاس (موصل)':'قطعة خشب (عازل)');
+  el.chipMat.className='chip';
+
+  // لوحة الحالة
+  if (closed){
+    setText(el.nowTitle,'الدايرة مقفولة والتيار بيمر');
+    setText(el.nowStep,'المصباح منوّر');
+    var msg = S.mode==='series'
+      ? 'التيار بيمر في المصباحين واحد ورا التاني، فبيقسّم نفسه عليهم — كل مصباح ينوّر أضعف من لو كان لوحده.'
+      : (S.mode==='parallel'
+        ? 'كل مصباح واخد مسار لوحده، فكل واحد بياخد جهد البطارية كامل وينوّر زي ما لو كان لوحده.'
+        : 'التيار بيخرج من البطارية، يمشي في السلك، يعدّي المصباح، ويرجع تاني للبطارية — والدايرة تفضل شغالة.');
+    setText(el.nowDesc, msg);
+  } else {
+    setText(el.nowTitle,'الدايرة مفتوحة — مفيش تيار');
+    setText(el.nowStep,'المصباح مطفي');
+    setText(el.nowDesc, (S.closed && S.material==='wood')
+      ? 'المفتاح مقفول، بس الخشب عازل: مش بيسمح للتيار يعدّي. عشان كده الدايرة مفتوحة والمصباح مش بينوّر.'
+      : 'المفتاح مفتوح، فالتيار مش بيلاقي طريق كامل يقفله. لازم الدايرة تكون مقفولة بالكامل.');
+  }
+  var pct = closed ? Math.min(100, brightIndex()) : 0;
+  el.progBar.style.width = pct + '%';
+
+  // القياس
+  setText(el.mVolt, closed ? String(v).replace('.', '٫') : '0');
+  setText(el.mAmp, closed ? String(Math.round(cur*100)/100).replace('.', '٫') : '0');
+  setText(el.mBright, brightnessLabel());
+  var nd=brightDotsCount(), ds=el.brightDots.children;
+  for (var i=0;i<ds.length;i++) ds[i].className = (i<nd?'f':'');
+  setText(el.mRatio, closed
+    ? 'يعادل '+brightIndex()+'% من مصباح واحد ببطارية واحدة'
+    : '100% = مصباح واحد ببطارية واحدة');
+
+  if (closed) S.everLive = true;
+  maybeShowWhatIf();
+
+  // المادة / التوصيل
+  var mb=el.matSeg.querySelectorAll('button');
+  for (var m=0;m<mb.length;m++) mb[m].className = (mb[m].dataset.mat===S.material?'on':'');
+  var ob=el.modeSeg.querySelectorAll('button');
+  for (var o=0;o<ob.length;o++) ob[o].className = (ob[o].dataset.mode===S.mode?'on':'');
+  setText(el.batVal, String(S.batteries));
+}
+
+function noteChange(){
+  S.changes++;
+  maybeShowWhatIf();
+}
+function maybeShowWhatIf(){
+  if (S.everLive || S.changes>=2){
+    if (!el.whatif.classList.contains('show')) el.whatif.classList.add('show');
+  }
+}
+
+function renderWhatIf(){
+  var q=WHATIFS[S.qi];
+  setText(el.whatifQ,q.q);
+  el.whatifA.textContent=q.a;
+  el.whatifA.classList.remove('show');
+  el.revealBtn.textContent='اكشف الإجابة';
+  el.nextQBtn.style.display = 'none';
+  S.reveal=false;
+}
+
+/* ---------- أحداث ---------- */
+el.swBtn.addEventListener('click',function(){
+  S.closed=!S.closed; noteChange(); syncUI();
+});
+el.bat.addEventListener('input',function(){
+  S.batteries=parseInt(this.value,10)||1; noteChange(); syncUI();
+});
+el.matSeg.addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  S.material=b.dataset.mat; noteChange(); syncUI();
+});
+el.modeSeg.addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  var changed = S.mode!==b.dataset.mode;
+  S.mode=b.dataset.mode;
+  if (changed){ initDots(); noteChange(); }
+  syncUI();
+});
+el.revealBtn.addEventListener('click',function(){
+  S.reveal=!S.reveal;
+  el.whatifA.classList.toggle('show',S.reveal);
+  el.revealBtn.textContent = S.reveal?'اخفي الإجابة':'اكشف الإجابة';
+  el.nextQBtn.style.display = S.reveal?'inline-flex':'none';
+});
+el.nextQBtn.addEventListener('click',function(){
+  S.qi=(S.qi+1)%WHATIFS.length;
+  renderWhatIf();
+});
+el.resetBtn.addEventListener('click',function(){
+  S.closed=false; S.batteries=1; S.material='cu'; S.mode='one'; S.changes=0; S.qi=0;
+  el.bat.value='1';
+  el.whatif.classList.remove('show');
+  initDots(); renderWhatIf(); syncUI(); render();
+});
+
+// ضغط على المفتاح جوه الرسم
+cv.addEventListener('click',function(ev){
+  var r=cv.getBoundingClientRect();
+  var x=(ev.clientX-r.left)/r.width*W, y=(ev.clientY-r.top)/r.height*H;
+  if (Math.abs(x-500)<90 && Math.abs(y-LOOP.b)<40){ S.closed=!S.closed; noteChange(); syncUI(); }
+});
+
+/* ---------- الحلقة ---------- */
+var last=performance.now();
+function frame(now){
+  var dt=(now-last)/1000; last=now;
+  if(!(dt>0)) dt=0; dt=Math.min(dt,0.05);
+  S.time+=dt;
+  stepDots(dt);
+  render();
+  syncUI();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- واجهة للاختبار ---------- */
+window.CIR = {
+  state:S,
+  set:function(o){
+    if(o.closed!==undefined) S.closed=o.closed;
+    if(o.batteries!==undefined) S.batteries=o.batteries;
+    if(o.material!==undefined) S.material=o.material;
+    if(o.mode!==undefined && o.mode!==S.mode){ S.mode=o.mode; initDots(); }
+    if(o.closed!==undefined) S.closed=o.closed;
+    syncUI(); render();
+    return this.snapshot();
+  },
+  advance:function(sec){ var n=Math.round(sec/(1/60)); for(var i=0;i<n;i++){ S.time+=1/60; stepDots(1/60);} render(); return this.snapshot(); },
+  snapshot:function(){
+    return {
+      closed:S.closed, batteries:S.batteries, material:S.material, mode:S.mode,
+      volts:volts(), current:current(), power:bulbPower(), bright:brightIndex(),
+      label:brightnessLabel(), dots:brightDotsCount(),
+      ui:{ title:el.nowTitle.textContent, volt:el.mVolt.textContent, amp:el.mAmp.textContent,
+           bright:el.mBright.textContent, ratio:el.mRatio.textContent,
+           whatifShown:el.whatif.classList.contains('show'), chip:el.chipCircuitTxt.textContent },
+      dotX: S.dots.length?Math.round(S.dots[0].x*100)/100:0
+    };
+  }
+};
+
+initDots();
+renderWhatIf();
+syncUI();
+render();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

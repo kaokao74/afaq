@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الضرب والقسمة — محاكاة تفاعلية</title>
+<style>
+:root{
+    --ink:#2b2340; --ink2:#544a70; --muted:#8a81a2;
+    --purple:#6c4bd1; --purple-d:#5334b6; --pink:#e2699f;
+    --line:#e8e1f6; --card:#ffffff; --bg:#f6f2fc;
+    --radius:18px;
+    --shadow:0 10px 28px rgba(74,50,140,.10), 0 2px 6px rgba(74,50,140,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Kufi Arabic", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 88% -12%, #fbe0ee 0%, rgba(251,224,238,0) 62%),
+      radial-gradient(900px 480px at 2% -6%, #e7dffc 0%, rgba(231,223,252,0) 58%),
+      var(--bg);
+    min-height:100vh; -webkit-text-size-adjust:100%; line-height:1.55;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 20px 34px}
+  @media (min-width:1560px){
+    .wrap{max-width:1500px;padding:28px 26px 42px}
+    .grid{grid-template-columns:minmax(0,1fr) 420px;gap:24px}
+    h1{font-size:38px} .sub{font-size:18px}
+    .now-title{font-size:26px} .now-desc{font-size:19px} .now-step{font-size:14px}
+    .btn{font-size:19px}
+    .ctrl-label{font-size:17px} .ctrl-val{font-size:14px}
+    .meter .v{font-size:27px} .side h2{font-size:17px} .hint{font-size:14px}
+    .whatif .q{font-size:19px} .whatif .a{font-size:16px}
+    footer.note{font-size:14px}
+  }
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--purple) 0%, #8a63e0 48%, var(--pink) 100%);
+    box-shadow:0 8px 18px rgba(108,75,209,.28);display:grid;place-items:center}
+  .logo svg{display:block}
+  .titles{flex:1 1 260px;min-width:0}
+  h1{margin:0;font-size:clamp(21px,2.2vw,31px);font-weight:800;letter-spacing:-.2px;line-height:1.25}
+  .sub{margin:2px 0 0;color:var(--ink2);font-size:clamp(13px,1.15vw,16px)}
+  .badge{background:#fff;border:1px solid var(--line);color:var(--purple-d);
+    border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;
+    box-shadow:0 2px 8px rgba(74,50,140,.06);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:start}
+  @media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .scene-card{padding:10px;overflow:hidden}
+  canvas{display:block;width:100%;aspect-ratio:1000 / 560;height:auto;border-radius:12px}
+
+  .now{margin-top:10px;padding:14px 16px;border-radius:14px;
+    background:linear-gradient(180deg,#faf7ff 0%,#fdf4f9 100%);border:1px solid var(--line)}
+  .now-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .now-title{margin:0;font-size:clamp(17px,1.7vw,23px);font-weight:800;color:var(--purple-d)}
+  .now-step{font-size:12.5px;color:var(--muted);font-weight:700}
+  .now-desc{margin:6px 0 0;font-size:clamp(14px,1.25vw,17px);color:var(--ink2)}
+  .prog{height:7px;border-radius:99px;background:#ece5fb;margin-top:11px;overflow:hidden;display:flex;justify-content:flex-start}
+  .prog i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(270deg,var(--pink),var(--purple));transition:width .12s linear;flex:0 0 auto}
+
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  button{font-family:inherit}
+  .btn{border:0;border-radius:14px;padding:14px 24px;font-size:clamp(15px,1.3vw,18px);font-weight:800;
+    cursor:pointer;transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    display:inline-flex;align-items:center;gap:9px}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:focus-visible{outline:3px solid #b9a4f3;outline-offset:2px}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--purple) 0%, #8558dc 50%, var(--pink) 100%);
+    box-shadow:0 10px 22px rgba(108,75,209,.28)}
+  .btn-ghost{background:#fff;color:var(--purple-d);border:1.5px solid #dcd1f6}
+  .btn-ghost:hover{background:#f8f4ff}
+  .btn-soft{background:#fff0f7;color:#a83a70;border:1.5px solid #f6cfe1}
+
+  .side{display:flex;flex-direction:column;gap:14px}
+  .pad{padding:15px 16px}
+  .side h2{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--purple-d);display:flex;align-items:center;gap:8px}
+  .side h2 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .hint{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .frac-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:7px 10px;border-radius:11px}
+  .frac-head.a{background:#f1ecff;color:#4b31a0}
+  .frac-head.b{background:#fdeaf3;color:#a83a70}
+  .frac-head b{font-size:14px;font-weight:800}
+  .frac-head span{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+  .ctrl{margin-top:8px}
+  .ctrl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+  .ctrl-label{font-size:13.5px;font-weight:800;color:var(--ink)}
+  .ctrl-val{font-size:12px;font-weight:800;color:#fff;padding:2px 10px;border-radius:999px;
+    background:linear-gradient(135deg,var(--purple),var(--pink));white-space:nowrap;min-width:28px;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#fff;border:4px solid var(--purple);margin-top:-7px;box-shadow:0 2px 6px rgba(83,52,182,.25)}
+  input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--purple)}
+
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  .meter{background:#fbf9ff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+  .meter .k{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.3}
+  .meter .v{font-size:clamp(18px,1.8vw,23px);font-weight:800;color:var(--purple-d);line-height:1.2;font-variant-numeric:tabular-nums}
+  .meter .v small{font-size:11.5px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+  .meter.wide{grid-column:1 / -1}
+  .meter .msub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
+
+  .whatif{display:none;border:1.5px solid #f3cfe2;background:linear-gradient(180deg,#fff7fb,#fff)}
+  .whatif.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .whatif .q{margin:9px 0 0;font-size:clamp(15px,1.35vw,17px);font-weight:800;color:#a83a70;line-height:1.45}
+  .whatif .a{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#f7f2ff;border:1px solid #e6dcfb;
+    font-size:14px;color:var(--ink2);line-height:1.6;display:none}
+  .whatif .a.show{display:block;animation:pop .3s ease}
+  .whatif .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .whatif .btn{padding:10px 16px;font-size:14px;border-radius:11px}
+  footer.note{margin-top:16px;text-align:center;color:var(--muted);font-size:12.5px}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.001s !important} }
+
+  /* ===== shared vocabulary for every simulation ===== */
+  .chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .chip{flex:1 1 0;min-width:104px;background:#fbf9ff;border:1.5px solid var(--line);border-radius:13px;
+    padding:9px 10px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--ink2);
+    transition:box-shadow .2s,transform .2s,background .2s,border-color .2s,color .2s}
+  .chip b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+    background:#ece5fb;color:var(--purple-d);flex:0 0 auto}
+  .chip.on{background:linear-gradient(135deg,#f3ecff,#fff0f7);border-color:#c9b6f7;color:var(--purple-d);
+    box-shadow:0 6px 16px rgba(108,75,209,.16);transform:translateY(-1px)}
+  .chip.on b{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff}
+  .chip.done{border-color:#b9e5d4;background:#f2fbf7;color:#227a5c}
+  .chip.done b{background:#2f9e7a;color:#fff}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted);font-weight:700}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:middle}
+  .tagline{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .tag{background:#f7f2ff;border:1px solid #e6dcfb;border-radius:9px;padding:4px 9px;font-size:12px;
+    font-weight:800;color:var(--purple-d)}
+  .tag.warn{background:#fff5ec;border-color:#f8ddc2;color:#a05a1c}
+  .tag.bad{background:#fff0f0;border-color:#f8cfcf;color:#a83a3a}
+  .tag.ok{background:#f0fbf6;border-color:#c8ebdb;color:#227a5c}
+  .seg{display:flex;gap:6px;background:#f4effc;border-radius:12px;padding:4px;margin-top:10px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-family:inherit;
+    font-size:13px;font-weight:800;color:var(--ink2);cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+  .seg button.on{background:#fff;color:var(--purple-d);box-shadow:0 2px 8px rgba(74,50,140,.14)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round">
+        <path d="M11 11l10 10M21 11L11 21"/><path d="M8 16h4M20 16h4"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>الضرب والقسمة</h1>
+      <p class="sub">رياضيات — الصف الثالث والرابع الابتدائي</p>
+    </div>
+    <span class="badge">تعمل بدون إنترنت</span>
+  </header>
+
+  <div class="grid">
+<section>
+      <div class="card scene-card">
+        <canvas id="scene" width="2000" height="1120" role="img"
+          aria-label="مصفوفة نقط في صفوف وأعمدة، بتبيّن معنى الضرب والقسمة"></canvas>
+
+        <div class="now">
+          <div class="now-head">
+            <h2 class="now-title" id="nowTitle">٤ صفوف × ٦ أعمدة</h2>
+            <span class="now-step" id="nowStep">المجموع ٢٤</span>
+          </div>
+          <p class="now-desc" id="nowDesc">٤ صفوف في كل صف ٦ نقط = ٢٤ نقطة. والضرب بيحسب نفس الحاجة بسرعة.</p>
+          <div class="prog"><i id="progBar"></i></div>
+        </div>
+        <div class="tagline">
+          <span class="tag" id="tagMul">٤ × ٦ = ٢٤</span>
+          <span class="tag" id="tagDiv">٢٤ ÷ ٦ = ٤</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="swapBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11l-3-3M16 13H5l3 3"/></svg>
+          بدّل الصفوف والأعمدة
+        </button>
+        <button class="btn btn-ghost" id="addRowBtn" type="button">زوّد صف</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16.5 10a6.5 6.5 0 1 1-2.2-4.9"/><path d="M16.8 3.6v3.6h-3.6"/></svg>
+          ارجع للأصل
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card pad">
+        <h2><span class="dot"></span> المتغيّرات</h2>
+        <p class="hint">غيّر عدد الصفوف أو الأعمدة وشوف المجموع والقسمة.</p>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">عدد الصفوف</span><span class="ctrl-val" id="rowsVal">4</span></div>
+          <input type="range" id="rows" min="1" max="8" step="1" value="4" aria-label="عدد الصفوف">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">عدد الأعمدة</span><span class="ctrl-val" id="colsVal">6</span></div>
+          <input type="range" id="cols" min="1" max="10" step="1" value="6" aria-label="عدد الأعمدة">
+        </div>
+        <div class="seg" id="seg">
+          <button type="button" class="on" data-mode="mul">ضرب</button>
+          <button type="button" data-mode="div">قسمة</button>
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2><span class="dot"></span> القياس</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="k">المجموع</div>
+            <div class="v"><span id="mTotal">24</span><small>نقطة</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">القسمة على الصفوف</div>
+            <div class="v"><span id="mDivR">6</span><small>في كل صف</small></div>
+          </div>
+          <div class="meter wide">
+            <div class="k">القسمة على الأعمدة</div>
+            <div class="v" id="mDivC">٢٤ ÷ ٤ = ٦ في كل عمود</div>
+            <div class="msub" id="mNote">الضرب والقسمة عمليتين عكس بعض</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad whatif" id="whatif">
+        <h2><span class="dot"></span> سؤال «ماذا لو؟»</h2>
+        <p class="q" id="whatifQ"></p>
+        <div class="row">
+          <button class="btn btn-ghost" id="revealBtn" type="button">اكشف الإجابة</button>
+          <button class="btn btn-soft" id="nextQBtn" type="button" style="display:none">سؤال آخر ›</button>
+        </div>
+        <p class="a" id="whatifA"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="note">محاكاة تعليمية مبسّطة — الضرب جمع متكرر (صفوف × أعمدة)، والقسمة بتقسّم المجموع بالتساوي وبتفكّ الضرب.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var W=1000,H=560;
+var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+
+var S={ rows:4, cols:6, mode:'mul', t:0, changes:0, qi:0, reveal:false };
+
+var WHATIFS=[
+ { q:'ماذا لو زوّدنا صف واحد؟',
+   a:'المجموع بيزيد بمقدار عدد الأعمدة بالظبط. ٤ صفوف × ٦ = ٢٤، ولما نعمل ٥ صفوف × ٦ = ٣٠. الزيادة ٦.' },
+ { q:'ماذا لو بدّلنا الصفوف بالأعمدة؟',
+   a:'المجموع بيفضل هو هو! ٤ × ٦ = ٢٤ و٦ × ٤ = ٢٤. ده اسمه خاصية الإبدال في الضرب.' },
+ { q:'ماذا لو كان عندنا صف واحد بس؟',
+   a:'المجموع = عدد الأعمدة، لأن مفيش غير صف واحد. والقسمة على ١ بترجّع نفس الرقم دايمًا: ٦ ÷ ١ = ٦.' },
+ { q:'إمتى القسمة بتطلع كسر؟',
+   a:'لما المجموع ما بيتقسمش على العدد بالتساوي. ٢٤ ÷ ٥ = ٤ والباقي ٤ — مش عدد صحيح. لازم يكون فيه باقي.' }
+];
+
+function total(){ return S.rows*S.cols; }
+function arRows(n){ return n===1?'صف واحد':(n===2?'صفين':n+' صفوف'); }
+function arCols(n){ return n===1?'عمود واحد':(n===2?'عمودين':n+' أعمدة'); }
+function roundRect(c,x,y,w,h,r){
+  var rr=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);
+  c.beginPath(); c.moveTo(x+rr,y); c.lineTo(x+w-rr,y); c.quadraticCurveTo(x+w,y,x+w,y+rr);
+  c.lineTo(x+w,y+h-rr); c.quadraticCurveTo(x+w,y+h,x+w-rr,y+h); c.lineTo(x+rr,y+h);
+  c.quadraticCurveTo(x,y+h,x,y+h-rr); c.lineTo(x,y+rr); c.quadraticCurveTo(x,y,x+rr,y); c.closePath();
+}
+function pill(text,x,y,alpha,fill,stroke){
+  if(alpha<=0.02) return;
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.font='700 20px system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif';
+  var w=ctx.measureText(text).width, pw=w+26, ph=32;
+  var px=Math.max(8,Math.min(W-pw-8,x-pw/2)), py=Math.max(8,Math.min(H-ph-8,y-ph/2));
+  ctx.fillStyle=fill||'rgba(255,255,255,.95)'; roundRect(ctx,px,py,pw,ph,11); ctx.fill();
+  ctx.strokeStyle=stroke||'rgba(108,75,209,.28)'; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle='#5334b6'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(text,px+pw/2,py+ph/2+1); ctx.restore();
+}
+
+function drawBg(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#fbf9ff'); g.addColorStop(1,'#f6f1fd');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+}
+function drawArray(){
+  var R=S.rows, C=S.cols;
+  var gap=Math.min(62, 470/Math.max(C,1), 300/Math.max(R,1));
+  var dotR=Math.min(17, gap*0.32);
+  var cx=500, cy=236;
+  var gw=(C-1)*gap, gh=(R-1)*gap;
+  var x0=cx-gw/2, y0=cy-gh/2;
+  // خلفية الصفوف
+  for(var r=0;r<R;r++){
+    ctx.beginPath();
+    roundRect(ctx, x0-gap*0.55, y0+r*gap-gap*0.44, gw+gap*1.1, gap*0.88, gap*0.4);
+    ctx.fillStyle = r%2 ? 'rgba(226,105,159,.09)' : 'rgba(108,75,209,.09)';
+    ctx.fill();
+  }
+  // النقط
+  var pulse=0.5+0.5*Math.sin(S.t*2);
+  for(var i=0;i<R;i++){
+    for(var j=0;j<C;j++){
+      var x=x0+j*gap, y=y0+i*gap;
+      var g=ctx.createRadialGradient(x-dotR*0.3,y-dotR*0.3,dotR*0.2,x,y,dotR);
+      if(S.mode==='mul'){ g.addColorStop(0,'#9c7ef0'); g.addColorStop(1,'#6c4bd1'); }
+      else { g.addColorStop(0,'#f6a3c4'); g.addColorStop(1,'#e2699f'); }
+      ctx.beginPath(); ctx.arc(x,y,dotR,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=2; ctx.stroke();
+    }
+  }
+  // قوس الصفوف (يمين)
+  var bx=x0+gw+gap*0.62;
+  ctx.strokeStyle='rgba(108,75,209,.55)'; ctx.lineWidth=2.5; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(bx,y0-dotR); ctx.lineTo(bx+12,y0-dotR);
+  ctx.moveTo(bx,y0-dotR); ctx.lineTo(bx,y0+gh+dotR);
+  ctx.moveTo(bx,y0+gh+dotR); ctx.lineTo(bx+12,y0+gh+dotR); ctx.stroke();
+  pill(arRows(R), bx+78, cy, 1);
+  // قوس الأعمدة (فوق)
+  var by=y0-dotR-gap*0.55;
+  ctx.strokeStyle='rgba(226,105,159,.6)'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.moveTo(x0-dotR,by); ctx.lineTo(x0-dotR,by-12);
+  ctx.moveTo(x0-dotR,by); ctx.lineTo(x0+gw+dotR,by);
+  ctx.moveTo(x0+gw+dotR,by); ctx.lineTo(x0+gw+dotR,by-12); ctx.stroke();
+  pill(arCols(C), cx, by-26, 1, 'rgba(255,255,255,.97)', 'rgba(226,105,159,.45)');
+  // المعادلة
+  ctx.save();
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.direction='ltr';
+  ctx.font='800 52px system-ui, Tahoma, Arial';
+  ctx.fillStyle='#5334b6';
+  var eq = S.mode==='mul' ? (R+' × '+C+' = '+total()) : (total()+' ÷ '+R+' = '+C);
+  ctx.fillText(eq, 500, 486);
+  ctx.restore();
+}
+
+function render(){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawBg(); drawArray();
+}
+
+var el={};
+['rows','cols','rowsVal','colsVal','mTotal','mDivR','mDivC','mNote','nowTitle','nowStep','nowDesc','progBar',
+ 'tagMul','tagDiv','swapBtn','addRowBtn','resetBtn','whatif','whatifQ','whatifA','revealBtn','nextQBtn','seg'].forEach(function(id){ el[id]=document.getElementById(id); });
+var lastTxt={};
+function setText(n,t){ if(!n) return; if(lastTxt[n.id]===t) return; lastTxt[n.id]=t; n.textContent=t; }
+
+function syncUI(){
+  var T=total();
+  setText(el.rowsVal, String(S.rows));
+  setText(el.colsVal, String(S.cols));
+  setText(el.mTotal, String(T));
+  setText(el.mDivR, String(S.cols));
+  setText(el.mDivC, T+' ÷ '+S.cols+' = '+S.rows+' في كل عمود');
+  setText(el.tagMul, S.rows+' × '+S.cols+' = '+T);
+  setText(el.tagDiv, T+' ÷ '+S.cols+' = '+S.rows);
+  setText(el.nowTitle, arRows(S.rows)+' × '+arCols(S.cols));
+  setText(el.nowStep, 'المجموع '+T);
+  if (S.rows===1){
+    setText(el.nowDesc,'صف واحد بس، فالمجموع = عدد الأعمدة = '+T+'. والقسمة على ١ بترجّع نفس الرقم.');
+  } else if (S.cols===1){
+    setText(el.nowDesc,'عمود واحد بس، فالمجموع = عدد الصفوف = '+T+'.');
+  } else {
+    setText(el.nowDesc, S.rows+' صفوف، في كل صف '+S.cols+' نقط = '+T+' نقطة. والضرب بيحسب نفس الحاجة بسرعة.');
+  }
+  var rem = T % S.rows;
+  setText(el.mNote, rem===0 ? 'الضرب والقسمة عمليتان عكس بعض — المجموع بيتقسم على الصفوف بالتساوي'
+    : 'المجموع '+T+' مش بيتقسم على '+S.rows+' بالتساوي (الباقي '+rem+')');
+  el.progBar.style.width = Math.round(T/80*100)+'%';
+  var bs=el.seg.getElementsByTagName('button');
+  for(var i=0;i<bs.length;i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-mode')===S.mode);
+}
+
+function noteChange(){ S.changes++; if(S.changes>=2 && !el.whatif.classList.contains('show')) el.whatif.classList.add('show'); }
+function renderWhatIf(){
+  var q=WHATIFS[S.qi];
+  setText(el.whatifQ,q.q);
+  el.whatifA.textContent=q.a;
+  el.whatifA.classList.remove('show');
+  el.revealBtn.textContent='اكشف الإجابة';
+  el.nextQBtn.style.display='none';
+  S.reveal=false;
+}
+
+el.rows.addEventListener('input',function(){ S.rows=+this.value; noteChange(); syncUI(); render(); });
+el.cols.addEventListener('input',function(){ S.cols=+this.value; noteChange(); syncUI(); render(); });
+el.seg.addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  S.mode=b.getAttribute('data-mode'); noteChange(); syncUI(); render();
+});
+el.swapBtn.addEventListener('click',function(){ var t=S.rows; S.rows=Math.min(8,S.cols); S.cols=Math.min(10,t);
+  el.rows.value=String(S.rows); el.cols.value=String(S.cols); noteChange(); syncUI(); render(); });
+el.addRowBtn.addEventListener('click',function(){ S.rows=Math.min(8,S.rows+1); el.rows.value=String(S.rows);
+  noteChange(); syncUI(); render(); });
+el.resetBtn.addEventListener('click',function(){
+  S.rows=4;S.cols=6;S.mode='mul';S.changes=0;S.qi=0;
+  el.rows.value='4'; el.cols.value='6';
+  el.whatif.classList.remove('show'); renderWhatIf(); syncUI(); render();
+});
+el.revealBtn.addEventListener('click',function(){
+  S.reveal=!S.reveal;
+  el.whatifA.classList.toggle('show',S.reveal);
+  el.revealBtn.textContent=S.reveal?'اخفي الإجابة':'اكشف الإجابة';
+  el.nextQBtn.style.display=S.reveal?'inline-flex':'none';
+});
+el.nextQBtn.addEventListener('click',function(){ S.qi=(S.qi+1)%WHATIFS.length; renderWhatIf(); });
+
+var last=performance.now();
+function frame(now){
+  var dt=(now-last)/1000; last=now;
+  if(!(dt>0)) dt=0; S.t+=Math.min(dt,0.05);
+  render(); requestAnimationFrame(frame);
+}
+
+window.MULDIV={
+  state:S,
+  set:function(o){ if(o.rows!==undefined){ S.rows=o.rows; el.rows.value=String(o.rows); }
+    if(o.cols!==undefined){ S.cols=o.cols; el.cols.value=String(o.cols); }
+    if(o.mode!==undefined) S.mode=o.mode; syncUI(); render(); return this.snapshot(); },
+  snapshot:function(){ return { rows:S.rows, cols:S.cols, mode:S.mode, total:total(),
+    divRows:total()/S.rows, divCols:total()/S.cols, remainder:total()%S.rows,
+    ui:{ title:el.nowTitle.textContent, total:el.mTotal.textContent, divR:el.mDivR.textContent,
+         divC:el.mDivC.textContent, tagMul:el.tagMul.textContent, tagDiv:el.tagDiv.textContent,
+         note:el.mNote.textContent, whatifShown:el.whatif.classList.contains('show') } }; }
+};
+
+syncUI(); renderWhatIf(); render();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -17,17 +17,17 @@ const csp = [
   "media-src 'self' blob: https:",
   "worker-src 'self' blob:",
   `connect-src 'self' ${supabaseHost} https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.groq.com`,
-  "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.geogebra.org https://geogebra.org https://phet.colorado.edu https://umap.openstreetmap.fr",
+  "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://www.geogebra.org https://geogebra.org https://phet.colorado.edu https://umap.openstreetmap.fr",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "frame-ancestors 'none'",
+  "frame-ancestors 'self'",
 ].join('; ');
 
 const securityHeaders = [
   { key: 'Content-Security-Policy', value: csp },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
-  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   // المايك لازم يكون مسموح للصفحة نفسها، وإلا المتصفح بيرفض getUserMedia قبل ما يسأل المستخدم
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(), payment=(), usb=()' },

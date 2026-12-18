@@ -8,6 +8,7 @@ import ExportBar from '@/components/ExportBar';
 import ApproveButton from '@/components/ApproveButton';
 import SubjectToolCard from '@/components/SubjectToolCard';
 import LessonMedia from '@/components/LessonMedia';
+import PublishButton from '@/components/PublishButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -91,6 +92,7 @@ export default async function WorkPage({ params }) {
         <div style={{ marginBottom: 10 }}>
           <ApproveButton id={gen.id} approvedAt={gen.approved_at || null} />
         </div>
+        <PublishButton generationId={id} />
         <ExportBar id={gen.id} kind={gen.kind} />
         <div className="help" style={{ textAlign: 'center', paddingBottom: 12 }}>
           وورد بينزل ملف .docx، وبوربوينت بينزل عرض .pptx جاهز للتعديل.

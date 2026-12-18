@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دورة حياة النبات والبناء الضوئي — محاكاة تفاعلية</title>
+<style>
+:root{
+    --ink:#2b2340; --ink2:#544a70; --muted:#8a81a2;
+    --purple:#6c4bd1; --purple-d:#5334b6; --pink:#e2699f;
+    --line:#e8e1f6; --card:#ffffff; --bg:#f6f2fc;
+    --radius:18px;
+    --shadow:0 10px 28px rgba(74,50,140,.10), 0 2px 6px rgba(74,50,140,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Kufi Arabic", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 88% -12%, #fbe0ee 0%, rgba(251,224,238,0) 62%),
+      radial-gradient(900px 480px at 2% -6%, #e7dffc 0%, rgba(231,223,252,0) 58%),
+      var(--bg);
+    min-height:100vh; -webkit-text-size-adjust:100%; line-height:1.55;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 20px 34px}
+  @media (min-width:1560px){
+    .wrap{max-width:1500px;padding:28px 26px 42px}
+    .grid{grid-template-columns:minmax(0,1fr) 420px;gap:24px}
+    h1{font-size:38px} .sub{font-size:18px}
+    .now-title{font-size:26px} .now-desc{font-size:19px} .now-step{font-size:14px}
+    .btn{font-size:19px}
+    .ctrl-label{font-size:17px} .ctrl-val{font-size:14px}
+    .meter .v{font-size:27px} .side h2{font-size:17px} .hint{font-size:14px}
+    .whatif .q{font-size:19px} .whatif .a{font-size:16px}
+    footer.note{font-size:14px}
+  }
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--purple) 0%, #8a63e0 48%, var(--pink) 100%);
+    box-shadow:0 8px 18px rgba(108,75,209,.28);display:grid;place-items:center}
+  .logo svg{display:block}
+  .titles{flex:1 1 260px;min-width:0}
+  h1{margin:0;font-size:clamp(21px,2.2vw,31px);font-weight:800;letter-spacing:-.2px;line-height:1.25}
+  .sub{margin:2px 0 0;color:var(--ink2);font-size:clamp(13px,1.15vw,16px)}
+  .badge{background:#fff;border:1px solid var(--line);color:var(--purple-d);
+    border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;
+    box-shadow:0 2px 8px rgba(74,50,140,.06);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:start}
+  @media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .scene-card{padding:10px;overflow:hidden}
+  canvas{display:block;width:100%;aspect-ratio:1000 / 560;height:auto;border-radius:12px}
+
+  .now{margin-top:10px;padding:14px 16px;border-radius:14px;
+    background:linear-gradient(180deg,#faf7ff 0%,#fdf4f9 100%);border:1px solid var(--line)}
+  .now-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .now-title{margin:0;font-size:clamp(17px,1.7vw,23px);font-weight:800;color:var(--purple-d)}
+  .now-step{font-size:12.5px;color:var(--muted);font-weight:700}
+  .now-desc{margin:6px 0 0;font-size:clamp(14px,1.25vw,17px);color:var(--ink2)}
+  .prog{height:7px;border-radius:99px;background:#ece5fb;margin-top:11px;overflow:hidden;display:flex;justify-content:flex-start}
+  .prog i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(270deg,var(--pink),var(--purple));transition:width .12s linear;flex:0 0 auto}
+
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  button{font-family:inherit}
+  .btn{border:0;border-radius:14px;padding:14px 24px;font-size:clamp(15px,1.3vw,18px);font-weight:800;
+    cursor:pointer;transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    display:inline-flex;align-items:center;gap:9px}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:focus-visible{outline:3px solid #b9a4f3;outline-offset:2px}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--purple) 0%, #8558dc 50%, var(--pink) 100%);
+    box-shadow:0 10px 22px rgba(108,75,209,.28)}
+  .btn-ghost{background:#fff;color:var(--purple-d);border:1.5px solid #dcd1f6}
+  .btn-ghost:hover{background:#f8f4ff}
+  .btn-soft{background:#fff0f7;color:#a83a70;border:1.5px solid #f6cfe1}
+
+  .side{display:flex;flex-direction:column;gap:14px}
+  .pad{padding:15px 16px}
+  .side h2{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--purple-d);display:flex;align-items:center;gap:8px}
+  .side h2 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .hint{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .frac-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:7px 10px;border-radius:11px}
+  .frac-head.a{background:#f1ecff;color:#4b31a0}
+  .frac-head.b{background:#fdeaf3;color:#a83a70}
+  .frac-head b{font-size:14px;font-weight:800}
+  .frac-head span{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+  .ctrl{margin-top:8px}
+  .ctrl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+  .ctrl-label{font-size:13.5px;font-weight:800;color:var(--ink)}
+  .ctrl-val{font-size:12px;font-weight:800;color:#fff;padding:2px 10px;border-radius:999px;
+    background:linear-gradient(135deg,var(--purple),var(--pink));white-space:nowrap;min-width:28px;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#fff;border:4px solid var(--purple);margin-top:-7px;box-shadow:0 2px 6px rgba(83,52,182,.25)}
+  input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--purple)}
+
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  .meter{background:#fbf9ff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+  .meter .k{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.3}
+  .meter .v{font-size:clamp(18px,1.8vw,23px);font-weight:800;color:var(--purple-d);line-height:1.2;font-variant-numeric:tabular-nums}
+  .meter .v small{font-size:11.5px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+  .meter.wide{grid-column:1 / -1}
+  .meter .msub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
+
+  .whatif{display:none;border:1.5px solid #f3cfe2;background:linear-gradient(180deg,#fff7fb,#fff)}
+  .whatif.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .whatif .q{margin:9px 0 0;font-size:clamp(15px,1.35vw,17px);font-weight:800;color:#a83a70;line-height:1.45}
+  .whatif .a{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#f7f2ff;border:1px solid #e6dcfb;
+    font-size:14px;color:var(--ink2);line-height:1.6;display:none}
+  .whatif .a.show{display:block;animation:pop .3s ease}
+  .whatif .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .whatif .btn{padding:10px 16px;font-size:14px;border-radius:11px}
+  footer.note{margin-top:16px;text-align:center;color:var(--muted);font-size:12.5px}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.001s !important} }
+
+  /* ===== shared vocabulary for every simulation ===== */
+  .chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .chip{flex:1 1 0;min-width:104px;background:#fbf9ff;border:1.5px solid var(--line);border-radius:13px;
+    padding:9px 10px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--ink2);
+    transition:box-shadow .2s,transform .2s,background .2s,border-color .2s,color .2s}
+  .chip b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+    background:#ece5fb;color:var(--purple-d);flex:0 0 auto}
+  .chip.on{background:linear-gradient(135deg,#f3ecff,#fff0f7);border-color:#c9b6f7;color:var(--purple-d);
+    box-shadow:0 6px 16px rgba(108,75,209,.16);transform:translateY(-1px)}
+  .chip.on b{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff}
+  .chip.done{border-color:#b9e5d4;background:#f2fbf7;color:#227a5c}
+  .chip.done b{background:#2f9e7a;color:#fff}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted);font-weight:700}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:middle}
+  .tagline{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .tag{background:#f7f2ff;border:1px solid #e6dcfb;border-radius:9px;padding:4px 9px;font-size:12px;
+    font-weight:800;color:var(--purple-d)}
+  .tag.warn{background:#fff5ec;border-color:#f8ddc2;color:#a05a1c}
+  .tag.bad{background:#fff0f0;border-color:#f8cfcf;color:#a83a3a}
+  .tag.ok{background:#f0fbf6;border-color:#c8ebdb;color:#227a5c}
+  .seg{display:flex;gap:6px;background:#f4effc;border-radius:12px;padding:4px;margin-top:10px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-family:inherit;
+    font-size:13px;font-weight:800;color:var(--ink2);cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+  .seg button.on{background:#fff;color:var(--purple-d);box-shadow:0 2px 8px rgba(74,50,140,.14)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 27V13"/><path d="M16 19c-4 0-7-2.4-7-6 4 0 7 2.4 7 6z"/><path d="M16 15c0-3.6 3-6 7-6 0 3.6-3 6-7 6z"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>دورة حياة النبات والبناء الضوئي</h1>
+      <p class="sub">علوم — الصف الرابع والخامس الابتدائي</p>
+    </div>
+    <span class="badge">تعمل بدون إنترنت</span>
+  </header>
+
+  <div class="grid">
+<section>
+      <div class="card scene-card">
+        <canvas id="scene" width="2000" height="1120" role="img"
+          aria-label="نبات في التربة، والشمس والرطوبة بيتحكّموا في نموه"></canvas>
+
+        <div class="now">
+          <div class="now-head">
+            <h2 class="now-title" id="nowTitle">نبات صغير</h2>
+            <span class="now-step" id="nowStep">المرحلة ٢ من ٤</span>
+          </div>
+          <p class="now-desc" id="nowDesc">النبات بيصنع غذاءه من الضوء والماء وثاني أكسيد الكربون، وبيطلّع أكسجين.</p>
+          <div class="prog"><i id="progBar"></i></div>
+        </div>
+        <div class="chips" id="chips">
+          <div class="chip" data-st="0"><b>١</b> بذرة</div>
+          <div class="chip" data-st="1"><b>٢</b> بادر</div>
+          <div class="chip" data-st="2"><b>٣</b> نبات</div>
+          <div class="chip" data-st="3"><b>٤</b> زهرة</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="playBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M6 3.5l10 6.5-10 6.5z"/></svg>
+          <span id="playLabel">شغّل الزمن</span>
+        </button>
+        <button class="btn btn-ghost" id="waterBtn" type="button">اسقِ النبات (+٢٠٪)</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16.5 10a6.5 6.5 0 1 1-2.2-4.9"/><path d="M16.8 3.6v3.6h-3.6"/></svg>
+          ارجع للأصل
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card pad">
+        <h2><span class="dot"></span> المتغيّرات</h2>
+        <p class="hint">الضوء والماء هما اللي بيحدّدوا سرعة النمو.</p>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">ضوء الشمس</span><span class="ctrl-val" id="lightVal">70%</span></div>
+          <input type="range" id="light" min="0" max="100" step="5" value="70" aria-label="شدة ضوء الشمس">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">الماء في التربة</span><span class="ctrl-val" id="waterVal">60%</span></div>
+          <input type="range" id="water" min="0" max="100" step="5" value="60" aria-label="نسبة الماء في التربة">
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2><span class="dot"></span> القياس</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="k">نمو النبات</div>
+            <div class="v"><span id="mGrow">0</span><small>%</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">الأكسجين اللي طلّعه</div>
+            <div class="v"><span id="mOxy">0</span><small>وحدة</small></div>
+          </div>
+          <div class="meter wide">
+            <div class="k">سرعة البناء الضوئي</div>
+            <div class="v" id="mRate">٨.٤ وحدة/دقيقة</div>
+            <div class="msub" id="mState">الظروف مناسبة — النبات بينمو</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad whatif" id="whatif">
+        <h2><span class="dot"></span> سؤال «ماذا لو؟»</h2>
+        <p class="q" id="whatifQ"></p>
+        <div class="row">
+          <button class="btn btn-ghost" id="revealBtn" type="button">اكشف الإجابة</button>
+          <button class="btn btn-soft" id="nextQBtn" type="button" style="display:none">سؤال آخر ›</button>
+        </div>
+        <p class="a" id="whatifA"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="note">محاكاة تعليمية مبسّطة — النبات بيصنع غذاءه بالبناء الضوئي من الضوء والماء وثاني أكسيد الكربون، وبيطلّع أكسجين.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var W=1000,H=560;
+var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+var GROUND=452;
+
+var S={ light:70, water:60, growth:0, oxy:0, t:0, playing:false, changes:0, qi:0, reveal:false };
+
+var WHATIFS=[
+ { q:'ماذا لو الشمس غابت خلاص (٠٪ ضوء)؟',
+   a:'البناء الضوئي بيقف تمامًا: صفر أكسجين، والنبات بيقف عن النمو ويعيش على الغذاء المخزّن لغاية ما يخلص. من غير ضوء مفيش غذاء.' },
+ { q:'ماذا لو قلّت المية تحت ٢٥٪؟',
+   a:'الجذور مش بتلاقي مية تشيلها للساق، فالنبات بيذبل والأوراق بتهبط. النمو بيقف حتى لو الشمس قوية — الضوء لوحده مش كفاية.' },
+ { q:'ماذا لو زوّدنا الضوء من ٥٠٪ لـ١٠٠٪؟',
+   a:'سرعة البناء الضوئي بتتضاعف، يعني الأكسجين اللي بيتطلّع في الدقيقة بيبقى الضعف — لو المية كفاية. لو المية ناقصة، الزيادة في الضوء مش هتفرق.' },
+ { q:'ماذا لو زوّدنا المية لـ١٠٠٪ في تربة غرقانة؟',
+   a:'النبات بياخد اللي محتاجه بس، والباقي بيفضل في التربة. الزيادة الكبيرة بتخنق الجذور في الحقيقة — عشان كده السقاية المنتظمة أحسن من الغرق.' }
+];
+
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function waterFactor(){ return clamp((S.water-20)/60,0,1); }
+function lightFactor(){ return clamp(S.light/100,0,1); }
+function rate(){ return lightFactor()*waterFactor(); }   // 0..1
+function wilting(){ return S.water<25; }
+function stage(){ return S.growth<12?0:(S.growth<45?1:(S.growth<82?2:3)); }
+
+function roundRect(c,x,y,w,h,r){
+  var rr=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);
+  c.beginPath(); c.moveTo(x+rr,y); c.lineTo(x+w-rr,y); c.quadraticCurveTo(x+w,y,x+w,y+rr);
+  c.lineTo(x+w,y+h-rr); c.quadraticCurveTo(x+w,y+h,x+w-rr,y+h); c.lineTo(x+rr,y+h);
+  c.quadraticCurveTo(x,y+h,x,y+h-rr); c.lineTo(x,y+rr); c.quadraticCurveTo(x,y,x+rr,y); c.closePath();
+}
+function pill(text,x,y,alpha,fill,stroke){
+  if(alpha<=0.02) return;
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.font='700 20px system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif';
+  var w=ctx.measureText(text).width, pw=w+26, ph=32;
+  var px=Math.max(8,Math.min(W-pw-8,x-pw/2)), py=Math.max(8,Math.min(H-ph-8,y-ph/2));
+  ctx.fillStyle=fill||'rgba(255,255,255,.95)'; roundRect(ctx,px,py,pw,ph,11); ctx.fill();
+  ctx.strokeStyle=stroke||'rgba(108,75,209,.28)'; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle='#5334b6'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(text,px+pw/2,py+ph/2+1); ctx.restore();
+}
+
+function drawSky(){
+  var g=ctx.createLinearGradient(0,0,0,GROUND);
+  var l=lightFactor();
+  g.addColorStop(0,'rgb('+Math.round(247-46*l)+','+Math.round(244-22*l)+','+Math.round(255-9*l)+')');
+  g.addColorStop(1,'rgb('+Math.round(252-18*l)+','+Math.round(245-10*l)+','+Math.round(250-4*l)+')');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,GROUND);
+}
+function drawSun(){
+  var l=lightFactor(), cx=846, cy=96, r=44;
+  ctx.save();
+  if(l>0.02){
+    var g=ctx.createRadialGradient(cx,cy,10,cx,cy,190);
+    g.addColorStop(0,'rgba(255,206,84,'+(0.55*l)+')'); g.addColorStop(1,'rgba(255,206,84,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,190,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(247,183,49,'+(0.75*l)+')'; ctx.lineWidth=5; ctx.lineCap='round';
+    for(var i=0;i<12;i++){ var a=i*Math.PI/6 + S.t*0.25;
+      ctx.beginPath(); ctx.moveTo(cx+Math.cos(a)*(r+12),cy+Math.sin(a)*(r+12));
+      ctx.lineTo(cx+Math.cos(a)*(r+12+26*l),cy+Math.sin(a)*(r+12+26*l)); ctx.stroke(); }
+  }
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.fillStyle = l>0.02 ? 'rgb(255,'+Math.round(196+40*l)+','+Math.round(70+60*l)+')' : '#d9d3e6';
+  ctx.fill();
+  ctx.strokeStyle='rgba(214,150,30,.35)'; ctx.lineWidth=2; ctx.stroke();
+  ctx.restore();
+  pill('الضوء '+Math.round(S.light)+'٪', cx, cy+r+38, 1);
+}
+function drawGround(){
+  var g=ctx.createLinearGradient(0,GROUND,0,H);
+  g.addColorStop(0,'#c9a97e'); g.addColorStop(1,'#a8835a');
+  ctx.fillStyle=g; ctx.fillRect(0,GROUND,W,H-GROUND);
+  ctx.fillStyle='rgba(255,255,255,.10)'; ctx.fillRect(0,GROUND,W,6);
+  // رطوبة التربة
+  var w=clamp(S.water/100,0,1);
+  ctx.fillStyle='rgba(90,150,220,'+(0.10+0.35*w)+')';
+  ctx.fillRect(0,GROUND+6,W,(H-GROUND-6)*w);
+  pill('الماء '+Math.round(S.water)+'٪', 150, GROUND+58, 1);
+}
+function leaf(x,y,len,ang,col){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(ang);
+  ctx.beginPath(); ctx.moveTo(0,0);
+  ctx.quadraticCurveTo(len*0.55,-len*0.42,len,0);
+  ctx.quadraticCurveTo(len*0.55,len*0.42,0,0);
+  ctx.fillStyle=col; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(len*0.92,0); ctx.stroke();
+  ctx.restore();
+}
+function drawPlant(){
+  var g=S.growth/100;
+  var h=26+g*300;
+  var x=520, base=GROUND+6;
+  var wilt=wilting();
+  var bend=wilt?18+g*10:0;
+  var topX=x-bend, topY=base-h;
+  // ساق
+  ctx.beginPath(); ctx.moveTo(x,base);
+  ctx.quadraticCurveTo(x-bend*0.2, base-h*0.55, topX, topY);
+  ctx.strokeStyle= wilt?'#a8913f':'#3f9b57'; ctx.lineWidth=7+g*4; ctx.lineCap='round'; ctx.stroke();
+  // جذور
+  ctx.strokeStyle='rgba(120,90,55,.75)'; ctx.lineWidth=3; ctx.lineCap='round';
+  for(var i=-2;i<=2;i++){ ctx.beginPath(); ctx.moveTo(x,base-4);
+    ctx.quadraticCurveTo(x+i*16, base+22, x+i*30, base+40); ctx.stroke(); }
+  // أوراق
+  var col= wilt?'#b9b06a':'#4cb268', col2= wilt?'#a8a05f':'#3f9b57';
+  if(g>0.06){
+    leaf(x-bend*0.1, base-h*0.42, 62+g*30, wilt?Math.PI*0.62:Math.PI*0.92, col);
+    leaf(x-bend*0.15, base-h*0.62, 56+g*26, wilt?Math.PI*0.38:Math.PI*0.08, col2);
+  }
+  if(g>0.42){
+    leaf(x-bend*0.6, base-h*0.78, 48+g*20, wilt?Math.PI*0.66:Math.PI*0.96, col);
+    leaf(x-bend*0.7, base-h*0.86, 44+g*18, wilt?Math.PI*0.34:Math.PI*0.04, col2);
+  }
+  // زهرة
+  if(g>0.82){
+    var s=1+(g-0.82)*3;
+    for(var k=0;k<6;k++){
+      var a=k*Math.PI/3 + S.t*0.4;
+      ctx.beginPath();
+      ctx.ellipse(topX+Math.cos(a)*16*s, topY+Math.sin(a)*16*s, 13*s, 9*s, a, 0, Math.PI*2);
+      ctx.fillStyle='#e2699f'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(topX,topY,9*s,0,Math.PI*2); ctx.fillStyle='#f7b731'; ctx.fill();
+  } else if (g>0.12){
+    ctx.beginPath(); ctx.arc(topX,topY,6+g*7,0,Math.PI*2); ctx.fillStyle='#8fd39a'; ctx.fill();
+  }
+  // بذرة
+  if(g<0.05){
+    ctx.beginPath(); ctx.ellipse(x,base+14,11,8,0.3,0,Math.PI*2); ctx.fillStyle='#8a6a3f'; ctx.fill();
+  }
+  // نقاط الأكسجين طالعة
+  var r=rate();
+  if(r>0.05){
+    for(var j=0;j<6;j++){
+      var ph=(S.t*0.45+j/6)%1;
+      var ox=topX+Math.cos(j*2.1)*70+ph*40;
+      var oy=topY-10-ph*150;
+      ctx.globalAlpha=(1-ph)*0.75*r;
+      ctx.beginPath(); ctx.arc(ox,oy,4.5,0,Math.PI*2); ctx.fillStyle='#5ac8d8'; ctx.fill();
+      ctx.globalAlpha=1;
+    }
+  }
+}
+
+function render(){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawSky(); drawSun(); drawGround(); drawPlant();
+}
+
+var el={};
+['light','water','lightVal','waterVal','mGrow','mOxy','mRate','mState','nowTitle','nowStep','nowDesc','progBar',
+ 'playBtn','playLabel','waterBtn','resetBtn','whatif','whatifQ','whatifA','revealBtn','nextQBtn','chips'].forEach(function(id){ el[id]=document.getElementById(id); });
+var lastTxt={};
+function setText(n,t){ if(!n) return; if(lastTxt[n.id]===t) return; lastTxt[n.id]=t; n.textContent=t; }
+
+function syncUI(){
+  setText(el.lightVal, Math.round(S.light)+'%');
+  setText(el.waterVal, Math.round(S.water)+'%');
+  setText(el.mGrow, String(Math.round(S.growth)));
+  setText(el.mOxy, String(Math.round(S.oxy)));
+  setText(el.mRate, (rate()*12).toFixed(1)+' وحدة/دقيقة');
+  var st=stage();
+  if(wilting()){
+    setText(el.nowTitle,'النبات ذابل');
+    setText(el.nowStep,'الماء '+Math.round(S.water)+'٪ — أقل من ٢٥٪');
+    setText(el.nowDesc,'الجذور مش لاقية مية كفاية، فالأوراق بتهبط والنمو واقف. اسقِ النبات عشان يرجع.');
+    setText(el.mState,'التربة ناشفة — النمو متوقف');
+  } else if(rate()<0.05){
+    setText(el.nowTitle,'مفيش بناء ضوئي');
+    setText(el.nowStep,'الضوء '+Math.round(S.light)+'٪');
+    setText(el.nowDesc,'من غير ضوء النبات مش بيعمل غذاء ولا بيطلّع أكسجين. النمو بيقف.');
+    setText(el.mState,'مفيش ضوء كفاية — النمو متوقف');
+  } else {
+    setText(el.nowTitle, ['بذرة','بادر','نبات كامل','نبات مزهر'][st]);
+    setText(el.nowStep,'المرحلة '+(st+1)+' من ٤ — نمو '+Math.round(S.growth)+'٪');
+    setText(el.nowDesc, st===0?'البذرة لسه تحت الأرض. بتبدأ تنبت لما المية توصلها والضوء ييجي فوقها.':
+      st===1?'البادر طلّع أول ورقتين وبدأ يعمل غذاءه بنفسه بالضوء.':
+      st===2?'النبات كبر وساقه بقت قوية، والأوراق بتصنع غذاء وأكسجين.':
+      'النبات طلّع زهرة — المرحلة الأخيرة في دورة حياته، وبعدها بتبدأ البذور من جديد.');
+    setText(el.mState,'الظروف مناسبة — النبات بينمو');
+  }
+  el.progBar.style.width = Math.round(S.growth)+'%';
+  var cs=el.chips.children;
+  for(var i=0;i<cs.length;i++){
+    cs[i].classList.toggle('on', i===st && !wilting());
+    cs[i].classList.toggle('done', i<st);
+  }
+  setText(el.playLabel, S.playing? 'اوقف الزمن' : 'شغّل الزمن');
+}
+
+function tick(dt){
+  if(dt<=0) return;
+  S.t+=dt;
+  var r=rate();
+  if(r>0 && !wilting()){
+    S.growth=clamp(S.growth + r*4*dt, 0, 100);
+    S.oxy += r*0.8*dt;
+  }
+}
+function noteChange(){ S.changes++; if(S.changes>=2 && !el.whatif.classList.contains('show')) el.whatif.classList.add('show'); }
+function renderWhatIf(){
+  var q=WHATIFS[S.qi];
+  setText(el.whatifQ,q.q);
+  el.whatifA.textContent=q.a;
+  el.whatifA.classList.remove('show');
+  el.revealBtn.textContent='اكشف الإجابة';
+  el.nextQBtn.style.display='none';
+  S.reveal=false;
+}
+
+el.light.addEventListener('input',function(){ S.light=+this.value; noteChange(); syncUI(); render(); });
+el.water.addEventListener('input',function(){ S.water=+this.value; noteChange(); syncUI(); render(); });
+el.playBtn.addEventListener('click',function(){ S.playing=!S.playing; noteChange(); syncUI(); });
+el.waterBtn.addEventListener('click',function(){ S.water=clamp(S.water+20,0,100); el.water.value=String(S.water); noteChange(); syncUI(); render(); });
+el.resetBtn.addEventListener('click',function(){
+  S.light=70;S.water=60;S.growth=0;S.oxy=0;S.t=0;S.playing=false;S.changes=0;S.qi=0;
+  el.light.value='70'; el.water.value='60';
+  el.whatif.classList.remove('show'); renderWhatIf(); syncUI(); render();
+});
+el.revealBtn.addEventListener('click',function(){
+  S.reveal=!S.reveal;
+  el.whatifA.classList.toggle('show',S.reveal);
+  el.revealBtn.textContent=S.reveal?'اخفي الإجابة':'اكشف الإجابة';
+  el.nextQBtn.style.display=S.reveal?'inline-flex':'none';
+});
+el.nextQBtn.addEventListener('click',function(){ S.qi=(S.qi+1)%WHATIFS.length; renderWhatIf(); });
+
+var last=performance.now();
+function frame(now){
+  var dt=(now-last)/1000; last=now;
+  if(!(dt>0)) dt=0; dt=Math.min(dt,0.05);
+  if(S.playing) tick(dt*3);
+  else S.t+=dt*0.4;
+  syncUI(); render();
+  requestAnimationFrame(frame);
+}
+
+window.PLANT={
+  state:S,
+  set:function(o){ if(o.light!==undefined) S.light=o.light; if(o.water!==undefined) S.water=o.water;
+    el.light.value=String(S.light); el.water.value=String(S.water); syncUI(); render(); return this.snapshot(); },
+  tick:function(sec){ var n=Math.round(sec*10); for(var i=0;i<n;i++) tick(0.1); syncUI(); render(); return this.snapshot(); },
+  snapshot:function(){ return { light:S.light, water:S.water, growth:Math.round(S.growth*10)/10,
+    oxy:Math.round(S.oxy*10)/10, rate:rate(), wilt:wilting(), stage:stage(),
+    ui:{ title:el.nowTitle.textContent, rate:el.mRate.textContent, state:el.mState.textContent,
+         grow:el.mGrow.textContent, oxy:el.mOxy.textContent, whatifShown:el.whatif.classList.contains('show') } }; }
+};
+
+syncUI(); renderWhatIf(); render();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

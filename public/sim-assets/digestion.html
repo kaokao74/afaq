@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الجهاز الهضمي — محاكاة تفاعلية</title>
+<style>
+:root{
+    --ink:#2b2340; --ink2:#544a70; --muted:#8a81a2;
+    --purple:#6c4bd1; --purple-d:#5334b6; --pink:#e2699f;
+    --line:#e8e1f6; --card:#ffffff; --bg:#f6f2fc;
+    --radius:18px;
+    --shadow:0 10px 28px rgba(74,50,140,.10), 0 2px 6px rgba(74,50,140,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Kufi Arabic", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 88% -12%, #fbe0ee 0%, rgba(251,224,238,0) 62%),
+      radial-gradient(900px 480px at 2% -6%, #e7dffc 0%, rgba(231,223,252,0) 58%),
+      var(--bg);
+    min-height:100vh; -webkit-text-size-adjust:100%; line-height:1.55;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 20px 34px}
+  @media (min-width:1560px){
+    .wrap{max-width:1500px;padding:28px 26px 42px}
+    .grid{grid-template-columns:minmax(0,1fr) 420px;gap:24px}
+    h1{font-size:38px} .sub{font-size:18px}
+    .now-title{font-size:26px} .now-desc{font-size:19px} .now-step{font-size:14px}
+    .btn{font-size:19px}
+    .ctrl-label{font-size:17px} .ctrl-val{font-size:14px}
+    .meter .v{font-size:27px} .side h2{font-size:17px} .hint{font-size:14px}
+    .whatif .q{font-size:19px} .whatif .a{font-size:16px}
+    footer.note{font-size:14px}
+  }
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--purple) 0%, #8a63e0 48%, var(--pink) 100%);
+    box-shadow:0 8px 18px rgba(108,75,209,.28);display:grid;place-items:center}
+  .logo svg{display:block}
+  .titles{flex:1 1 260px;min-width:0}
+  h1{margin:0;font-size:clamp(21px,2.2vw,31px);font-weight:800;letter-spacing:-.2px;line-height:1.25}
+  .sub{margin:2px 0 0;color:var(--ink2);font-size:clamp(13px,1.15vw,16px)}
+  .badge{background:#fff;border:1px solid var(--line);color:var(--purple-d);
+    border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;
+    box-shadow:0 2px 8px rgba(74,50,140,.06);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:start}
+  @media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .scene-card{padding:10px;overflow:hidden}
+  canvas{display:block;width:100%;aspect-ratio:1000 / 560;height:auto;border-radius:12px}
+
+  .now{margin-top:10px;padding:14px 16px;border-radius:14px;
+    background:linear-gradient(180deg,#faf7ff 0%,#fdf4f9 100%);border:1px solid var(--line)}
+  .now-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .now-title{margin:0;font-size:clamp(17px,1.7vw,23px);font-weight:800;color:var(--purple-d)}
+  .now-step{font-size:12.5px;color:var(--muted);font-weight:700}
+  .now-desc{margin:6px 0 0;font-size:clamp(14px,1.25vw,17px);color:var(--ink2)}
+  .prog{height:7px;border-radius:99px;background:#ece5fb;margin-top:11px;overflow:hidden;display:flex;justify-content:flex-start}
+  .prog i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(270deg,var(--pink),var(--purple));transition:width .12s linear;flex:0 0 auto}
+
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  button{font-family:inherit}
+  .btn{border:0;border-radius:14px;padding:14px 24px;font-size:clamp(15px,1.3vw,18px);font-weight:800;
+    cursor:pointer;transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    display:inline-flex;align-items:center;gap:9px}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:focus-visible{outline:3px solid #b9a4f3;outline-offset:2px}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--purple) 0%, #8558dc 50%, var(--pink) 100%);
+    box-shadow:0 10px 22px rgba(108,75,209,.28)}
+  .btn-ghost{background:#fff;color:var(--purple-d);border:1.5px solid #dcd1f6}
+  .btn-ghost:hover{background:#f8f4ff}
+  .btn-soft{background:#fff0f7;color:#a83a70;border:1.5px solid #f6cfe1}
+
+  .side{display:flex;flex-direction:column;gap:14px}
+  .pad{padding:15px 16px}
+  .side h2{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--purple-d);display:flex;align-items:center;gap:8px}
+  .side h2 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .hint{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .frac-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:7px 10px;border-radius:11px}
+  .frac-head.a{background:#f1ecff;color:#4b31a0}
+  .frac-head.b{background:#fdeaf3;color:#a83a70}
+  .frac-head b{font-size:14px;font-weight:800}
+  .frac-head span{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+  .ctrl{margin-top:8px}
+  .ctrl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+  .ctrl-label{font-size:13.5px;font-weight:800;color:var(--ink)}
+  .ctrl-val{font-size:12px;font-weight:800;color:#fff;padding:2px 10px;border-radius:999px;
+    background:linear-gradient(135deg,var(--purple),var(--pink));white-space:nowrap;min-width:28px;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#fff;border:4px solid var(--purple);margin-top:-7px;box-shadow:0 2px 6px rgba(83,52,182,.25)}
+  input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--purple)}
+
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  .meter{background:#fbf9ff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+  .meter .k{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.3}
+  .meter .v{font-size:clamp(18px,1.8vw,23px);font-weight:800;color:var(--purple-d);line-height:1.2;font-variant-numeric:tabular-nums}
+  .meter .v small{font-size:11.5px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+  .meter.wide{grid-column:1 / -1}
+  .meter .msub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
+
+  .whatif{display:none;border:1.5px solid #f3cfe2;background:linear-gradient(180deg,#fff7fb,#fff)}
+  .whatif.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .whatif .q{margin:9px 0 0;font-size:clamp(15px,1.35vw,17px);font-weight:800;color:#a83a70;line-height:1.45}
+  .whatif .a{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#f7f2ff;border:1px solid #e6dcfb;
+    font-size:14px;color:var(--ink2);line-height:1.6;display:none}
+  .whatif .a.show{display:block;animation:pop .3s ease}
+  .whatif .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .whatif .btn{padding:10px 16px;font-size:14px;border-radius:11px}
+  footer.note{margin-top:16px;text-align:center;color:var(--muted);font-size:12.5px}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.001s !important} }
+
+  /* ===== shared vocabulary for every simulation ===== */
+  .chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .chip{flex:1 1 0;min-width:104px;background:#fbf9ff;border:1.5px solid var(--line);border-radius:13px;
+    padding:9px 10px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--ink2);
+    transition:box-shadow .2s,transform .2s,background .2s,border-color .2s,color .2s}
+  .chip b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+    background:#ece5fb;color:var(--purple-d);flex:0 0 auto}
+  .chip.on{background:linear-gradient(135deg,#f3ecff,#fff0f7);border-color:#c9b6f7;color:var(--purple-d);
+    box-shadow:0 6px 16px rgba(108,75,209,.16);transform:translateY(-1px)}
+  .chip.on b{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff}
+  .chip.done{border-color:#b9e5d4;background:#f2fbf7;color:#227a5c}
+  .chip.done b{background:#2f9e7a;color:#fff}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted);font-weight:700}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:middle}
+  .tagline{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .tag{background:#f7f2ff;border:1px solid #e6dcfb;border-radius:9px;padding:4px 9px;font-size:12px;
+    font-weight:800;color:var(--purple-d)}
+  .tag.warn{background:#fff5ec;border-color:#f8ddc2;color:#a05a1c}
+  .tag.bad{background:#fff0f0;border-color:#f8cfcf;color:#a83a3a}
+  .tag.ok{background:#f0fbf6;border-color:#c8ebdb;color:#227a5c}
+  .seg{display:flex;gap:6px;background:#f4effc;border-radius:12px;padding:4px;margin-top:10px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-family:inherit;
+    font-size:13px;font-weight:800;color:var(--ink2);cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+  .seg button.on{background:#fff;color:var(--purple-d);box-shadow:0 2px 8px rgba(74,50,140,.14)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 6v7"/><path d="M12 13h8v5a4 4 0 0 1-4 4 4 4 0 0 0-4 4"/><path d="M20 22c0 2-2 3-4 3"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>الجهاز الهضمي</h1>
+      <p class="sub">علوم — الصف الخامس والسادس الابتدائي</p>
+    </div>
+    <span class="badge">تعمل بدون إنترنت</span>
+  </header>
+
+  <div class="grid">
+<section>
+      <div class="card scene-card">
+        <canvas id="scene" width="2000" height="1120" role="img"
+          aria-label="مسار الطعام في الجهاز الهضمي من الفم للأمعاء الغليظة"></canvas>
+
+        <div class="now">
+          <div class="now-head">
+            <h2 class="now-title" id="nowTitle">الطعام في المعدة</h2>
+            <span class="now-step" id="nowStep">المرحلة ٣ من ٥</span>
+          </div>
+          <p class="now-desc" id="nowDesc">الهضم بيبدأ في الفم بالمضغ واللعاب، وبيكمل في المعدة والأمعاء.</p>
+          <div class="prog"><i id="progBar"></i></div>
+        </div>
+        <div class="chips" id="chips">
+          <div class="chip" data-st="0"><b>١</b> الفم</div>
+          <div class="chip" data-st="1"><b>٢</b> المريء</div>
+          <div class="chip" data-st="2"><b>٣</b> المعدة</div>
+          <div class="chip" data-st="3"><b>٤</b> الأمعاء الدقيقة</div>
+          <div class="chip" data-st="4"><b>٥</b> الأمعاء الغليظة</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="playBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M6 3.5l10 6.5-10 6.5z"/></svg>
+          <span id="playLabel">شغّل الهضم</span>
+        </button>
+        <button class="btn btn-ghost" id="chewBtn" type="button">امضغ كويس (+٢٥٪)</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16.5 10a6.5 6.5 0 1 1-2.2-4.9"/><path d="M16.8 3.6v3.6h-3.6"/></svg>
+          ارجع للأصل
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card pad">
+        <h2><span class="dot"></span> المتغيّرات</h2>
+        <p class="hint">نوع الأكل وجودة المضغ بيغيّروا وقت الهضم والامتصاص.</p>
+        <div class="seg" id="seg">
+          <button type="button" data-f="apple">تفاح</button>
+          <button type="button" data-f="bread" class="on">عيش</button>
+          <button type="button" data-f="meat">لحمة</button>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">المضغ</span><span class="ctrl-val" id="chewVal">50%</span></div>
+          <input type="range" id="chew" min="0" max="100" step="5" value="50" aria-label="جودة المضغ">
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2><span class="dot"></span> القياس</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="k">وقت الهضم الكلي</div>
+            <div class="v"><span id="mTime">77</span><small>دقيقة</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">نسبة الامتصاص</div>
+            <div class="v"><span id="mAbs">78</span><small>%</small></div>
+          </div>
+          <div class="meter wide">
+            <div class="k">المرحلة الحالية</div>
+            <div class="v" id="mStage">المعدة — ٣٥ دقيقة</div>
+            <div class="msub" id="mNote">المضغ بيقلّل وقت الهضم وبيزوّد الامتصاص</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad whatif" id="whatif">
+        <h2><span class="dot"></span> سؤال «ماذا لو؟»</h2>
+        <p class="q" id="whatifQ"></p>
+        <div class="row">
+          <button class="btn btn-ghost" id="revealBtn" type="button">اكشف الإجابة</button>
+          <button class="btn btn-soft" id="nextQBtn" type="button" style="display:none">سؤال آخر ›</button>
+        </div>
+        <p class="a" id="whatifA"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="note">محاكاة تعليمية مبسّطة — الهضم بيبدأ في الفم، وبيخلص في الأمعاء الغليظة. الأوقات تقديرية للتوضيح.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var W=1000,H=560;
+var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+
+var FOOD={ apple:{n:'تفاح',t:60,c:'#8ed17a'}, bread:{n:'عيش',t:90,c:'#e8c98a'}, meat:{n:'لحمة',t:180,c:'#d98a8a'} };
+var STAGES=[{n:'الفم',x:520,y:76},{n:'المريء',x:520,y:158},{n:'المعدة',x:492,y:260},
+            {n:'الأمعاء الدقيقة',x:540,y:370},{n:'الأمعاء الغليظة',x:500,y:480}];
+var S={ food:'bread', chew:50, prog:0, playing:false, t:0, changes:0, qi:0, reveal:false };
+
+var WHATIFS=[
+ { q:'ماذا لو ما مضغناش الأكل خالص؟',
+   a:'وقت الهضم بيطول، والامتصاص بيقل. المضغ بيقسّم الأكل لقطع صغيرة، فالمعدة والأمعاء بيهضموه أسرع وبيمتصّوا منه أكتر.' },
+ { q:'فين بيبدأ الهضم؟',
+   a:'في الفم! المضغ بيقسّم الأكل، واللعاب فيه إنزيم بيبدأ يكسّر النشويات. الهضم مش بيبدأ في المعدة زي ما ناس فاكرة.' },
+ { q:'ليه اللحمة بتاخد وقت أطول من التفاح؟',
+   a:'لأن البروتين والدهون محتاجين شغل أكتر من السكريات والمية. التفاح أغلبها مية وألياف سهلة، فالوقت أقصر.' },
+ { q:'إيه وظيفة الأمعاء الغليظة؟',
+   a:'بتمتص المية والأملاح من الباقي، وبتحوّل اللي فضل لفضلات. مش وظيفتها امتصاص الغذاء الأساسي — ده شغل الأمعاء الدقيقة.' }
+];
+
+function baseTime(){ return FOOD[S.food].t; }
+function totalTime(){ return Math.round(baseTime()*(1-0.3*S.chew/100)); }
+function absorb(){ return Math.round(60+35*S.chew/100); }
+function stageIndex(){ return Math.min(4, Math.floor(S.prog*5)); }
+function stageTime(){ return Math.round(totalTime()*S.prog); }
+
+function roundRect(c,x,y,w,h,r){
+  var rr=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);
+  c.beginPath(); c.moveTo(x+rr,y); c.lineTo(x+w-rr,y); c.quadraticCurveTo(x+w,y,x+w,y+rr);
+  c.lineTo(x+w,y+h-rr); c.quadraticCurveTo(x+w,y+h,x+w-rr,y+h); c.lineTo(x+rr,y+h);
+  c.quadraticCurveTo(x,y+h,x,y+h-rr); c.lineTo(x,y+rr); c.quadraticCurveTo(x,y,x+rr,y); c.closePath();
+}
+function pill(text,x,y,alpha,fill,stroke){
+  if(alpha<=0.02) return;
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.font='700 20px system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif';
+  var w=ctx.measureText(text).width, pw=w+26, ph=32;
+  var px=Math.max(8,Math.min(W-pw-8,x-pw/2)), py=Math.max(8,Math.min(H-ph-8,y-ph/2));
+  ctx.fillStyle=fill||'rgba(255,255,255,.95)'; roundRect(ctx,px,py,pw,ph,11); ctx.fill();
+  ctx.strokeStyle=stroke||'rgba(108,75,209,.28)'; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle='#5334b6'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(text,px+pw/2,py+ph/2+1); ctx.restore();
+}
+function drawBg(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#fbf9ff'); g.addColorStop(1,'#f6f1fd');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+}
+function pathPoint(u){
+  // u من 0 لـ1 على طول المسار
+  var seg=(STAGES.length-1)*u, i=Math.min(STAGES.length-2,Math.floor(seg)), f=seg-i;
+  var a=STAGES[i], b=STAGES[i+1];
+  var mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+  var x=(1-f)*(1-f)*a.x+2*(1-f)*f*mx+f*f*b.x;
+  var y=(1-f)*(1-f)*a.y+2*(1-f)*f*my+f*f*b.y;
+  return {x:x,y:y};
+}
+function drawTract(){
+  ctx.save();
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(226,105,159,.18)'; ctx.lineWidth=44;
+  ctx.beginPath(); ctx.moveTo(STAGES[0].x,STAGES[0].y);
+  for(var i=1;i<STAGES.length;i++){
+    var a=STAGES[i-1], b=STAGES[i];
+    ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2,b.x,b.y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle='rgba(226,105,159,.35)'; ctx.lineWidth=30;
+  ctx.beginPath(); ctx.moveTo(STAGES[0].x,STAGES[0].y);
+  for(var j=1;j<STAGES.length;j++){
+    var a2=STAGES[j-1], b2=STAGES[j];
+    ctx.quadraticCurveTo((a2.x+b2.x)/2,(a2.y+b2.y)/2,b2.x,b2.y);
+  }
+  ctx.stroke();
+  ctx.restore();
+  // أعضاء
+  for(var k=0;k<STAGES.length;k++){
+    var s=STAGES[k];
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(s.x,s.y, k===3?46:38, k===3?46:34, 0,0,Math.PI*2);
+    var g=ctx.createRadialGradient(s.x-10,s.y-10,6,s.x,s.y,50);
+    g.addColorStop(0,'#f7b6d0'); g.addColorStop(1,'#e2699f');
+    ctx.fillStyle=g; ctx.fill();
+    ctx.strokeStyle='rgba(168,58,112,.45)'; ctx.lineWidth=2; ctx.stroke();
+    ctx.restore();
+    pill(s.n, s.x+146, s.y, 1);
+  }
+}
+function drawFood(){
+  var p=pathPoint(S.prog);
+  var f=FOOD[S.food];
+  ctx.save();
+  ctx.beginPath(); ctx.arc(p.x,p.y,15,0,Math.PI*2);
+  ctx.fillStyle=f.c; ctx.fill();
+  ctx.strokeStyle='#fff'; ctx.lineWidth=3.5; ctx.stroke();
+  ctx.restore();
+  pill(f.n, p.x-120, p.y-42, 1, 'rgba(255,255,255,.97)', 'rgba(226,105,159,.45)');
+}
+function render(){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawBg(); drawTract(); drawFood();
+}
+
+var el={};
+['chew','chewVal','mTime','mAbs','mStage','mNote','nowTitle','nowStep','nowDesc','progBar',
+ 'playBtn','playLabel','chewBtn','resetBtn','whatif','whatifQ','whatifA','revealBtn','nextQBtn','seg','chips'].forEach(function(id){ el[id]=document.getElementById(id); });
+var lastTxt={};
+function setText(n,t){ if(!n) return; if(lastTxt[n.id]===t) return; lastTxt[n.id]=t; n.textContent=t; }
+
+function syncUI(){
+  var si=stageIndex();
+  setText(el.chewVal, S.chew+'%');
+  setText(el.mTime, String(totalTime()));
+  setText(el.mAbs, String(absorb()));
+  setText(el.mStage, STAGES[si].n+' — '+stageTime()+' دقيقة');
+  setText(el.nowTitle, 'الطعام في '+STAGES[si].n);
+  setText(el.nowStep, 'المرحلة '+(si+1)+' من ٥');
+  var descs=['الأسنان بتمضغ الطعام واللعاب بيبدأ يكسّر النشويات.',
+             'المريء أنبوبة عضلية بتدفع الطعام للمعدة بالانقباض.',
+             'المعدة بتخلط الطعام بالعصارة الهاضمة وتحوّله لسائل.',
+             'الأمعاء الدقيقة بتمتص أغلب الغذاء للدم.',
+             'الأمعاء الغليظة بتمتص المية وبتجهّز الفضلات.'];
+  setText(el.nowDesc, descs[si]);
+  setText(el.mNote, S.chew>=70?'المضغ كويس — هضم أسرع وامتصاص أعلى':(S.chew<=30?'مضغ ضعيف — هضم أبطأ وامتصاص أقل':'مضغ متوسط'));
+  el.progBar.style.width = Math.round(S.prog*100)+'%';
+  setText(el.playLabel, S.playing?'اوقف':'شغّل الهضم');
+  var cs=el.chips.children;
+  for(var i=0;i<cs.length;i++){ cs[i].classList.toggle('on', i===si); cs[i].classList.toggle('done', i<si); }
+  var bs=el.seg.getElementsByTagName('button');
+  for(var b=0;b<bs.length;b++) bs[b].classList.toggle('on', bs[b].getAttribute('data-f')===S.food);
+}
+
+function noteChange(){ S.changes++; if(S.changes>=2 && !el.whatif.classList.contains('show')) el.whatif.classList.add('show'); }
+function renderWhatIf(){
+  var q=WHATIFS[S.qi];
+  setText(el.whatifQ,q.q);
+  el.whatifA.textContent=q.a;
+  el.whatifA.classList.remove('show');
+  el.revealBtn.textContent='اكشف الإجابة';
+  el.nextQBtn.style.display='none';
+  S.reveal=false;
+}
+
+el.chew.addEventListener('input',function(){ S.chew=+this.value; noteChange(); syncUI(); render(); });
+el.seg.addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  S.food=b.getAttribute('data-f'); noteChange(); syncUI(); render();
+});
+el.playBtn.addEventListener('click',function(){
+  if(S.prog>=1) S.prog=0;
+  S.playing=!S.playing; noteChange(); syncUI();
+});
+el.chewBtn.addEventListener('click',function(){ S.chew=Math.min(100,S.chew+25); el.chew.value=String(S.chew); noteChange(); syncUI(); render(); });
+el.resetBtn.addEventListener('click',function(){
+  S.food='bread';S.chew=50;S.prog=0;S.playing=false;S.changes=0;S.qi=0;
+  el.chew.value='50';
+  el.whatif.classList.remove('show'); renderWhatIf(); syncUI(); render();
+});
+el.revealBtn.addEventListener('click',function(){
+  S.reveal=!S.reveal;
+  el.whatifA.classList.toggle('show',S.reveal);
+  el.revealBtn.textContent=S.reveal?'اخفي الإجابة':'اكشف الإجابة';
+  el.nextQBtn.style.display=S.reveal?'inline-flex':'none';
+});
+el.nextQBtn.addEventListener('click',function(){ S.qi=(S.qi+1)%WHATIFS.length; renderWhatIf(); });
+
+var last=performance.now();
+function frame(now){
+  var dt=(now-last)/1000; last=now;
+  if(!(dt>0)) dt=0; dt=Math.min(dt,0.05); S.t+=dt;
+  if(S.playing){ S.prog+=dt/8; if(S.prog>=1){ S.prog=1; S.playing=false; syncUI(); } }
+  render(); requestAnimationFrame(frame);
+}
+
+window.DIGEST={
+  state:S,
+  set:function(o){ if(o.food!==undefined) S.food=o.food;
+    if(o.chew!==undefined){ S.chew=o.chew; el.chew.value=String(o.chew); }
+    if(o.prog!==undefined) S.prog=o.prog; syncUI(); render(); return this.snapshot(); },
+  snapshot:function(){ return { food:S.food, chew:S.chew, prog:S.prog, total:totalTime(),
+    absorb:absorb(), stage:stageIndex(), stageName:STAGES[stageIndex()].n,
+    ui:{ title:el.nowTitle.textContent, time:el.mTime.textContent, abs:el.mAbs.textContent,
+         stage:el.mStage.textContent, whatifShown:el.whatif.classList.contains('show') } }; }
+};
+
+syncUI(); renderWhatIf(); render();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

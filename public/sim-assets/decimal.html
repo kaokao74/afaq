@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الأعداد العشرية — محاكاة تفاعلية</title>
+<style>
+:root{
+    --ink:#2b2340; --ink2:#544a70; --muted:#8a81a2;
+    --purple:#6c4bd1; --purple-d:#5334b6; --pink:#e2699f;
+    --line:#e8e1f6; --card:#ffffff; --bg:#f6f2fc;
+    --radius:18px;
+    --shadow:0 10px 28px rgba(74,50,140,.10), 0 2px 6px rgba(74,50,140,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Kufi Arabic", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 88% -12%, #fbe0ee 0%, rgba(251,224,238,0) 62%),
+      radial-gradient(900px 480px at 2% -6%, #e7dffc 0%, rgba(231,223,252,0) 58%),
+      var(--bg);
+    min-height:100vh; -webkit-text-size-adjust:100%; line-height:1.55;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 20px 34px}
+  @media (min-width:1560px){
+    .wrap{max-width:1500px;padding:28px 26px 42px}
+    .grid{grid-template-columns:minmax(0,1fr) 420px;gap:24px}
+    h1{font-size:38px} .sub{font-size:18px}
+    .now-title{font-size:26px} .now-desc{font-size:19px} .now-step{font-size:14px}
+    .btn{font-size:19px}
+    .ctrl-label{font-size:17px} .ctrl-val{font-size:14px}
+    .meter .v{font-size:27px} .side h2{font-size:17px} .hint{font-size:14px}
+    .whatif .q{font-size:19px} .whatif .a{font-size:16px}
+    footer.note{font-size:14px}
+  }
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--purple) 0%, #8a63e0 48%, var(--pink) 100%);
+    box-shadow:0 8px 18px rgba(108,75,209,.28);display:grid;place-items:center}
+  .logo svg{display:block}
+  .titles{flex:1 1 260px;min-width:0}
+  h1{margin:0;font-size:clamp(21px,2.2vw,31px);font-weight:800;letter-spacing:-.2px;line-height:1.25}
+  .sub{margin:2px 0 0;color:var(--ink2);font-size:clamp(13px,1.15vw,16px)}
+  .badge{background:#fff;border:1px solid var(--line);color:var(--purple-d);
+    border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;
+    box-shadow:0 2px 8px rgba(74,50,140,.06);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:start}
+  @media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .scene-card{padding:10px;overflow:hidden}
+  canvas{display:block;width:100%;aspect-ratio:1000 / 560;height:auto;border-radius:12px}
+
+  .now{margin-top:10px;padding:14px 16px;border-radius:14px;
+    background:linear-gradient(180deg,#faf7ff 0%,#fdf4f9 100%);border:1px solid var(--line)}
+  .now-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .now-title{margin:0;font-size:clamp(17px,1.7vw,23px);font-weight:800;color:var(--purple-d)}
+  .now-step{font-size:12.5px;color:var(--muted);font-weight:700}
+  .now-desc{margin:6px 0 0;font-size:clamp(14px,1.25vw,17px);color:var(--ink2)}
+  .prog{height:7px;border-radius:99px;background:#ece5fb;margin-top:11px;overflow:hidden;display:flex;justify-content:flex-start}
+  .prog i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(270deg,var(--pink),var(--purple));transition:width .12s linear;flex:0 0 auto}
+
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  button{font-family:inherit}
+  .btn{border:0;border-radius:14px;padding:14px 24px;font-size:clamp(15px,1.3vw,18px);font-weight:800;
+    cursor:pointer;transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    display:inline-flex;align-items:center;gap:9px}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:focus-visible{outline:3px solid #b9a4f3;outline-offset:2px}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--purple) 0%, #8558dc 50%, var(--pink) 100%);
+    box-shadow:0 10px 22px rgba(108,75,209,.28)}
+  .btn-ghost{background:#fff;color:var(--purple-d);border:1.5px solid #dcd1f6}
+  .btn-ghost:hover{background:#f8f4ff}
+  .btn-soft{background:#fff0f7;color:#a83a70;border:1.5px solid #f6cfe1}
+
+  .side{display:flex;flex-direction:column;gap:14px}
+  .pad{padding:15px 16px}
+  .side h2{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--purple-d);display:flex;align-items:center;gap:8px}
+  .side h2 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .hint{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .frac-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:7px 10px;border-radius:11px}
+  .frac-head.a{background:#f1ecff;color:#4b31a0}
+  .frac-head.b{background:#fdeaf3;color:#a83a70}
+  .frac-head b{font-size:14px;font-weight:800}
+  .frac-head span{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+  .ctrl{margin-top:8px}
+  .ctrl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+  .ctrl-label{font-size:13.5px;font-weight:800;color:var(--ink)}
+  .ctrl-val{font-size:12px;font-weight:800;color:#fff;padding:2px 10px;border-radius:999px;
+    background:linear-gradient(135deg,var(--purple),var(--pink));white-space:nowrap;min-width:28px;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#fff;border:4px solid var(--purple);margin-top:-7px;box-shadow:0 2px 6px rgba(83,52,182,.25)}
+  input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--purple)}
+
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  .meter{background:#fbf9ff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+  .meter .k{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.3}
+  .meter .v{font-size:clamp(18px,1.8vw,23px);font-weight:800;color:var(--purple-d);line-height:1.2;font-variant-numeric:tabular-nums}
+  .meter .v small{font-size:11.5px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+  .meter.wide{grid-column:1 / -1}
+  .meter .msub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
+
+  .whatif{display:none;border:1.5px solid #f3cfe2;background:linear-gradient(180deg,#fff7fb,#fff)}
+  .whatif.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .whatif .q{margin:9px 0 0;font-size:clamp(15px,1.35vw,17px);font-weight:800;color:#a83a70;line-height:1.45}
+  .whatif .a{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#f7f2ff;border:1px solid #e6dcfb;
+    font-size:14px;color:var(--ink2);line-height:1.6;display:none}
+  .whatif .a.show{display:block;animation:pop .3s ease}
+  .whatif .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .whatif .btn{padding:10px 16px;font-size:14px;border-radius:11px}
+  footer.note{margin-top:16px;text-align:center;color:var(--muted);font-size:12.5px}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.001s !important} }
+
+  /* ===== shared vocabulary for every simulation ===== */
+  .chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .chip{flex:1 1 0;min-width:104px;background:#fbf9ff;border:1.5px solid var(--line);border-radius:13px;
+    padding:9px 10px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--ink2);
+    transition:box-shadow .2s,transform .2s,background .2s,border-color .2s,color .2s}
+  .chip b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+    background:#ece5fb;color:var(--purple-d);flex:0 0 auto}
+  .chip.on{background:linear-gradient(135deg,#f3ecff,#fff0f7);border-color:#c9b6f7;color:var(--purple-d);
+    box-shadow:0 6px 16px rgba(108,75,209,.16);transform:translateY(-1px)}
+  .chip.on b{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff}
+  .chip.done{border-color:#b9e5d4;background:#f2fbf7;color:#227a5c}
+  .chip.done b{background:#2f9e7a;color:#fff}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted);font-weight:700}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:middle}
+  .tagline{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .tag{background:#f7f2ff;border:1px solid #e6dcfb;border-radius:9px;padding:4px 9px;font-size:12px;
+    font-weight:800;color:var(--purple-d)}
+  .tag.warn{background:#fff5ec;border-color:#f8ddc2;color:#a05a1c}
+  .tag.bad{background:#fff0f0;border-color:#f8cfcf;color:#a83a3a}
+  .tag.ok{background:#f0fbf6;border-color:#c8ebdb;color:#227a5c}
+  .seg{display:flex;gap:6px;background:#f4effc;border-radius:12px;padding:4px;margin-top:10px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-family:inherit;
+    font-size:13px;font-weight:800;color:var(--ink2);cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+  .seg button.on{background:#fff;color:var(--purple-d);box-shadow:0 2px 8px rgba(74,50,140,.14)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 6v20"/><path d="M8 10h8"/><path d="M8 22h12"/><circle cx="24" cy="20" r="2.4"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>الأعداد العشرية</h1>
+      <p class="sub">رياضيات — الصف الرابع والخامس الابتدائي</p>
+    </div>
+    <span class="badge">تعمل بدون إنترنت</span>
+  </header>
+
+  <div class="grid">
+<section>
+      <div class="card scene-card">
+        <canvas id="scene" width="2000" height="1120" role="img"
+          aria-label="مربع مقسّم ١٠٠ جزء، الأجزاء الملوّنة بتوضّح العدد العشري، وتحته خط الأعداد"></canvas>
+
+        <div class="now">
+          <div class="now-head">
+            <h2 class="now-title" id="nowTitle">العدد 1.37</h2>
+            <span class="now-step" id="nowStep">137 من 100</span>
+          </div>
+          <p class="now-desc" id="nowDesc">واحد صحيح و37 جزء من المئة، يعني 137 جزء من المئة.</p>
+          <div class="prog"><i class="prog-i" id="progBar"></i></div>
+        </div>
+        <div class="tagline">
+          <span class="tag" id="tagA">1.37 = 137 / 100</span>
+          <span class="tag ok" id="tagB">الرقم اللي بعد العلامة = أعشار</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="bigBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 4v12"/><path d="M4 10h12"/></svg>
+          زوّد جزء من المئة
+        </button>
+        <button class="btn btn-ghost" id="halfBtn" type="button">صفّر الكسر</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16.5 10a6.5 6.5 0 1 1-2.2-4.9"/><path d="M16.8 3.6v3.6h-3.6"/></svg>
+          ارجع للأصل
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card pad">
+        <h2><span class="dot"></span> المتغيّرات</h2>
+        <p class="hint">غيّر الأرقام وشوف المربع وخط الأعداد بيتغيّروا.</p>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">الآحاد (الصحيح)</span><span class="ctrl-val" id="iVal">1</span></div>
+          <input type="range" id="i" min="0" max="2" step="1" value="1" aria-label="الآحاد">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">أجزاء العشر</span><span class="ctrl-val" id="tVal">3</span></div>
+          <input type="range" id="t" min="0" max="9" step="1" value="3" aria-label="أجزاء العشر">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">أجزاء المئة</span><span class="ctrl-val" id="hVal">7</span></div>
+          <input type="range" id="h" min="0" max="9" step="1" value="7" aria-label="أجزاء المئة">
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2><span class="dot"></span> العدد</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="k">العدد</div>
+            <div class="v" id="mVal">1.37</div>
+          </div>
+          <div class="meter">
+            <div class="k">بالكسر</div>
+            <div class="v" id="mFrac">137/100</div>
+          </div>
+          <div class="meter">
+            <div class="k">أجزاء من المئة</div>
+            <div class="v"><span id="mCells">137</span><small>جزء</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">أقرب عدد صحيح</div>
+            <div class="v" id="mNear">1</div>
+          </div>
+          <div class="meter wide">
+            <div class="k">الباقي للعدد الصحيح اللي بعده</div>
+            <div class="v"><span id="mLeft">0.63</span></div>
+            <div class="msub" id="mNote">1.37 + 0.63 = 2</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad whatif" id="whatif">
+        <h2><span class="dot"></span> سؤال «ماذا لو؟»</h2>
+        <p class="q" id="whatifQ"></p>
+        <div class="row">
+          <button class="btn btn-ghost" id="revealBtn" type="button">اكشف الإجابة</button>
+          <button class="btn btn-soft" id="nextQBtn" type="button" style="display:none">سؤال آخر ›</button>
+        </div>
+        <p class="a" id="whatifA"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="note">محاكاة تعليمية مبسّطة — العدد العشري: الرقم اللي بعد العلامة أعشار (١٠ أجزاء)، واللي بعده أجزاء من المئة (١٠٠ جزء).</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var W=1000,H=560;
+var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+
+var S={ i:1, t:3, h:7, t2:0, changes:0, qi:0, reveal:false };
+
+var WHATIFS=[
+ { q:'إيه الفرق بين 0.5 و0.50؟',
+   a:'مفيش فرق في القيمة. ٠.٥ = ٥٠ جزء من المئة، فالصفر اللي على اليمين ما بيغيّرش حاجة.' },
+ { q:'ليه 0.45 أصغر من 0.5؟',
+   a:'لأن ٠.٤٥ = ٤٥ جزء من المئة، و٠.٥ = ٥٠ جزء. قارن الأعشار الأول: ٤ أصغر من ٥.' },
+ { q:'إزاي نكتب نص على شكل عدد عشري؟',
+   a:'٠.٥. والنص = ٥ أعشار = ٥٠ جزء من المئة.' },
+ { q:'لو عندنا 0.99 وزوّدنا جزء واحد من المئة؟',
+   a:'يبقى ١.٠٠، يعني واحد صحيح. كل ١٠٠ جزء من المئة بيعملوا واحد.' }
+];
+
+function I(){ return S.i; }
+function T(){ return S.t; }
+function HH2(){ return S.h; }
+function cells(){ return I()*100 + T()*10 + HH2(); }
+function value(){ return I() + T()/10 + HH2()/100; }
+function f2(v){ return v.toFixed(2); }
+function fracNum(){ return cells(); }
+function gcd(x,y){ x=Math.abs(x); y=Math.abs(y); while(y){ var t=y; y=x%y; x=t; } return x||1; }
+function simpleFrac(){ var n=fracNum(), d=100, g=gcd(n,d); if(n===0) return '0'; if(d/g===1) return String(n/g); return (n/g)+'/'+(d/g); }
+function nearInt(){ return Math.round(value()*100)/100 >= I()+0.5 ? I()+1 : I(); }
+function leftTo(){ return Math.round((I()+1-value())*100)/100; }
+
+function roundRect(c,x,y,w,h,r){
+  var rr=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);
+  c.beginPath(); c.moveTo(x+rr,y); c.lineTo(x+w-rr,y); c.quadraticCurveTo(x+w,y,x+w,y+rr);
+  c.lineTo(x+w,y+h-rr); c.quadraticCurveTo(x+w,y+h,x+w-rr,y+h); c.lineTo(x+rr,y+h);
+  c.quadraticCurveTo(x,y+h,x,y+h-rr); c.lineTo(x,y+rr); c.quadraticCurveTo(x,y,x+rr,y); c.closePath();
+}
+function pill(text,x,y,alpha,fill,stroke,size){
+  if(alpha<=0.02) return;
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.font='800 '+(size||20)+'px system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif';
+  var w=ctx.measureText(text).width, pw=w+26, ph=32;
+  var px=Math.max(8,Math.min(W-pw-8,x-pw/2)), py=Math.max(8,Math.min(H-ph-8,y-ph/2));
+  ctx.fillStyle=fill||'rgba(255,255,255,.95)'; roundRect(ctx,px,py,pw,ph,11); ctx.fill();
+  ctx.strokeStyle=stroke||'rgba(108,75,209,.28)'; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle='#5334b6'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.direction='rtl';
+  ctx.fillText(text,px+pw/2,py+ph/2+1); ctx.restore();
+}
+function drawBg(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#fbf9ff'); g.addColorStop(1,'#f6f1fd');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+}
+
+function drawGrid(){
+  var gx=620, gy=96, gs=280, cell=gs/10;
+  // المربع الكبير
+  ctx.save();
+  roundRect(ctx,gx-10,gy-10,gs+76,gs+20,16);
+  ctx.fillStyle='rgba(255,255,255,.9)'; ctx.fill();
+  ctx.strokeStyle='rgba(139,108,224,.45)'; ctx.lineWidth=3; ctx.stroke();
+  ctx.restore();
+  // الخلايا
+  var n=T()*10+HH2();
+  for(var r=0;r<10;r++){
+    for(var c=0;c<10;c++){
+      var idx=r*10+c;
+      var x=gx+c*cell, y=gy+r*cell;
+      ctx.save();
+      if(idx<n){
+        var g=ctx.createLinearGradient(x,y,x+cell,y+cell);
+        g.addColorStop(0,'#c9b6f7'); g.addColorStop(1,'#8b6ce0');
+        ctx.fillStyle=g;
+      } else {
+        ctx.fillStyle='rgba(255,255,255,.9)';
+      }
+      ctx.fillRect(x+1,y+1,cell-2,cell-2);
+      ctx.restore();
+    }
+  }
+  // شبكة
+  ctx.save(); ctx.strokeStyle='rgba(108,75,209,.22)'; ctx.lineWidth=1;
+  for(var k=0;k<=10;k++){
+    ctx.beginPath(); ctx.moveTo(gx+k*cell,gy); ctx.lineTo(gx+k*cell,gy+gs); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(gx,gy+k*cell); ctx.lineTo(gx+gs,gy+k*cell); ctx.stroke();
+  }
+  ctx.restore();
+  // أجزاء العشر (خطوط أسمك)
+  ctx.save(); ctx.strokeStyle='rgba(83,52,182,.5)'; ctx.lineWidth=2.6;
+  for(var k2=0;k2<=10;k2++){
+    ctx.beginPath(); ctx.moveTo(gx+k2*cell,gy); ctx.lineTo(gx+k2*cell,gy+gs); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(gx,gy+k2*cell); ctx.lineTo(gx+gs,gy+k2*cell); ctx.stroke();
+  }
+  ctx.restore();
+  // الوحدات الصحيحة
+  for(var u=0;u<I();u++){
+    var ux=gx+gs+14, uy=gy+10+u*44;
+    ctx.save();
+    roundRect(ctx,ux,uy,36,36,8);
+    var g3=ctx.createLinearGradient(ux,uy,ux+36,uy+36);
+    g3.addColorStop(0,'#8b6ce0'); g3.addColorStop(1,'#6c4bd1');
+    ctx.fillStyle=g3; ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font='900 18px system-ui, Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.direction='ltr'; ctx.fillText('1', ux+18, uy+19);
+    ctx.restore();
+  }
+  pill('المربع = وحدة واحدة مقسّمة 100 جزء', gx+gs/2, gy-34, 1, 'rgba(255,255,255,.97)','rgba(108,75,209,.28)', 18);
+  pill('المُلوّن = '+n+' جزء من المئة', gx+gs/2, gy+gs+40, 1, 'rgba(247,242,255,.97)','rgba(108,75,209,.3)', 18);
+}
+
+function drawNumberLine(){
+  var x0=64, x1=600, y=300;
+  var v=value()/3;
+  ctx.save();
+  ctx.strokeStyle='rgba(83,52,182,.55)'; ctx.lineWidth=4; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x1,y); ctx.stroke();
+  ctx.restore();
+  // شرطات
+  for(var k=0;k<=30;k++){
+    var x=x0+(x1-x0)*k/30;
+    var big=(k%10===0);
+    ctx.save(); ctx.strokeStyle=big?'rgba(83,52,182,.8)':'rgba(108,75,209,.3)';
+    ctx.lineWidth=big?3:1.6;
+    ctx.beginPath(); ctx.moveTo(x,y-(big?12:6)); ctx.lineTo(x,y+(big?12:6)); ctx.stroke();
+    ctx.restore();
+    if(big){
+      ctx.save();
+      ctx.fillStyle='#3f3560'; ctx.font='800 20px system-ui, "Segoe UI", Arial';
+      ctx.textAlign='center'; ctx.textBaseline='top'; ctx.direction='ltr';
+      ctx.fillText(String(k/10), x, y+18);
+      ctx.restore();
+    }
+  }
+  // المؤشر
+  var mx=x0+(x1-x0)*(value()/3);
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(mx,y-2); ctx.lineTo(mx-11,y-26); ctx.lineTo(mx+11,y-26); ctx.closePath();
+  ctx.fillStyle='#e2699f'; ctx.fill();
+  ctx.beginPath(); ctx.arc(mx,y,9,0,Math.PI*2); ctx.fillStyle='#e2699f'; ctx.fill();
+  ctx.beginPath(); ctx.arc(mx,y,4,0,Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
+  ctx.restore();
+  pill('العدد '+f2(value()), mx, y-52, 1, 'rgba(255,247,251,.97)','rgba(226,105,159,.5)', 19);
+  // العنوان
+  ctx.save();
+  ctx.fillStyle='#6b6383'; ctx.font='800 16px system-ui, Tahoma, "Noto Sans Arabic", Arial';
+  ctx.textAlign='right'; ctx.textBaseline='middle'; ctx.direction='rtl';
+  ctx.fillText('خط الأعداد من 0 لـ 3', x1, y-58);
+  ctx.restore();
+  drawPlaceValue();
+}
+
+function drawPlaceValue(){
+  var y=430, w=118, gap=12, x0=64;
+  var labels=['أجزاء المئة','أجزاء العشر','الآحاد'];
+  var vals=[HH2(), T(), I()];
+  for(var k=0;k<3;k++){
+    var x=x0+k*(w+gap);
+    ctx.save();
+    roundRect(ctx,x,y,w,72,14);
+    ctx.fillStyle='rgba(255,255,255,.92)'; ctx.fill();
+    ctx.strokeStyle='rgba(139,108,224,.4)'; ctx.lineWidth=2.4; ctx.stroke();
+    ctx.fillStyle='#6b6383'; ctx.font='800 15px system-ui, Tahoma, "Noto Sans Arabic", Arial';
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.direction='rtl';
+    ctx.fillText(labels[k], x+w/2, y+18);
+    ctx.fillStyle='#5334b6'; ctx.font='900 34px system-ui, "Segoe UI", Arial';
+    ctx.direction='ltr'; ctx.fillText(String(vals[k]), x+w/2, y+48);
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.fillStyle='#6b6383'; ctx.font='800 15px system-ui, Tahoma, "Noto Sans Arabic", Arial';
+  ctx.textAlign='right'; ctx.textBaseline='middle'; ctx.direction='rtl';
+  ctx.fillText('خانات العدد العشري', x0+3*(w+gap)-gap, y+92);
+  ctx.restore();
+}
+
+function render(){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawBg(); drawGrid(); drawNumberLine();
+}
+
+var el={};
+['i','t','h','iVal','tVal','hVal','mVal','mFrac','mCells','mNear','mLeft','mNote',
+ 'nowTitle','nowStep','nowDesc','progBar','tagA','tagB','bigBtn','halfBtn','resetBtn',
+ 'whatif','whatifQ','whatifA','revealBtn','nextQBtn'
+].forEach(function(id){ el[id]=document.getElementById(id); });
+var lastTxt={};
+function setText(n,t){ if(!n) return; if(lastTxt[n.id]===t) return; lastTxt[n.id]=t; n.textContent=t; }
+
+function syncUI(){
+  setText(el.iVal, String(I()));
+  setText(el.tVal, String(T()));
+  setText(el.hVal, String(HH2()));
+  setText(el.mVal, f2(value()));
+  setText(el.mFrac, fracNum()+'/100');
+  setText(el.mCells, String(fracNum()));
+  setText(el.mNear, String(nearInt()));
+  setText(el.mLeft, f2(leftTo()));
+  setText(el.mNote, f2(value())+' + '+f2(leftTo())+' = '+(I()+1));
+  setText(el.nowTitle, 'العدد '+f2(value()));
+  setText(el.nowStep, fracNum()+' من 100');
+  setText(el.nowDesc, (I()===1?'واحد صحيح':(I()===0?'من غير وحدات صحيحة':I()+' وحدات صحيحة'))+' و'+T()+' أعشار و'+HH2()+' جزء من المئة = '+fracNum()+' جزء من المئة.');
+  setText(el.tagA, f2(value())+' = '+fracNum()+' / 100');
+  setText(el.tagB, 'أبسط كسر: '+simpleFrac());
+  el.progBar.style.width = Math.round(fracNum()/300*100)+'%';
+}
+
+function noteChange(){ S.changes++; if(S.changes>=2 && !el.whatif.classList.contains('show')) el.whatif.classList.add('show'); }
+function renderWhatIf(){
+  var q=WHATIFS[S.qi];
+  setText(el.whatifQ,q.q);
+  el.whatifA.textContent=q.a;
+  el.whatifA.classList.remove('show');
+  el.revealBtn.textContent='اكشف الإجابة';
+  el.nextQBtn.style.display='none';
+  S.reveal=false;
+}
+
+el.i.addEventListener('input',function(){ S.i=+this.value; noteChange(); syncUI(); render(); });
+el.t.addEventListener('input',function(){ S.t=+this.value; noteChange(); syncUI(); render(); });
+el.h.addEventListener('input',function(){ S.h=+this.value; noteChange(); syncUI(); render(); });
+el.bigBtn.addEventListener('click',function(){
+  var n=T()*10+HH2()+1;
+  if(n>=100){ S.t=0; S.h=0; S.i=Math.min(2,I()+1); }
+  else { S.t=Math.floor(n/10); S.h=n%10; }
+  el.t.value=String(S.t); el.h.value=String(S.h); el.i.value=String(S.i);
+  noteChange(); syncUI(); render();
+});
+el.halfBtn.addEventListener('click',function(){ S.t=0; S.h=0; el.t.value='0'; el.h.value='0'; noteChange(); syncUI(); render(); });
+el.resetBtn.addEventListener('click',function(){
+  S.i=1;S.t=3;S.h=7;S.changes=0;S.qi=0;
+  el.i.value='1'; el.t.value='3'; el.h.value='7';
+  el.whatif.classList.remove('show'); renderWhatIf(); syncUI(); render();
+});
+el.revealBtn.addEventListener('click',function(){
+  S.reveal=!S.reveal;
+  el.whatifA.classList.toggle('show',S.reveal);
+  el.revealBtn.textContent=S.reveal?'اخفي الإجابة':'اكشف الإجابة';
+  el.nextQBtn.style.display=S.reveal?'inline-flex':'none';
+});
+el.nextQBtn.addEventListener('click',function(){ S.qi=(S.qi+1)%WHATIFS.length; renderWhatIf(); });
+
+var last=performance.now();
+function frame(now){
+  var dt=(now-last)/1000; last=now;
+  if(!(dt>0)) dt=0; S.t2+=Math.min(dt,0.05);
+  render(); requestAnimationFrame(frame);
+}
+
+window.DECIMAL={
+  state:S,
+  set:function(o){
+    if(o.i!==undefined){ S.i=o.i; el.i.value=String(o.i); }
+    if(o.t!==undefined){ S.t=o.t; el.t.value=String(o.t); }
+    if(o.h!==undefined){ S.h=o.h; el.h.value=String(o.h); }
+    syncUI(); render(); return this.snapshot();
+  },
+  snapshot:function(){
+    return { i:I(), tenths:T(), hundredths:HH2(), value:Math.round(value()*100)/100,
+      cells:fracNum(), frac:fracNum()+'/100', simple:simpleFrac(),
+      nearest:nearInt(), left:leftTo(),
+      ui:{ title:el.nowTitle.textContent, val:el.mVal.textContent, frac:el.mFrac.textContent,
+           cells:el.mCells.textContent, near:el.mNear.textContent, left:el.mLeft.textContent,
+           tagB:el.tagB.textContent, whatifShown:el.whatif.classList.contains('show') } };
+  }
+};
+
+syncUI(); renderWhatIf(); render();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getCurrentUser, isSupabaseConfigured } from '@/lib/supabase/server';
-import AppShell from '@/components/AppShell';
+import AppShell from '@/components/ds/AppShell';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,5 +29,5 @@ export default async function AppLayout({ children }) {
   const user = await getCurrentUser();
   if (!user) redirect('/login');
 
-  return <AppShell user={user}>{children}</AppShell>;
+  return <AppShell name={user?.fullName || ''} role={user?.role || ''}>{children}</AppShell>;
 }

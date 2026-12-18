@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التربة وأنواعها — محاكاة تفاعلية</title>
+<style>
+:root{
+    --ink:#2b2340; --ink2:#544a70; --muted:#8a81a2;
+    --purple:#6c4bd1; --purple-d:#5334b6; --pink:#e2699f;
+    --line:#e8e1f6; --card:#ffffff; --bg:#f6f2fc;
+    --radius:18px;
+    --shadow:0 10px 28px rgba(74,50,140,.10), 0 2px 6px rgba(74,50,140,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Kufi Arabic", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 88% -12%, #fbe0ee 0%, rgba(251,224,238,0) 62%),
+      radial-gradient(900px 480px at 2% -6%, #e7dffc 0%, rgba(231,223,252,0) 58%),
+      var(--bg);
+    min-height:100vh; -webkit-text-size-adjust:100%; line-height:1.55;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 20px 34px}
+  @media (min-width:1560px){
+    .wrap{max-width:1500px;padding:28px 26px 42px}
+    .grid{grid-template-columns:minmax(0,1fr) 420px;gap:24px}
+    h1{font-size:38px} .sub{font-size:18px}
+    .now-title{font-size:26px} .now-desc{font-size:19px} .now-step{font-size:14px}
+    .btn{font-size:19px}
+    .ctrl-label{font-size:17px} .ctrl-val{font-size:14px}
+    .meter .v{font-size:27px} .side h2{font-size:17px} .hint{font-size:14px}
+    .whatif .q{font-size:19px} .whatif .a{font-size:16px}
+    footer.note{font-size:14px}
+  }
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--purple) 0%, #8a63e0 48%, var(--pink) 100%);
+    box-shadow:0 8px 18px rgba(108,75,209,.28);display:grid;place-items:center}
+  .logo svg{display:block}
+  .titles{flex:1 1 260px;min-width:0}
+  h1{margin:0;font-size:clamp(21px,2.2vw,31px);font-weight:800;letter-spacing:-.2px;line-height:1.25}
+  .sub{margin:2px 0 0;color:var(--ink2);font-size:clamp(13px,1.15vw,16px)}
+  .badge{background:#fff;border:1px solid var(--line);color:var(--purple-d);
+    border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;
+    box-shadow:0 2px 8px rgba(74,50,140,.06);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:start}
+  @media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .scene-card{padding:10px;overflow:hidden}
+  canvas{display:block;width:100%;aspect-ratio:1000 / 560;height:auto;border-radius:12px}
+
+  .now{margin-top:10px;padding:14px 16px;border-radius:14px;
+    background:linear-gradient(180deg,#faf7ff 0%,#fdf4f9 100%);border:1px solid var(--line)}
+  .now-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .now-title{margin:0;font-size:clamp(17px,1.7vw,23px);font-weight:800;color:var(--purple-d)}
+  .now-step{font-size:12.5px;color:var(--muted);font-weight:700}
+  .now-desc{margin:6px 0 0;font-size:clamp(14px,1.25vw,17px);color:var(--ink2)}
+  .prog{height:7px;border-radius:99px;background:#ece5fb;margin-top:11px;overflow:hidden;display:flex;justify-content:flex-start}
+  .prog i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(270deg,var(--pink),var(--purple));transition:width .12s linear;flex:0 0 auto}
+
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  button{font-family:inherit}
+  .btn{border:0;border-radius:14px;padding:14px 24px;font-size:clamp(15px,1.3vw,18px);font-weight:800;
+    cursor:pointer;transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    display:inline-flex;align-items:center;gap:9px}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:focus-visible{outline:3px solid #b9a4f3;outline-offset:2px}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--purple) 0%, #8558dc 50%, var(--pink) 100%);
+    box-shadow:0 10px 22px rgba(108,75,209,.28)}
+  .btn-ghost{background:#fff;color:var(--purple-d);border:1.5px solid #dcd1f6}
+  .btn-ghost:hover{background:#f8f4ff}
+  .btn-soft{background:#fff0f7;color:#a83a70;border:1.5px solid #f6cfe1}
+
+  .side{display:flex;flex-direction:column;gap:14px}
+  .pad{padding:15px 16px}
+  .side h2{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--purple-d);display:flex;align-items:center;gap:8px}
+  .side h2 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .hint{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .frac-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:7px 10px;border-radius:11px}
+  .frac-head.a{background:#f1ecff;color:#4b31a0}
+  .frac-head.b{background:#fdeaf3;color:#a83a70}
+  .frac-head b{font-size:14px;font-weight:800}
+  .frac-head span{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+  .ctrl{margin-top:8px}
+  .ctrl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+  .ctrl-label{font-size:13.5px;font-weight:800;color:var(--ink)}
+  .ctrl-val{font-size:12px;font-weight:800;color:#fff;padding:2px 10px;border-radius:999px;
+    background:linear-gradient(135deg,var(--purple),var(--pink));white-space:nowrap;min-width:28px;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#fff;border:4px solid var(--purple);margin-top:-7px;box-shadow:0 2px 6px rgba(83,52,182,.25)}
+  input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--purple)}
+
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  .meter{background:#fbf9ff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+  .meter .k{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.3}
+  .meter .v{font-size:clamp(18px,1.8vw,23px);font-weight:800;color:var(--purple-d);line-height:1.2;font-variant-numeric:tabular-nums}
+  .meter .v small{font-size:11.5px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+  .meter.wide{grid-column:1 / -1}
+  .meter .msub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
+
+  .whatif{display:none;border:1.5px solid #f3cfe2;background:linear-gradient(180deg,#fff7fb,#fff)}
+  .whatif.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .whatif .q{margin:9px 0 0;font-size:clamp(15px,1.35vw,17px);font-weight:800;color:#a83a70;line-height:1.45}
+  .whatif .a{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#f7f2ff;border:1px solid #e6dcfb;
+    font-size:14px;color:var(--ink2);line-height:1.6;display:none}
+  .whatif .a.show{display:block;animation:pop .3s ease}
+  .whatif .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .whatif .btn{padding:10px 16px;font-size:14px;border-radius:11px}
+  footer.note{margin-top:16px;text-align:center;color:var(--muted);font-size:12.5px}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.001s !important} }
+
+  /* ===== shared vocabulary for every simulation ===== */
+  .chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .chip{flex:1 1 0;min-width:104px;background:#fbf9ff;border:1.5px solid var(--line);border-radius:13px;
+    padding:9px 10px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--ink2);
+    transition:box-shadow .2s,transform .2s,background .2s,border-color .2s,color .2s}
+  .chip b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+    background:#ece5fb;color:var(--purple-d);flex:0 0 auto}
+  .chip.on{background:linear-gradient(135deg,#f3ecff,#fff0f7);border-color:#c9b6f7;color:var(--purple-d);
+    box-shadow:0 6px 16px rgba(108,75,209,.16);transform:translateY(-1px)}
+  .chip.on b{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff}
+  .chip.done{border-color:#b9e5d4;background:#f2fbf7;color:#227a5c}
+  .chip.done b{background:#2f9e7a;color:#fff}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted);font-weight:700}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:middle}
+  .tagline{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .tag{background:#f7f2ff;border:1px solid #e6dcfb;border-radius:9px;padding:4px 9px;font-size:12px;
+    font-weight:800;color:var(--purple-d)}
+  .tag.warn{background:#fff5ec;border-color:#f8ddc2;color:#a05a1c}
+  .tag.bad{background:#fff0f0;border-color:#f8cfcf;color:#a83a3a}
+  .tag.ok{background:#f0fbf6;border-color:#c8ebdb;color:#227a5c}
+  .seg{display:flex;gap:6px;background:#f4effc;border-radius:12px;padding:4px;margin-top:10px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-family:inherit;
+    font-size:13px;font-weight:800;color:var(--ink2);cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+  .seg button.on{background:#fff;color:var(--purple-d);box-shadow:0 2px 8px rgba(74,50,140,.14)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 22h24"/><path d="M8 22c0-5 3-9 8-9s8 4 8 9"/><path d="M16 13V6"/><path d="M16 9c-3 0-4-2-4-3 3 0 4 1 4 3z"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>التربة وأنواعها</h1>
+      <p class="sub">علوم — الصف الرابع والخامس الابتدائي</p>
+    </div>
+    <span class="badge">تعمل بدون إنترنت</span>
+  </header>
+
+  <div class="grid">
+<section>
+      <div class="card scene-card">
+        <canvas id="scene" width="2000" height="1120" role="img"
+          aria-label="عمود تربة والمية بتنزل منه، مع مقارنة بين أنواع التربة"></canvas>
+
+        <div class="now">
+          <div class="now-head">
+            <h2 class="now-title" id="nowTitle">تربة طميية</h2>
+            <span class="now-step" id="nowStep">بتحتفظ بـ٥٠٪ من المية</span>
+          </div>
+          <p class="now-desc" id="nowDesc">التربة الطميية بتشرب المية وتصرّف الزيادة، وعشان كده أحسن تربة للزرع.</p>
+          <div class="prog"><i class="prog-i" id="progBar"></i></div>
+        </div>
+        <div class="tagline">
+          <span class="tag" id="tagKeep">محتفظ بها: 25 مل</span>
+          <span class="tag ok" id="tagPlant">النبات: ممتاز</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="bestBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 16V5"/><path d="M5 10l5-5 5 5"/></svg>
+          خلّيها تربة طميية
+        </button>
+        <button class="btn btn-ghost" id="pourBtn" type="button">اسكب مية أكتر</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16.5 10a6.5 6.5 0 1 1-2.2-4.9"/><path d="M16.8 3.6v3.6h-3.6"/></svg>
+          ارجع للأصل
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card pad">
+        <h2><span class="dot"></span> المتغيّرات</h2>
+        <p class="hint">نوع التربة بيحدّد سرعة نفاذ المية واللي بتفضل جواها.</p>
+        <div class="seg" id="soilSeg">
+          <button type="button" data-s="sand">رملية</button>
+          <button type="button" data-s="clay">طينية</button>
+          <button type="button" class="on" data-s="loam">طميية</button>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">كمية المية (مل)</span><span class="ctrl-val" id="wVal">50</span></div>
+          <input type="range" id="water" min="10" max="80" step="10" value="50" aria-label="كمية المية">
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2><span class="dot"></span> القياس</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="k">مية محتفظ بها</div>
+            <div class="v"><span id="mKeep">25</span><small>مل</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">مية نزلت</div>
+            <div class="v"><span id="mOut">25</span><small>مل</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">زمن النفاذ</div>
+            <div class="v"><span id="mTime">60</span><small>ث</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">حالة النبات</div>
+            <div class="v" id="mPlant">ممتاز</div>
+          </div>
+          <div class="meter wide">
+            <div class="k">الخلاصة</div>
+            <div class="v" id="mVerdict">أحسن تربة للزرع</div>
+            <div class="msub" id="mNote">بتمسك المية وبتمدّ الجذور بالهوا</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad whatif" id="whatif">
+        <h2><span class="dot"></span> سؤال «ماذا لو؟»</h2>
+        <p class="q" id="whatifQ"></p>
+        <div class="row">
+          <button class="btn btn-ghost" id="revealBtn" type="button">اكشف الإجابة</button>
+          <button class="btn btn-soft" id="nextQBtn" type="button" style="display:none">سؤال آخر ›</button>
+        </div>
+        <p class="a" id="whatifA"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="note">محاكاة تعليمية مبسّطة — التربة الرملية بتصرّف المية بسرعة، الطينية بتمسكها زيادة، والطميية خليط بينهم وهي الأحسن للزرع.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var W=1000,H=560;
+var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+
+var SOILS={
+  sand:{ n:'تربة رملية', keep:0.20, k:0.45, plant:55, verdict:'بتصرّف المية بسرعة',
+         note:'حبيباتها كبيرة، فالمية بتعدّي بسرعة والنبات بيعطش', c:'#e0c088', c2:'#f0d9ae' },
+  clay:{ n:'تربة طينية', keep:0.80, k:3.2, plant:42, verdict:'بتمسك المية زيادة',
+         note:'حبيباتها صغيرة ومتلزّقة، فالمية بتقف وجذور النبات بتغرق', c:'#b07a55', c2:'#cf9b76' },
+  loam:{ n:'تربة طميية', keep:0.50, k:1.2, plant:95, verdict:'أحسن تربة للزرع',
+         note:'بتمسك المية وبتمدّ الجذور بالهوا — خليط رمل وطين وبقايا نبات', c:'#8a6a4a', c2:'#a8875f' }
+};
+
+var S={ soil:'loam', water:50, t:0, changes:0, qi:0, reveal:false };
+
+var WHATIFS=[
+ { q:'ليه التربة الطينية مش أحسن حاجة للزرع؟',
+   a:'لأنها بتمسك المية أكتر من اللازم، والهوا ما بيوصلش للجذور، فالنبات بيتخنق وجذوره بتعطب.' },
+ { q:'التربة الرملية بتنفع للزرع؟',
+   a:'تنفع بس بصعوبة. المية بتعدّي بسرعة فالنبات بيعطش، ومحتاجة ريّ كتير ومتكرر.' },
+ { q:'إيه اللي بيخلي التربة الطميية أحسن تربة؟',
+   a:'إنها خليط: حبيبات كبيرة بتصرّف الزيادة، وحبيبات صغيرة بتمسك اللي محتاجه، وفيها بقايا نبات بتغذّي الزرع.' },
+ { q:'لو سكبنا مية كتير على التربة الطينية؟',
+   a:'المية الزيادة هتفضل واقفة فوقها، والجذور هتغرق. كل تربة ليها كمية مية مناسبة.' }
+];
+
+function info(){ return SOILS[S.soil]; }
+function keep(){ return Math.round(S.water*info().keep); }
+function out(){ return S.water-keep(); }
+function timeS(){ return Math.round(S.water*info().k); }
+function plantScore(){
+  var base=info().plant;
+  // مية زيادة في الطين بتبوّظ أكتر
+  if(S.soil==='clay' && S.water>50) base-=Math.round((S.water-50)*0.5);
+  if(S.soil==='sand' && S.water<30) base-=10;
+  return Math.max(5,Math.min(100,base));
+}
+
+function roundRect(c,x,y,w,h,r){
+  var rr=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);
+  c.beginPath(); c.moveTo(x+rr,y); c.lineTo(x+w-rr,y); c.quadraticCurveTo(x+w,y,x+w,y+rr);
+  c.lineTo(x+w,y+h-rr); c.quadraticCurveTo(x+w,y+h,x+w-rr,y+h); c.lineTo(x+rr,y+h);
+  c.quadraticCurveTo(x,y+h,x,y+h-rr); c.lineTo(x,y+rr); c.quadraticCurveTo(x,y,x+rr,y); c.closePath();
+}
+function pill(text,x,y,alpha,fill,stroke,size){
+  if(alpha<=0.02) return;
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.font='800 '+(size||20)+'px system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif';
+  var w=ctx.measureText(text).width, pw=w+26, ph=32;
+  var px=Math.max(8,Math.min(W-pw-8,x-pw/2)), py=Math.max(8,Math.min(H-ph-8,y-ph/2));
+  ctx.fillStyle=fill||'rgba(255,255,255,.95)'; roundRect(ctx,px,py,pw,ph,11); ctx.fill();
+  ctx.strokeStyle=stroke||'rgba(108,75,209,.28)'; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle='#5334b6'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.direction='rtl';
+  ctx.fillText(text,px+pw/2,py+ph/2+1); ctx.restore();
+}
+function drawBg(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#fbf9ff'); g.addColorStop(1,'#f6f1fd');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+}
+
+var COL={x:352,y:170,w:200,h:250};
+var BEAK={x:362,y:452,w:180,h:74};
+
+function texture(){
+  // حبيبات حسب نوع التربة
+  ctx.save(); roundRect(ctx,COL.x,COL.y,COL.w,COL.h,14); ctx.clip();
+  var inf=info();
+  var g=ctx.createLinearGradient(COL.x,COL.y,COL.x,COL.y+COL.h);
+  g.addColorStop(0,inf.c2); g.addColorStop(1,inf.c);
+  ctx.fillStyle=g; ctx.fillRect(COL.x,COL.y,COL.w,COL.h);
+  ctx.fillStyle='rgba(255,255,255,.32)';
+  var i, n= S.soil==='sand'?150:(S.soil==='clay'?40:90);
+  for(i=0;i<n;i++){
+    var rx=COL.x+((i*97)%COL.w), ry=COL.y+((i*173)%COL.h);
+    var rr= S.soil==='sand'?2.6:(S.soil==='clay'?5.2:3.6);
+    ctx.beginPath(); ctx.arc(rx,ry,rr,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+  ctx.save(); roundRect(ctx,COL.x,COL.y,COL.w,COL.h,14);
+  ctx.strokeStyle='rgba(108,75,209,.3)'; ctx.lineWidth=3; ctx.stroke(); ctx.restore();
+}
+function drawWaterInSoil(){
+  var frac=Math.min(1,keep()/Math.max(1,S.water));
+  var h=COL.h*Math.max(0.12,frac);
+  ctx.save(); roundRect(ctx,COL.x,COL.y,COL.w,COL.h,14); ctx.clip();
+  var g=ctx.createLinearGradient(0,COL.y+COL.h-h,0,COL.y+COL.h);
+  g.addColorStop(0,'rgba(90,168,216,.45)'); g.addColorStop(1,'rgba(60,130,190,.6)');
+  ctx.fillStyle=g; ctx.fillRect(COL.x,COL.y+COL.h-h,COL.w,h);
+  // سطح المية
+  ctx.strokeStyle='rgba(255,255,255,.8)'; ctx.lineWidth=3;
+  ctx.beginPath();
+  for(var x=COL.x;x<=COL.x+COL.w;x+=6){
+    var y=COL.y+COL.h-h+Math.sin((x+S.t*70)/30)*2.5;
+    if(x===COL.x) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+function drawFunnel(){
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(400,86); ctx.lineTo(504,86); ctx.lineTo(478,150); ctx.lineTo(426,150); ctx.closePath();
+  ctx.fillStyle='rgba(255,255,255,.85)'; ctx.fill();
+  ctx.strokeStyle='rgba(108,75,209,.35)'; ctx.lineWidth=3; ctx.stroke();
+  // مية الفانوس
+  var frac=Math.min(1,S.water/80);
+  var h=44*frac;
+  ctx.save(); ctx.beginPath();
+  ctx.moveTo(400,86); ctx.lineTo(504,86); ctx.lineTo(478,150); ctx.lineTo(426,150); ctx.closePath();
+  ctx.clip(); ctx.fillStyle='rgba(90,168,216,.55)'; ctx.fillRect(400,86,104,h); ctx.restore();
+  ctx.restore();
+  pill(S.water+' مل مية', 452, 62, 1, 'rgba(247,242,255,.97)', 'rgba(108,75,209,.28)', 19);
+}
+function drawDrops(){
+  if(out()<=0) return;
+  var n=Math.min(6,1+Math.round(out()/8));
+  for(var i=0;i<n;i++){
+    var ph=(S.t*1.1+i*0.37)%1;
+    var y=COL.y+COL.h+ph*66;
+    ctx.save(); ctx.fillStyle='rgba(90,168,216,.85)';
+    ctx.beginPath(); ctx.ellipse(452, y, 4.5, 7, 0, 0, Math.PI*2); ctx.fill(); ctx.restore();
+  }
+}
+function drawBeaker(){
+  var frac=Math.min(1,out()/Math.max(1,S.water));
+  ctx.save();
+  roundRect(ctx,BEAK.x,BEAK.y,BEAK.w,BEAK.h,10);
+  ctx.fillStyle='rgba(255,255,255,.8)'; ctx.fill();
+  ctx.strokeStyle='rgba(108,75,209,.3)'; ctx.lineWidth=3; ctx.stroke();
+  if(frac>0.01){
+    ctx.save(); roundRect(ctx,BEAK.x,BEAK.y,BEAK.w,BEAK.h,10); ctx.clip();
+    var hh=BEAK.h*frac;
+    ctx.fillStyle='rgba(90,168,216,.6)';
+    ctx.fillRect(BEAK.x,BEAK.y+BEAK.h-hh,BEAK.w,hh);
+    ctx.restore();
+  }
+  ctx.restore();
+  pill('نزل '+out()+' مل', BEAK.x+BEAK.w/2, BEAK.y+BEAK.h+30, 1, 'rgba(240,248,255,.97)','rgba(90,168,216,.45)', 19);
+}
+function drawPlant(){
+  var ps=plantScore(), x=COL.x+COL.w+56, y=COL.y+18;
+  var h=40+ps*0.9;
+  ctx.save();
+  ctx.translate(x,COL.y+6);
+  var droop=(1-ps/100)*0.9;
+  ctx.rotate(droop*0.5);
+  ctx.strokeStyle=ps>70?'#2f9e7a':(ps>50?'#7aa34a':'#a8875f');
+  ctx.lineWidth=6; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(2,-h*0.6,0,-h); ctx.stroke();
+  ctx.fillStyle=ps>70?'#3fae84':(ps>50?'#8fb35a':'#b89a72');
+  var leaves=ps>60?3:2;
+  for(var i=0;i<leaves;i++){
+    var ly=-h*(0.35+i*0.22), dir=(i%2===0)?1:-1;
+    ctx.beginPath();
+    ctx.ellipse(dir*13, ly, 15, 8, dir*0.5, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+  pill(ps>70?'نبات قوي':(ps>50?'نبات ضعيف':'نبات بيعاني'), x, COL.y+6-h-26, 1,
+    ps>70?'rgba(240,251,246,.97)':(ps>50?'rgba(255,249,236,.97)':'rgba(255,240,240,.97)'),
+    ps>70?'rgba(47,158,122,.45)':(ps>50?'rgba(224,138,60,.45)':'rgba(200,80,80,.4)'), 18);
+}
+function drawCompare(){
+  var x=716, y=180, maxh=190;
+  ctx.save();
+  ctx.fillStyle='#6b6383'; ctx.font='800 17px system-ui, Tahoma, "Noto Sans Arabic", Arial';
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.direction='rtl';
+  ctx.fillText('مين بيمسك المية أكتر؟', x+108, y-40);
+  ctx.restore();
+  var order=['sand','loam','clay'];
+  for(var i=0;i<order.length;i++){
+    var key=order[i], inf=SOILS[key], on=(key===S.soil);
+    var bx=x+i*74, bh=Math.max(10,inf.keep*maxh);
+    roundRect(ctx,bx,y+maxh-bh,52,bh,9);
+    ctx.fillStyle= on? inf.c : 'rgba(108,75,209,.16)';
+    ctx.fill();
+    if(on){ ctx.strokeStyle='rgba(83,52,182,.5)'; ctx.lineWidth=2.5; ctx.stroke(); }
+    ctx.save();
+    ctx.fillStyle= on?'#5334b6':'#8a7fa8'; ctx.font='800 15px system-ui, Tahoma, Arial';
+    ctx.textAlign='center'; ctx.textBaseline='bottom'; ctx.direction='ltr';
+    ctx.fillText(Math.round(inf.keep*100)+'%', bx+26, y+maxh-bh-8);
+    ctx.restore();
+    ctx.save();
+    ctx.fillStyle= on?'#5334b6':'#8a7fa8'; ctx.font='800 15px system-ui, Tahoma, "Noto Sans Arabic", Arial';
+    ctx.textAlign='center'; ctx.textBaseline='top'; ctx.direction='rtl';
+    ctx.fillText(inf.n.replace('تربة ',''), bx+26, y+maxh+10);
+    ctx.restore();
+  }
+  ctx.save(); ctx.strokeStyle='rgba(108,75,209,.25)'; ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.moveTo(x-16,y+maxh); ctx.lineTo(x+3*74+6,y+maxh); ctx.stroke(); ctx.restore();
+}
+
+function render(){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawBg(); drawCompare(); texture(); drawWaterInSoil();
+  ctx.save(); roundRect(ctx,COL.x,COL.y,COL.w,COL.h,14);
+  ctx.strokeStyle='rgba(108,75,209,.3)'; ctx.lineWidth=3; ctx.stroke(); ctx.restore();
+  drawFunnel(); drawDrops(); drawBeaker(); drawPlant();
+  pill(info().n, COL.x+COL.w/2, COL.y-22, 1);
+}
+
+var el={};
+['water','wVal','soilSeg','mKeep','mOut','mTime','mPlant','mVerdict','mNote',
+ 'nowTitle','nowStep','nowDesc','progBar','tagKeep','tagPlant',
+ 'bestBtn','pourBtn','resetBtn','whatif','whatifQ','whatifA','revealBtn','nextQBtn'].forEach(function(id){ el[id]=document.getElementById(id); });
+var lastTxt={};
+function setText(n,t){ if(!n) return; if(lastTxt[n.id]===t) return; lastTxt[n.id]=t; n.textContent=t; }
+
+function plantWord(ps){ return ps>70?'ممتاز':(ps>50?'مقبول':'ضعيف'); }
+function syncUI(){
+  var inf=info(), ps=plantScore();
+  setText(el.wVal, String(S.water));
+  setText(el.mKeep, String(keep()));
+  setText(el.mOut, String(out()));
+  setText(el.mTime, String(timeS()));
+  setText(el.mPlant, plantWord(ps));
+  setText(el.mVerdict, inf.verdict);
+  setText(el.mNote, inf.note);
+  setText(el.nowTitle, inf.n);
+  setText(el.nowStep, 'بتحتفظ بـ'+Math.round(inf.keep*100)+'٪ من المية');
+  setText(el.nowDesc, inf.n+' '+(S.soil==='loam'?'بتشرب المية وتصرّف الزيادة، وعشان كده أحسن تربة للزرع.':inf.note+'.'));
+  setText(el.tagKeep, 'محتفظ بها: '+keep()+' مل');
+  setText(el.tagPlant, 'النبات: '+plantWord(ps));
+  el.tagPlant.className='tag '+(ps>70?'ok':(ps>50?'warn':'bad'));
+  el.progBar.style.width = Math.round(inf.keep*100)+'%';
+  Array.prototype.forEach.call(el.soilSeg.querySelectorAll('button'), function(b){
+    b.classList.toggle('on', b.getAttribute('data-s')===S.soil);
+  });
+}
+
+function noteChange(){ S.changes++; if(S.changes>=2 && !el.whatif.classList.contains('show')) el.whatif.classList.add('show'); }
+function renderWhatIf(){
+  var q=WHATIFS[S.qi];
+  setText(el.whatifQ,q.q);
+  el.whatifA.textContent=q.a;
+  el.whatifA.classList.remove('show');
+  el.revealBtn.textContent='اكشف الإجابة';
+  el.nextQBtn.style.display='none';
+  S.reveal=false;
+}
+
+el.water.addEventListener('input',function(){ S.water=+this.value; noteChange(); syncUI(); render(); });
+Array.prototype.forEach.call(el.soilSeg.querySelectorAll('button'), function(b){
+  b.addEventListener('click',function(){ S.soil=b.getAttribute('data-s'); noteChange(); syncUI(); render(); });
+});
+el.bestBtn.addEventListener('click',function(){ S.soil='loam'; noteChange(); syncUI(); render(); });
+el.pourBtn.addEventListener('click',function(){ S.water=S.water>=80?10:S.water+10; el.water.value=String(S.water); noteChange(); syncUI(); render(); });
+el.resetBtn.addEventListener('click',function(){
+  S.soil='loam';S.water=50;S.changes=0;S.qi=0; el.water.value='50';
+  el.whatif.classList.remove('show'); renderWhatIf(); syncUI(); render();
+});
+el.revealBtn.addEventListener('click',function(){
+  S.reveal=!S.reveal;
+  el.whatifA.classList.toggle('show',S.reveal);
+  el.revealBtn.textContent=S.reveal?'اخفي الإجابة':'اكشف الإجابة';
+  el.nextQBtn.style.display=S.reveal?'inline-flex':'none';
+});
+el.nextQBtn.addEventListener('click',function(){ S.qi=(S.qi+1)%WHATIFS.length; renderWhatIf(); });
+
+var last=performance.now();
+function frame(now){
+  var dt=(now-last)/1000; last=now;
+  if(!(dt>0)) dt=0; S.t+=Math.min(dt,0.05);
+  render(); requestAnimationFrame(frame);
+}
+
+window.SOIL={
+  state:S,
+  set:function(o){
+    if(o.soil!==undefined) S.soil=o.soil;
+    if(o.water!==undefined){ S.water=o.water; el.water.value=String(o.water); }
+    syncUI(); render(); return this.snapshot();
+  },
+  snapshot:function(){
+    return { soil:S.soil, water:S.water, keep:keep(), out:out(), time:timeS(), plant:plantScore(),
+      ui:{ title:el.nowTitle.textContent, keep:el.mKeep.textContent, out:el.mOut.textContent,
+           time:el.mTime.textContent, plant:el.mPlant.textContent, verdict:el.mVerdict.textContent,
+           note:el.mNote.textContent, tagKeep:el.tagKeep.textContent, tagPlant:el.tagPlant.textContent,
+           segOn:(el.soilSeg.querySelector('button.on')||{getAttribute:function(){return null}}).getAttribute('data-s'),
+           whatifShown:el.whatif.classList.contains('show') } };
+  }
+};
+
+syncUI(); renderWhatIf(); render();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

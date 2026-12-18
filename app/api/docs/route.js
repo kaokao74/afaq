@@ -63,6 +63,13 @@ async function handle(request, box) {
 
   const output = normalizeDoc(result.data, type, { lesson, subject, grade });
   // عنوان المستخدم زي ما كتبه بالظبط؛ عنوان الموديل بيتحفظ كعنوان فرعي بس
+  if (!output || typeof output !== 'object') {
+    return NextResponse.json({
+      error: 'المخرج رجع فاضي، فالمستند ماحصلش. جرّب تاني، ولو اتكرر ابعت الرسالة اللي في نافذة الأوامر.',
+      reason: 'empty_output',
+    }, { status: 503 });
+  }
+
   const modelTitle = String(output.title || '').trim();
   if (lesson && modelTitle && modelTitle !== lesson) output.subtitle = modelTitle;
   if (lesson) output.title = lesson;

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تلوّث البيئة — محاكاة تفاعلية</title>
+<style>
+:root{
+    --ink:#2b2340; --ink2:#544a70; --muted:#8a81a2;
+    --purple:#6c4bd1; --purple-d:#5334b6; --pink:#e2699f;
+    --line:#e8e1f6; --card:#ffffff; --bg:#f6f2fc;
+    --radius:18px;
+    --shadow:0 10px 28px rgba(74,50,140,.10), 0 2px 6px rgba(74,50,140,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Kufi Arabic", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 88% -12%, #fbe0ee 0%, rgba(251,224,238,0) 62%),
+      radial-gradient(900px 480px at 2% -6%, #e7dffc 0%, rgba(231,223,252,0) 58%),
+      var(--bg);
+    min-height:100vh; -webkit-text-size-adjust:100%; line-height:1.55;
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 20px 34px}
+  @media (min-width:1560px){
+    .wrap{max-width:1500px;padding:28px 26px 42px}
+    .grid{grid-template-columns:minmax(0,1fr) 420px;gap:24px}
+    h1{font-size:38px} .sub{font-size:18px}
+    .now-title{font-size:26px} .now-desc{font-size:19px} .now-step{font-size:14px}
+    .btn{font-size:19px}
+    .ctrl-label{font-size:17px} .ctrl-val{font-size:14px}
+    .meter .v{font-size:27px} .side h2{font-size:17px} .hint{font-size:14px}
+    .whatif .q{font-size:19px} .whatif .a{font-size:16px}
+    footer.note{font-size:14px}
+  }
+  header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .logo{width:52px;height:52px;border-radius:16px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--purple) 0%, #8a63e0 48%, var(--pink) 100%);
+    box-shadow:0 8px 18px rgba(108,75,209,.28);display:grid;place-items:center}
+  .logo svg{display:block}
+  .titles{flex:1 1 260px;min-width:0}
+  h1{margin:0;font-size:clamp(21px,2.2vw,31px);font-weight:800;letter-spacing:-.2px;line-height:1.25}
+  .sub{margin:2px 0 0;color:var(--ink2);font-size:clamp(13px,1.15vw,16px)}
+  .badge{background:#fff;border:1px solid var(--line);color:var(--purple-d);
+    border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;
+    box-shadow:0 2px 8px rgba(74,50,140,.06);white-space:nowrap}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:start}
+  @media (max-width:980px){ .grid{grid-template-columns:minmax(0,1fr)} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .scene-card{padding:10px;overflow:hidden}
+  canvas{display:block;width:100%;aspect-ratio:1000 / 560;height:auto;border-radius:12px}
+
+  .now{margin-top:10px;padding:14px 16px;border-radius:14px;
+    background:linear-gradient(180deg,#faf7ff 0%,#fdf4f9 100%);border:1px solid var(--line)}
+  .now-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .now-title{margin:0;font-size:clamp(17px,1.7vw,23px);font-weight:800;color:var(--purple-d)}
+  .now-step{font-size:12.5px;color:var(--muted);font-weight:700}
+  .now-desc{margin:6px 0 0;font-size:clamp(14px,1.25vw,17px);color:var(--ink2)}
+  .prog{height:7px;border-radius:99px;background:#ece5fb;margin-top:11px;overflow:hidden;display:flex;justify-content:flex-start}
+  .prog i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(270deg,var(--pink),var(--purple));transition:width .12s linear;flex:0 0 auto}
+
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  button{font-family:inherit}
+  .btn{border:0;border-radius:14px;padding:14px 24px;font-size:clamp(15px,1.3vw,18px);font-weight:800;
+    cursor:pointer;transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    display:inline-flex;align-items:center;gap:9px}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:focus-visible{outline:3px solid #b9a4f3;outline-offset:2px}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--purple) 0%, #8558dc 50%, var(--pink) 100%);
+    box-shadow:0 10px 22px rgba(108,75,209,.28)}
+  .btn-ghost{background:#fff;color:var(--purple-d);border:1.5px solid #dcd1f6}
+  .btn-ghost:hover{background:#f8f4ff}
+  .btn-soft{background:#fff0f7;color:#a83a70;border:1.5px solid #f6cfe1}
+
+  .side{display:flex;flex-direction:column;gap:14px}
+  .pad{padding:15px 16px}
+  .side h2{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--purple-d);display:flex;align-items:center;gap:8px}
+  .side h2 .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--pink))}
+  .hint{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .frac-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:7px 10px;border-radius:11px}
+  .frac-head.a{background:#f1ecff;color:#4b31a0}
+  .frac-head.b{background:#fdeaf3;color:#a83a70}
+  .frac-head b{font-size:14px;font-weight:800}
+  .frac-head span{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+  .ctrl{margin-top:8px}
+  .ctrl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+  .ctrl-label{font-size:13.5px;font-weight:800;color:var(--ink)}
+  .ctrl-val{font-size:12px;font-weight:800;color:#fff;padding:2px 10px;border-radius:999px;
+    background:linear-gradient(135deg,var(--purple),var(--pink));white-space:nowrap;min-width:28px;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+    background:#fff;border:4px solid var(--purple);margin-top:-7px;box-shadow:0 2px 6px rgba(83,52,182,.25)}
+  input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:#e6def6}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--purple)}
+
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+  .meter{background:#fbf9ff;border:1px solid var(--line);border-radius:13px;padding:10px 11px}
+  .meter .k{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.3}
+  .meter .v{font-size:clamp(18px,1.8vw,23px);font-weight:800;color:var(--purple-d);line-height:1.2;font-variant-numeric:tabular-nums}
+  .meter .v small{font-size:11.5px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+  .meter.wide{grid-column:1 / -1}
+  .meter .msub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:2px}
+
+  .whatif{display:none;border:1.5px solid #f3cfe2;background:linear-gradient(180deg,#fff7fb,#fff)}
+  .whatif.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .whatif .q{margin:9px 0 0;font-size:clamp(15px,1.35vw,17px);font-weight:800;color:#a83a70;line-height:1.45}
+  .whatif .a{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#f7f2ff;border:1px solid #e6dcfb;
+    font-size:14px;color:var(--ink2);line-height:1.6;display:none}
+  .whatif .a.show{display:block;animation:pop .3s ease}
+  .whatif .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .whatif .btn{padding:10px 16px;font-size:14px;border-radius:11px}
+  footer.note{margin-top:16px;text-align:center;color:var(--muted);font-size:12.5px}
+  @media (prefers-reduced-motion:reduce){ *{animation-duration:.001s !important} }
+
+  /* ===== shared vocabulary for every simulation ===== */
+  .chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .chip{flex:1 1 0;min-width:104px;background:#fbf9ff;border:1.5px solid var(--line);border-radius:13px;
+    padding:9px 10px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--ink2);
+    transition:box-shadow .2s,transform .2s,background .2s,border-color .2s,color .2s}
+  .chip b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+    background:#ece5fb;color:var(--purple-d);flex:0 0 auto}
+  .chip.on{background:linear-gradient(135deg,#f3ecff,#fff0f7);border-color:#c9b6f7;color:var(--purple-d);
+    box-shadow:0 6px 16px rgba(108,75,209,.16);transform:translateY(-1px)}
+  .chip.on b{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff}
+  .chip.done{border-color:#b9e5d4;background:#f2fbf7;color:#227a5c}
+  .chip.done b{background:#2f9e7a;color:#fff}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted);font-weight:700}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:middle}
+  .tagline{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .tag{background:#f7f2ff;border:1px solid #e6dcfb;border-radius:9px;padding:4px 9px;font-size:12px;
+    font-weight:800;color:var(--purple-d)}
+  .tag.warn{background:#fff5ec;border-color:#f8ddc2;color:#a05a1c}
+  .tag.bad{background:#fff0f0;border-color:#f8cfcf;color:#a83a3a}
+  .tag.ok{background:#f0fbf6;border-color:#c8ebdb;color:#227a5c}
+  .seg{display:flex;gap:6px;background:#f4effc;border-radius:12px;padding:4px;margin-top:10px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:8px 6px;font-family:inherit;
+    font-size:13px;font-weight:800;color:var(--ink2);cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+  .seg button.on{background:#fff;color:var(--purple-d);box-shadow:0 2px 8px rgba(74,50,140,.14)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 26V14l5-3v15"/><path d="M6 14h5"/><path d="M19 26V10l6-3v19"/><path d="M19 10h6"/><path d="M4 26h24"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>تلوّث البيئة</h1>
+      <p class="sub">علوم — الصف الخامس والسادس الابتدائي</p>
+    </div>
+    <span class="badge">تعمل بدون إنترنت</span>
+  </header>
+
+  <div class="grid">
+<section>
+      <div class="card scene-card">
+        <canvas id="scene" width="2000" height="1120" role="img"
+          aria-label="مدينة فيها مصانع وعربيات وشجر، ولون السما بيتغيّر مع التلوث"></canvas>
+
+        <div class="now">
+          <div class="now-head">
+            <h2 class="now-title" id="nowTitle">هوا المدينة نضيف</h2>
+            <span class="now-step" id="nowStep">التلوث ١٨٪</span>
+          </div>
+          <p class="now-desc" id="nowDesc">مصانع قليلة وعربيات قليلة وشجر كفاية — الهوا نضيف.</p>
+          <div class="prog"><i class="prog-i" id="progBar"></i></div>
+        </div>
+        <div class="tagline">
+          <span class="tag ok" id="tagAir">نقاء الهوا ٨٢٪</span>
+          <span class="tag" id="tagTrees">محتاجين ٣ شجر كمان</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="cleanBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 16v-6"/><path d="M10 10c0-3 2-5 5-5 0 3-2 5-5 5z"/><path d="M10 12c0-2-2-4-5-4 0 3 2 4 5 4z"/></svg>
+          نضّف المدينة
+        </button>
+        <button class="btn btn-ghost" id="facBtn" type="button">زيد مصنع</button>
+        <button class="btn btn-ghost" id="carBtn" type="button">زيد عربيات</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">
+          <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M16.5 10a6.5 6.5 0 1 1-2.2-4.9"/><path d="M16.8 3.6v3.6h-3.6"/></svg>
+          ارجع للأصل
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card pad">
+        <h2><span class="dot"></span> المتغيّرات</h2>
+        <p class="hint">المصانع والعربيات بيلوّثوا، والشجر بينضّف.</p>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">عدد المصانع</span><span class="ctrl-val" id="fVal">2</span></div>
+          <input type="range" id="f" min="0" max="4" step="1" value="2" aria-label="عدد المصانع">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">عدد العربيات</span><span class="ctrl-val" id="cVal">4</span></div>
+          <input type="range" id="c" min="0" max="10" step="1" value="4" aria-label="عدد العربيات">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span class="ctrl-label">عدد الشجر</span><span class="ctrl-val" id="tVal">2</span></div>
+          <input type="range" id="t" min="0" max="6" step="1" value="2" aria-label="عدد الشجر">
+        </div>
+      </div>
+
+      <div class="card pad">
+        <h2><span class="dot"></span> القياس</h2>
+        <div class="meters">
+          <div class="meter">
+            <div class="k">نسبة التلوّث</div>
+            <div class="v"><span id="mPoll">18</span><small>٪</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">نقاء الهوا</div>
+            <div class="v"><span id="mAir">82</span><small>٪</small></div>
+          </div>
+          <div class="meter">
+            <div class="k">شجر مطلوب</div>
+            <div class="v" id="mNeed">0</div>
+          </div>
+          <div class="meter">
+            <div class="k">حالة المدينة</div>
+            <div class="v" id="mState">نضيفة</div>
+          </div>
+          <div class="meter wide">
+            <div class="k">الخلاصة</div>
+            <div class="v" id="mVerdict">هوا نضيف</div>
+            <div class="msub" id="mNote">الشجر كفاية لتنضيف هوا المدينة</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card pad whatif" id="whatif">
+        <h2><span class="dot"></span> سؤال «ماذا لو؟»</h2>
+        <p class="q" id="whatifQ"></p>
+        <div class="row">
+          <button class="btn btn-ghost" id="revealBtn" type="button">اكشف الإجابة</button>
+          <button class="btn btn-soft" id="nextQBtn" type="button" style="display:none">سؤال آخر ›</button>
+        </div>
+        <p class="a" id="whatifA"></p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="note">محاكاة تعليمية مبسّطة — المصانع والعربيات بيلوّثوا الهوا، والشجر بيساعد في تنضيفه. النسب تقديرية للتوضيح.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var W=1000,H=560;
+var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+var GROUND=372, ROAD_Y=404, ROAD_H=58;
+
+var S={ f:2, c:4, t:2, tsec:0, changes:0, qi:0, reveal:false };
+
+var WHATIFS=[
+ { q:'ليه الشجر بيساعد في تنضيف الهوا؟',
+   a:'الشجر بياخد ثاني أكسيد الكربون من الهوا وبيطلّع أكسجين، وكمان بيمسك التراب والدخان على ورقـه.' },
+ { q:'لو زوّدنا المصانع من غير فلاتر؟',
+   a:'الدخان بيزيد والسما بتغمق، والناس بتتعب في التنفس. الفلتر على المدخنة بيقلّل الدخان بشكل كبير.' },
+ { q:'إيه أخطر حاجة على هوا المدينة؟',
+   a:'دخان المصانع وعوادم العربيات. الاتنين بيطلّعوا غازات ضارة، والعربيات كمان بتزيد لو كل واحد ركب عربيته لوحده.' },
+ { q:'إيه اللي نقدر نعمله عشان ننضّف الهوا؟',
+   a:'فلتر للمصانع، ومواصلات عامة أو مشي بدل العربية، وتشجير الشوارع. التلاتة مع بعض بيقلّلوا التلوث بسرعة.' }
+];
+
+function rawPoll(){ return S.f*14 + S.c*3; }
+function treePower(){ return S.t*6; }
+function pollution(){ return Math.max(0,Math.min(100,Math.round(rawPoll()-treePower()))); }
+function air(){ return 100-pollution(); }
+function needTrees(){ return Math.max(0,Math.ceil(rawPoll()/6)-S.t); }
+function stateWord(p){
+  if(p<20) return 'نضيفة';
+  if(p<45) return 'مقبولة';
+  if(p<70) return 'ملوّثة';
+  return 'خطر';
+}
+function verdictWord(p){
+  if(p<20) return 'هوا نضيف';
+  if(p<45) return 'هوا مقبول';
+  if(p<70) return 'هوا ملوّث';
+  return 'هوا خطر';
+}
+
+function roundRect(c,x,y,w,h,r){
+  var rr=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);
+  c.beginPath(); c.moveTo(x+rr,y); c.lineTo(x+w-rr,y); c.quadraticCurveTo(x+w,y,x+w,y+rr);
+  c.lineTo(x+w,y+h-rr); c.quadraticCurveTo(x+w,y+h,x+w-rr,y+h); c.lineTo(x+rr,y+h);
+  c.quadraticCurveTo(x,y+h,x,y+h-rr); c.lineTo(x,y+rr); c.quadraticCurveTo(x,y,x+rr,y); c.closePath();
+}
+function pill(text,x,y,alpha,fill,stroke,size){
+  if(alpha<=0.02) return;
+  ctx.save(); ctx.globalAlpha=alpha;
+  ctx.font='800 '+(size||20)+'px system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif';
+  var w=ctx.measureText(text).width, pw=w+26, ph=32;
+  var px=Math.max(8,Math.min(W-pw-8,x-pw/2)), py=Math.max(8,Math.min(H-ph-8,y-ph/2));
+  ctx.fillStyle=fill||'rgba(255,255,255,.95)'; roundRect(ctx,px,py,pw,ph,11); ctx.fill();
+  ctx.strokeStyle=stroke||'rgba(108,75,209,.28)'; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle='#5334b6'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.direction='rtl';
+  ctx.fillText(text,px+pw/2,py+ph/2+1); ctx.restore();
+}
+function lerp(a,b,t){ return a+(b-a)*t; }
+function mix(c1,c2,t){
+  return 'rgb('+Math.round(lerp(c1[0],c2[0],t))+','+Math.round(lerp(c1[1],c2[1],t))+','+Math.round(lerp(c1[2],c2[2],t))+')';
+}
+
+function drawSky(){
+  var p=pollution()/100;
+  var g=ctx.createLinearGradient(0,0,0,GROUND);
+  g.addColorStop(0,mix([176,226,247],[150,138,130],p));
+  g.addColorStop(1,mix([222,242,252],[196,186,176],p));
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,GROUND);
+  // شمس
+  ctx.save(); ctx.globalAlpha=lerp(1,0.35,p);
+  var sg=ctx.createRadialGradient(140,110,10,140,110,58);
+  sg.addColorStop(0,'rgba(255,214,110,.95)'); sg.addColorStop(1,'rgba(255,214,110,0)');
+  ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(140,110,58,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#ffd76a'; ctx.beginPath(); ctx.arc(140,110,30,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+  // أرض
+  ctx.fillStyle=mix([178,220,164],[188,182,172],p);
+  ctx.fillRect(0,GROUND,W,H-GROUND);
+}
+function drawRoad(){
+  ctx.save();
+  ctx.fillStyle='#6b6472'; ctx.fillRect(0,ROAD_Y,W,ROAD_H);
+  ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=3; ctx.setLineDash([22,18]);
+  ctx.beginPath(); ctx.moveTo(0,ROAD_Y+ROAD_H/2); ctx.lineTo(W,ROAD_Y+ROAD_H/2); ctx.stroke();
+  ctx.restore();
+}
+function drawFactory(i){
+  var x=652+i*84, base=ROAD_Y-6, w=64, h=110;
+  ctx.save();
+  ctx.fillStyle='#9a93a6'; roundRect(ctx,x,base-h,w,h,6); ctx.fill();
+  ctx.fillStyle='#7d768a'; roundRect(ctx,x+w-22,base-h-34,18,36,3); ctx.fill();
+  // شبابيك
+  ctx.fillStyle='rgba(255,226,150,.9)';
+  for(var r=0;r<3;r++) for(var cc=0;cc<2;cc++){
+    roundRect(ctx,x+9+cc*28,base-h+16+r*26,18,16,3); ctx.fill();
+  }
+  // دخان
+  var p=pollution()/100;
+  for(var k=0;k<4;k++){
+    var ph=((S.tsec*0.35+k*0.25+i*0.13)%1);
+    var ry=base-h-40-ph*150, rr=10+ph*22;
+    ctx.beginPath(); ctx.arc(x+w-13+Math.sin(ph*6+i)*10, ry, rr, 0, Math.PI*2);
+    ctx.fillStyle='rgba('+Math.round(lerp(190,110,p))+','+Math.round(lerp(190,105,p))+','+Math.round(lerp(196,100,p))+','+(0.55*(1-ph))+')';
+    ctx.fill();
+  }
+  ctx.restore();
+}
+function drawCar(i){
+  var n=10, gap=W/n, x=24+i*gap, y=ROAD_Y+16;
+  ctx.save();
+  var col=['#c2557f','#6c4bd1','#4f86c6','#2f9e7a','#d99a3c'][i%5];
+  roundRect(ctx,x,y,58,24,7); ctx.fillStyle=col; ctx.fill();
+  roundRect(ctx,x+12,y-12,30,16,6); ctx.fillStyle=col; ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.8)';
+  roundRect(ctx,x+16,y-9,10,10,2); ctx.fill();
+  roundRect(ctx,x+30,y-9,9,10,2); ctx.fill();
+  ctx.fillStyle='#4a4360';
+  ctx.beginPath(); ctx.arc(x+14,y+25,6,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x+44,y+25,6,0,Math.PI*2); ctx.fill();
+  // عادم
+  var ph=((S.tsec*1.2+i*0.2)%1);
+  ctx.beginPath(); ctx.arc(x+2-ph*18, y+10-ph*10, 5+ph*7, 0, Math.PI*2);
+  ctx.fillStyle='rgba(120,116,128,'+(0.45*(1-ph))+')'; ctx.fill();
+  ctx.restore();
+}
+function drawTree(i){
+  var x=44+i*88, base=GROUND+16;
+  ctx.save();
+  ctx.fillStyle='#8a6a4a'; roundRect(ctx,x-5,base-30,10,32,3); ctx.fill();
+  ctx.fillStyle='#3f9e6f';
+  ctx.beginPath(); ctx.moveTo(x,base-96); ctx.lineTo(x-30,base-38); ctx.lineTo(x+30,base-38); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#4fb37f';
+  ctx.beginPath(); ctx.moveTo(x,base-118); ctx.lineTo(x-24,base-66); ctx.lineTo(x+24,base-66); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function render(){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawSky();
+  for(var i=0;i<S.f;i++) drawFactory(i);
+  for(var k=0;k<S.t;k++) drawTree(k);
+  drawRoad();
+  for(var j=0;j<S.c;j++) drawCar(j);
+  // لافتة الحالة
+  var p=pollution();
+  pill('التلوّث '+p+'٪ — '+verdictWord(p), 500, 30, 1,
+    p<20?'rgba(240,251,246,.97)':(p<45?'rgba(255,249,236,.97)':'rgba(255,240,240,.97)'),
+    p<20?'rgba(47,158,122,.45)':(p<45?'rgba(224,138,60,.45)':'rgba(200,80,80,.4)'), 21);
+}
+
+var el={};
+['f','c','t','fVal','cVal','tVal','mPoll','mAir','mNeed','mState','mVerdict','mNote',
+ 'nowTitle','nowStep','nowDesc','progBar','tagAir','tagTrees',
+ 'cleanBtn','facBtn','carBtn','resetBtn','whatif','whatifQ','whatifA','revealBtn','nextQBtn'].forEach(function(id){ el[id]=document.getElementById(id); });
+var lastTxt={};
+function setText(n,t){ if(!n) return; if(lastTxt[n.id]===t) return; lastTxt[n.id]=t; n.textContent=t; }
+
+function syncUI(){
+  var p=pollution(), a=air(), nt=needTrees();
+  setText(el.fVal, String(S.f)); setText(el.cVal, String(S.c)); setText(el.tVal, String(S.t));
+  setText(el.mPoll, String(p)); setText(el.mAir, String(a));
+  setText(el.mNeed, String(nt));
+  setText(el.mState, stateWord(p));
+  setText(el.mVerdict, verdictWord(p));
+  setText(el.mNote, nt>0
+    ? 'محتاجين '+nt+' شجر كمان عشان التلوث ينزل تحت ٢٠٪'
+    : 'الشجر كفاية لتنضيف هوا المدينة');
+  setText(el.nowTitle, stateWord(p)==='نضيفة'?'هوا المدينة نضيف':('هوا المدينة '+stateWord(p)));
+  setText(el.nowStep, 'التلوث '+p+'٪');
+  setText(el.nowDesc, S.f+' مصنع و'+S.c+' عربية و'+S.t+' شجر — التلوث '+p+'٪ ونقاء الهوا '+a+'٪.');
+  setText(el.tagAir, 'نقاء الهوا '+a+'٪');
+  setText(el.tagTrees, nt>0?('محتاجين '+nt+' شجر كمان'):'الشجر كفاية');
+  el.tagAir.className='tag '+(p<20?'ok':(p<45?'warn':'bad'));
+  el.tagTrees.className='tag '+(nt>0?'warn':'ok');
+  el.progBar.style.width = p+'%';
+}
+
+function noteChange(){ S.changes++; if(S.changes>=2 && !el.whatif.classList.contains('show')) el.whatif.classList.add('show'); }
+function renderWhatIf(){
+  var q=WHATIFS[S.qi];
+  setText(el.whatifQ,q.q);
+  el.whatifA.textContent=q.a;
+  el.whatifA.classList.remove('show');
+  el.revealBtn.textContent='اكشف الإجابة';
+  el.nextQBtn.style.display='none';
+  S.reveal=false;
+}
+
+el.f.addEventListener('input',function(){ S.f=+this.value; noteChange(); syncUI(); render(); });
+el.c.addEventListener('input',function(){ S.c=+this.value; noteChange(); syncUI(); render(); });
+el.t.addEventListener('input',function(){ S.t=+this.value; noteChange(); syncUI(); render(); });
+el.cleanBtn.addEventListener('click',function(){
+  S.f=0; S.c=1; S.t=6;
+  el.f.value='0'; el.c.value='1'; el.t.value='6';
+  noteChange(); syncUI(); render();
+});
+el.facBtn.addEventListener('click',function(){ S.f=S.f>=4?0:S.f+1; el.f.value=String(S.f); noteChange(); syncUI(); render(); });
+el.carBtn.addEventListener('click',function(){ S.c=S.c>=10?0:S.c+2; el.c.value=String(S.c); noteChange(); syncUI(); render(); });
+el.resetBtn.addEventListener('click',function(){
+  S.f=2;S.c=4;S.t=2;S.changes=0;S.qi=0;
+  el.f.value='2'; el.c.value='4'; el.t.value='2';
+  el.whatif.classList.remove('show'); renderWhatIf(); syncUI(); render();
+});
+el.revealBtn.addEventListener('click',function(){
+  S.reveal=!S.reveal;
+  el.whatifA.classList.toggle('show',S.reveal);
+  el.revealBtn.textContent=S.reveal?'اخفي الإجابة':'اكشف الإجابة';
+  el.nextQBtn.style.display=S.reveal?'inline-flex':'none';
+});
+el.nextQBtn.addEventListener('click',function(){ S.qi=(S.qi+1)%WHATIFS.length; renderWhatIf(); });
+
+var last=performance.now();
+function frame(now){
+  var dt=(now-last)/1000; last=now;
+  if(!(dt>0)) dt=0; S.tsec+=Math.min(dt,0.05);
+  render(); requestAnimationFrame(frame);
+}
+
+window.POLL={
+  state:S,
+  set:function(o){
+    if(o.f!==undefined){ S.f=o.f; el.f.value=String(o.f); }
+    if(o.c!==undefined){ S.c=o.c; el.c.value=String(o.c); }
+    if(o.t!==undefined){ S.t=o.t; el.t.value=String(o.t); }
+    syncUI(); render(); return this.snapshot();
+  },
+  snapshot:function(){
+    return { f:S.f, c:S.c, t:S.t, raw:rawPoll(), pollution:pollution(), air:air(),
+      need:needTrees(), state:stateWord(pollution()),
+      ui:{ title:el.nowTitle.textContent, poll:el.mPoll.textContent, air:el.mAir.textContent,
+           need:el.mNeed.textContent, state:el.mState.textContent, verdict:el.mVerdict.textContent,
+           note:el.mNote.textContent, tagAir:el.tagAir.textContent, tagTrees:el.tagTrees.textContent,
+           whatifShown:el.whatif.classList.contains('show') } };
+  }
+};
+
+syncUI(); renderWhatIf(); render();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

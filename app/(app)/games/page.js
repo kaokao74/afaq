@@ -183,7 +183,11 @@ export default function GamesPage() {
         <div className="card mb12">
           <div className="row-between mb8">
             <div className="h fs15">محتوى جاهز</div>
-            <span style={{ display: "flex", gap: 6 }}><Link href="/games/library" className="chip">مكتبة الألعاب</Link><Link href="/games/quizshow" className="chip">مسابقة الفصل</Link></span>
+            <span style={{ display: "flex", gap: 6, flexWrap: 'wrap' }}>
+              <Link href="/games/library" className="chip">مكتبة الألعاب</Link>
+              <Link href="/games/quizshow" className="chip">مسابقة الفصل</Link>
+              <Link href="/games/crossword" className="chip">كلمات متقاطعة</Link>
+            </span>
           </div>
           <p className="fs12 muted" style={{ marginTop: 0, lineHeight: 2 }}>
             مكتبة فيها محتوى لكل مادة تشغّلها على طول، أو استورد أسئلتك من ملف إكسل (xlsx)، أو هات أسئلة من امتحان/لعبة محفوظة في أعمالك.

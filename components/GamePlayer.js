@@ -4,6 +4,7 @@ import { buildRound, isCorrect, shuffle, THEMES, MECHANICS } from '@/lib/games/s
 import { ar } from '@/lib/format';
 import { bidiDeep } from '@/lib/bidi';
 import SpeakButton from '@/components/SpeakButton';
+import { normalizeTeams, emptyScores, addPoints, nextTurn, winnerLabel, pointsFor } from '@/lib/games/teams';
 
 // ===========================================================
 // مشغّل الألعاب — بيشتغل على نفس سكيما العناصر لكل الميكانيكيات
@@ -34,6 +35,12 @@ export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false
   const theme = THEMES[round.settings.theme] || THEMES.pink;
   const mechanic = round.mechanic || 'tap';
 
+  // وضع الفرق: لو اللعبة اتبنت بفرق، السكور بيتحسب لكل فريق والدور بيلف
+  const teams = useMemo(() => (round.settings.teams && round.settings.teams.length ? normalizeTeams(round.settings.teams) : []), [round.settings.teams]);
+  const teamMode = teams.length > 0;
+  const [scores, setScores] = useState(() => emptyScores(teams));
+  const [turn, setTurn] = useState(0);
+  const [boardRound, setBoardRound] = useState(0);
   const [phase, setPhase] = useState(autoStart ? 'play' : 'intro'); // intro | play | done
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(0);
@@ -42,6 +49,7 @@ export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false
   const [locked, setLocked] = useState(false);
   const [feedback, setFeedback] = useState(null); // 'ok' | 'bad'
   const startedAt = useRef(Date.now());
+  const wrapRef = useRef(null);
 
   const items = round.items;
   const current = items[idx];
@@ -65,10 +73,52 @@ export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false
     setLeft(Number(round.settings.timer) || 0);
   }
 
+  // ألعاب اللوحة (وصّل/ذاكرة): الفريق بيلعب اللوحة كلها، والنقاط بتتحسب له،
+  // وبعدها الدور للفريق اللي بعده على لوحة جديدة — وبعد آخر فريق تظهر النتيجة
+  function boardDone(okCount) {
+    const pts = Number(okCount) * (Number(round.settings.points) || 10);
+    if (teamMode) {
+      setScores((sc) => addPoints(sc, turn, pts));
+      const nextRound = boardRound + 1;
+      if (nextRound < teams.length) {
+        setBoardRound(nextRound);
+        setTurn((t) => nextTurn(t, teams.length));
+        return;
+      }
+    }
+    setScore(okCount);
+    setPhase('done');
+  }
+
+  function finishNow() {
+    setPhase('done');
+  }
+
+  function goFullscreen() {
+    const el = wrapRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (el.requestFullscreen) el.requestFullscreen();
+  }
+
+  // اختصارات البروجيكتور: F = النتيجة، P = وضع العرض، M = ملء الشاشة
+  useEffect(() => {
+    function onKey(e) {
+      const tag = e.target && e.target.tagName;
+      if (tag && /INPUT|TEXTAREA|SELECT/i.test(tag)) return;
+      if (e.key === 'f' || e.key === 'F') { e.preventDefault(); setPhase('done'); }
+      else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); setProj((v) => !v); }
+      else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); goFullscreen(); }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   function start() {
     startedAt.current = Date.now();
     setPhase('play');
     setIdx(0); setScore(0); setWrong([]); setFeedback(null); setLocked(false);
+    setScores(emptyScores(teams)); setTurn(0); setBoardRound(0);
     resetTimer();
   }
 
@@ -81,6 +131,10 @@ export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false
     }
     if (ok) setScore((s) => s + 1);
     else setWrong((w) => [...w, { item: current, given, timedOut: Boolean(timedOut) }]);
+    if (teamMode) {
+      if (ok) setScores((sc) => addPoints(sc, turn, pointsFor(current, round.settings)));
+      setTurn((t) => nextTurn(t, teams.length));
+    }
 
     setTimeout(() => {
       setFeedback(null);
@@ -97,11 +151,12 @@ export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false
 
   if (phase === 'intro') {
     return (
-      <div className={'gp' + (proj ? ' gp-proj' : '')} style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
+      <div ref={wrapRef} className={'gp' + (proj ? ' gp-proj' : '')} style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
         <div className="gp-tools">
           <button className="gp-proj-btn" type="button" onClick={() => setProj(!proj)} aria-pressed={proj}>
             {proj ? 'خروج من وضع العرض' : 'وضع العرض'}
           </button>
+          <button className="gp-proj-btn" type="button" onClick={goFullscreen}>ملء الشاشة</button>
           <SpeakButton text={round.title || 'لعبة الدرس'} label="اسمع" pill />
         </div>
         <div className="gp-intro">
@@ -123,22 +178,41 @@ export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false
   if (phase === 'done') {
     const pct = Math.round((score / Math.max(items.length, 1)) * 100);
     const seconds = Math.round((Date.now() - startedAt.current) / 1000);
+    const win = teamMode ? winnerLabel(teams, scores) : null;
     return (
-      <div className={'gp' + (proj ? ' gp-proj' : '')} style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
+      <div ref={wrapRef} className={'gp' + (proj ? ' gp-proj' : '')} style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
         <div className="gp-tools">
           <button className="gp-proj-btn" type="button" onClick={() => setProj(!proj)} aria-pressed={proj}>
             {proj ? 'خروج من وضع العرض' : 'وضع العرض'}
           </button>
+          <button className="gp-proj-btn" type="button" onClick={goFullscreen}>ملء الشاشة</button>
         </div>
         <div className="gp-done">
-          <div className="gp-score-ring" style={{ '--pct': `${pct}%` }}>
-            <div className="gp-score-in">
-              <b>{ar(score)}</b>
-              <span>من {ar(items.length)}</span>
-            </div>
-          </div>
-          <h2 className="gp-title">{pct >= 80 ? t.great : pct >= 50 ? t.good : t.need}</h2>
-          <p className="gp-sub">{t.doneIn} {num(seconds)} {t.seconds} · {t.percent} {num(pct)}%</p>
+          {teamMode ? (
+            <>
+              <div className="gp-winner">{win.title}</div>
+              <div className="gp-teams gp-teams-done">
+                {teams.map((tm, i) => (
+                  <div key={`${tm.name}-${i}`} className={'gp-team' + (win.indexes.includes(i) ? ' win' : '')} style={{ '--tc': tm.color }}>
+                    <span className="gp-team-dot" />
+                    <span className="gp-team-nm">{tm.name}</span>
+                    <b className="gp-team-sc">{num(scores[i] || 0)}</b>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="gp-score-ring" style={{ '--pct': `${pct}%` }}>
+                <div className="gp-score-in">
+                  <b>{ar(score)}</b>
+                  <span>من {ar(items.length)}</span>
+                </div>
+              </div>
+              <h2 className="gp-title">{pct >= 80 ? t.great : pct >= 50 ? t.good : t.need}</h2>
+            </>
+          )}
+          <p className="gp-sub">{t.doneIn} {num(seconds)} {t.seconds}{teamMode ? '' : ` · ${t.percent} ${num(pct)}%`}</p>
 
           {wrong.length > 0 && (
             <div className="gp-review">
@@ -163,13 +237,25 @@ export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false
   const timerPct = round.settings.timer ? Math.max(0, (left / round.settings.timer) * 100) : 100;
 
   return (
-    <div className={'gp' + (proj ? ' gp-proj' : '')} style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
+    <div ref={wrapRef} className={'gp' + (proj ? ' gp-proj' : '')} style={{ '--gp-accent': theme.accent, '--gp-bg': theme.bg }}>
       <div className="gp-tools">
         <button className="gp-proj-btn" type="button" onClick={() => setProj(!proj)} aria-pressed={proj}>
           {proj ? 'خروج من وضع العرض' : 'وضع العرض'}
         </button>
         <SpeakButton text={current?.prompt || round.title || ''} label="اسمع السؤال" pill />
       </div>
+      {teamMode && (
+        <div className="gp-teams" role="status" aria-label="نتايج الفرق">
+          {teams.map((tm, i) => (
+            <div key={`${tm.name}-${i}`} className={'gp-team' + (i === turn ? ' on' : '')} style={{ '--tc': tm.color }}>
+              <span className="gp-team-dot" />
+              <span className="gp-team-nm">{tm.name}</span>
+              <b className="gp-team-sc">{num(scores[i] || 0)}</b>
+            </div>
+          ))}
+          <span className="gp-team-hint">دور: {teams[turn]?.name}</span>
+        </div>
+      )}
       <div className="gp-bar">
         <div className="gp-progress"><i style={{ width: `${((idx + (locked ? 1 : 0)) / items.length) * 100}%` }} /></div>
         <div className="gp-stats">
@@ -192,13 +278,13 @@ export default function GamePlayer({ spec, onFinish, onAnswer, autoStart = false
         ) : mechanic === 'tf' ? (
           <TrueFalseGame item={current} locked={locked} onAnswer={(ok, given) => handleResult(ok, given)} />
         ) : mechanic === 'match' ? (
-          <MatchGame round={round} onFinish={(okCount) => { setScore(okCount); setPhase('done'); }} />
+          <MatchGame key={`m${boardRound}`} round={round} onFinish={(okCount) => boardDone(okCount)} />
         ) : mechanic === 'sort' ? (
           <SortGame item={current} bins={round.bins || []} locked={locked} onAnswer={(ok, given) => handleResult(ok, given)} />
         ) : mechanic === 'order' ? (
           <OrderGame item={current} locked={locked} onAnswer={(ok, given) => handleResult(ok, given)} />
         ) : mechanic === 'memory' ? (
-          <MemoryGame round={round} onFinish={(okCount) => { setScore(okCount); setPhase('done'); }} />
+          <MemoryGame key={`mm${boardRound}`} round={round} onFinish={(okCount) => boardDone(okCount)} />
         ) : mechanic === 'build' ? (
           <BuildGame item={current} locked={locked} onAnswer={(ok, given) => handleResult(ok, given)} />
         ) : (
